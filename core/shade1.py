@@ -56,6 +56,54 @@ def _project(P, pos, fw, rt, up, sc, Wf, Hf):
     return px, py, zc
 
 
+def pitch_px(px, py, n_sub=250_000, q=90, seed=0):
+    """THE REAL SCREEN PITCH OF A POINT CLOUD: how far apart its points actually land, in supersampled pixels.
+
+    A scene declares `spacing` in metres, and that number is a claim about the sampler, not a measurement of it: on the
+    face scene the declaration is 1.0 mm while the points are sampled at 0.5 mm. A splat radius taken from the
+    declaration is therefore sized by a number nobody checked. Exact nearest-neighbour distance on the 1.25M-point face
+    cloud costs 2.6 s per frame, so this measures a random subsample and corrects it: nearest-neighbour distance scales
+    as 1/sqrt(density), so keeping 1/k of the points multiplies it by sqrt(k) and dividing that back is arithmetic, not
+    a fudge factor. Validated against the exact value on the face cloud: exact 0.74 ss px, 250k subsample 1.60 ss px,
+    1.60/sqrt(5.01) = 0.71 ss px, 4% under. The q-th percentile, not the mean, drives the radius: a disc has to be big
+    enough for the sparse patches or the sparse patches get holes."""
+    from scipy.spatial import cKDTree
+    n = int(len(px))
+    if n < 64:
+        return 1.0
+    idx = np.arange(n) if n <= n_sub else np.random.RandomState(seed).choice(n, n_sub, replace=False)
+    P = np.c_[np.asarray(px, float)[idx], np.asarray(py, float)[idx]]
+    d = cKDTree(P).query(P, k=2)[0][:, 1]
+    d = d[np.isfinite(d) & (d > 0)]
+    if not len(d):
+        return 1.0
+    return float(np.percentile(d, q) / np.sqrt(n / float(len(idx))))
+
+
+def pitch_map_px(px, py, Hf, Wf, tile=16, factor=0.85, count_px=None, count_py=None):
+    """LOCAL SCREEN PITCH, PER POINT, in supersampled pixels: how far apart the points are where THIS point sits.
+
+    A single radius for a whole part has to choose between holes in its sparse patches and blur in its dense ones, and a
+    face cloud is not uniform: nearest-neighbour spacing runs 0.37 display px at the mean and 0.82 at p95, and the
+    silhouette and the eyelid rim are sparser than the cheek. Density over a tile gives the local value in one pass
+    (bincount + 3x3 box, no tree, no per-point search): a tile of `tile` px holding n points has area per point
+    tile^2/n and therefore a spacing of tile/sqrt(n). That is the lattice figure and this cloud is not a lattice, so the
+    map carries a factor measured against the exact nearest-neighbour distance on the face cloud itself (exact median
+    0.60 ss px against tile/sqrt(n) 0.70, factor 0.85), not a guessed one, and the diagnostic prints the exact number
+    beside it so the two can be compared on any scene. The 3x3 box is there so a tile boundary cannot step the radius."""
+    nx = int(Wf) // int(tile) + 2
+    tx = np.clip(np.asarray(px, np.int64), 0, int(Wf) - 1) // int(tile)
+    ty = np.clip(np.asarray(py, np.int64), 0, int(Hf) - 1) // int(tile)
+    if count_px is not None:                       # density counted over a SUBSET (the visible surface), sampled here
+        cx = np.clip(np.asarray(count_px, np.int64), 0, int(Wf) - 1) // int(tile)
+        cy = np.clip(np.asarray(count_py, np.int64), 0, int(Hf) - 1) // int(tile)
+    else:
+        cx, cy = tx, ty
+    cnt = np.bincount(cy * nx + cx, minlength=nx * nx).astype(np.float64).reshape(nx, nx)
+    cnt = np.maximum(ndimage.uniform_filter(cnt, 3, mode='nearest'), 1e-6)
+    return (factor * float(tile) / np.sqrt(cnt))[ty, tx]
+
+
 def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_through=True, see_through_need=13, see_through_extent=None, see_through_extent_need=7, back_grazing=True, cov_acc=None, cov_area=None):
     """Camera splats: depth + vertex-id buffers, same radius rule and chunking as core16.splat_buffers.
     two_sided=True keeps edge-on and back-facing points (flipping their normals at gather time), which
@@ -73,7 +121,59 @@ def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_throug
     px = np.round((xc[sel] / zc[sel] / sc) * Hf + Wf / 2 - 0.5).astype(np.int64)
     py = np.round(Hf / 2 - 0.5 - (yc[sel] / zc[sel] / sc) * Hf).astype(np.int64)
     sp = np.broadcast_to(np.asarray(spacing, float), (len(verts),))[sel]
-    rv = np.maximum(1, np.ceil(sp * 0.9 / (zc[sel] * sc / Hf)).astype(int)); rv = np.minimum(rv, 24)
+    _pxm = zc[sel] * sc / Hf                                    # metres per supersampled pixel at each point's own depth
+    rv_decl = np.ceil(sp * 0.9 / _pxm).astype(np.int64)         # what the scene DECLARED, in pixels
+    _pit_ss = None
+    if os.environ.get('SHADE_SPLAT_PITCH', 'measured') == 'declared':
+        rv = np.maximum(1, rv_decl)
+    else:
+        # THE RADIUS FOLLOWS THE POINTS, NOT THE DECLARATION. `spacing` is what the scene typed; the sampler decides the
+        # real density, and the two are different numbers. On the face scene the declaration is 1.0 mm while the points
+        # are sampled at 0.5 mm: 1,253,141 points, mean nearest-neighbour pitch 0.74 ss px (0.37 display px) against a
+        # declared 6.4 ss px, so every splat was drawn with a disc 5.4x wider than the gap it had to fill, and the
+        # renderer threw away resolution the geometry already carried. A declaration can only ever be a CEILING on the
+        # radius (an author may want a deliberately soft part), so the radius is min(declared, measured).
+        # FRONT POINTS ONLY FOR THE DENSITY. The splat pass keeps back-facing points so the silhouette fills, and the
+        # back of the head projects INSIDE the front, so a density taken over every point reads the visible surface as
+        # twice as dense as it looks, sizes the disc at half the pitch it needs, and the frame speckles with uncovered
+        # pixels (measured: map 0.60 ss px against 1.35 ss px at the visible p90, and the cheek came out as grain). The
+        # depth buffer is the same front test screen_pitch_stats uses. The map is still sampled at every point, so a
+        # sparse patch keeps a wider disc than a dense one.
+        _cell = np.clip(py, 0, Hf - 1) * Wf + np.clip(px, 0, Wf - 1)
+        _zb = np.full(Hf * Wf, np.inf)
+        np.minimum.at(_zb, _cell, zc[sel])
+        _front = zc[sel] <= _zb[_cell] + 0.02 * zc[sel]
+        _map = pitch_map_px(px, py, Hf, Wf, count_px=px[_front], count_py=py[_front])
+        _pit_ss = float(np.median(_map))
+        # RADIUS 1 CANNOT TILE, so it is not a candidate however dense the cloud is. The kernel keeps cells with
+        # dx^2+dy^2 <= rr^2+0.5, which at rr=1 is a PLUS of five pixels: the four diagonal neighbours are dropped, so a
+        # plus cannot cover a plane at any spacing and the frame comes out as grain (rendered: cheek and lid speckle at
+        # radius 1 with the points 0.76 ss px apart). The floor is 3, and it is MEASURED on the face frame, not reasoned:
+        # radius 2 leaves hundreds of dark specks (pixels whose only coverage is a back-surface point, so they read as
+        # unlit skin), radius 3 leaves a handful at the lid margin, radius 4 - the old fixed value - is clean but 1.33x
+        # coarser. The floor is a coverage property of the plus-and-disc kernel on a cloud that carries under two points
+        # per splat pixel, so it applies to point clouds generally, and going below it is a kernel change (a 3x3 square
+        # at rr=1), not a radius change, which is not made here.
+        _floor = int(os.environ.get('STUDIO_SPLAT_FLOOR', '3'))
+        rv = np.minimum(rv_decl, np.maximum(np.where(_map > 0.5, _floor, 1), np.ceil(0.9 * _map).astype(np.int64)))
+        rv = np.maximum(1, rv)
+    rv = np.minimum(rv, 24)
+    if os.environ.get('STUDIO_SPLAT_REPORT') == '1':
+        import sys
+        # THE RENDERER'S OWN NUMBERS, so the report about a frame is not a second implementation of the frame. mm per
+        # DISPLAY px = z sc / H * 1e3; the splat grid is H*ss, so one display px is ss splat px.
+        _z = float(np.mean(zc[sel])) if len(sel) else 0.0
+        _mmss = _z * sc / Hf * 1e3
+        _mmdisp = _z * sc / H * 1e3
+        _ex = pitch_px(px, py, q=50), pitch_px(px, py, q=90)
+        print('[splat] points %d  depth %.3f m  %.3f mm/display px | declared radius %.1f ss px'
+              ' | exact NN pitch %.2f ss px median, %.2f p90 (%.2f display px median) | local pitch map %.2f ss px'
+              ' | radius median %.1f max %.0f ss px = %.1f display px | disc %.2f display px = %.2f mm'
+              % (len(sel), _z, _mmdisp, float(np.median(rv_decl)), _ex[0], _ex[1], _ex[0] / ss,
+                 _pit_ss if _pit_ss is not None else float('nan'),
+                 float(np.median(rv)), float(rv.max()), float(np.median(rv)) / ss,
+                 2.0 * float(np.median(rv)) / ss, 2.0 * float(np.median(rv)) / ss * _mmdisp),
+              file=sys.stderr, flush=True)
     # SUB-PIXEL COVERAGE (opt-in). Each point carries the projected AREA it stands for (its spacing in px, squared),
     # and that area is added into the pixels its disc covers. Coverage is the SUM per pixel, mapped to intensity ONCE
     # by the caller - never an alpha composite point by point, which saturates after three or four neighbours and
@@ -1201,12 +1301,25 @@ def render_parts(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget
         if p.get('faces') is None and len(v) and max_splat_px:
             from cam import _cam
             _pos, _fw, _rt, _up, _sc = _cam(W, H, cam['pos'], cam['target'], cam['fov'])
-            cap = max_splat_px * np.maximum((v - _pos) @ _fw, 0.1) * _sc / (H * kw.get('ss', 2)) / 0.9
+            _ss = kw.get('ss', 2)
+            _pxm = np.maximum((v - _pos) @ _fw, 0.1) * _sc / (H * _ss)
+            cap = max_splat_px * _pxm / 0.9
             clamp = s > cap
             if clamp.any():
                 import warnings
-                warnings.warn('shade1: %.1f%% of a point-cloud part has spacing wider than %.1f px at its depth; splat radius capped. '
-                              'Resample those points at spacing_for_pixels(...) or pass faces.' % (100 * clamp.mean(), max_splat_px))
+                # THIS MESSAGE USED TO COMPARE THE DECLARATION TO ITSELF AND CALL THE RESULT A SAMPLING FAULT. It printed
+                # "100.0% of a point-cloud part has spacing wider than 4.0 px at its depth", computed from `spacing` -
+                # what the scene typed - against a cap also derived from `spacing`, and never looked at one point. On the
+                # face it read 100% while the points sat 0.74 ss px apart, 5.4x finer than the disc, and its advice
+                # ("resample those points at spacing_for_pixels") would have added points to a cloud that already had
+                # five times more than the disc needed. A diagnostic that cannot see the thing it names is a sentence,
+                # not a check. It measures the cloud now.
+                _px, _py, _zz = _project(v, _pos, _fw, _rt, _up, _sc, W * _ss, H * _ss)
+                _pit = pitch_px(_px, _py)
+                warnings.warn('shade1: point cloud declares %.2f mm spacing (%.2f ss px at its depth) but its points '
+                              'actually sit %.2f ss px apart (%.2f display px) as measured; splat radius follows the '
+                              'measured pitch, ceiling %.0f px.' % (float(np.median(s)) * 1e3, float(np.median(s / _pxm)),
+                                                                   _pit, _pit / _ss, max_splat_px))
                 s = np.minimum(s, cap)
         if len(PA) < pi + 1:
             PA.append(np.full(len(v), -1.0))

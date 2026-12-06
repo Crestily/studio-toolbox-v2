@@ -383,3 +383,49 @@ A scene that does not pin it cannot claim a pixel-derived number afterwards.
 - What the planner reported on this tree: "pin1~151s pin2~122s pin3~156s pin4~154s pin5~154s pin6~152s (budget 85s, window 118s)" - about 890 s of estimated work against ~91 s measured. The set in scope is 27 pins; the recorded baseline holds 21. Six pins, the new ones among them, have no measurement, and the planner estimates those conservatively. A WORK UNIT MUST FIT THE WINDOW THAT RUNS IT IN THE WORST CASE, and an unknown pin's worst case has to be measured rather than assumed, or every push waits behind a number nobody took.
 - The fix is therefore a baseline (pins.py --record), not a bound and not a forced run: the full set measures ~100-116 s, which is right at the edge of one call window - two attempts tonight were cut at 110 s and 118 s before the state was written, with the run reaching the last files. Until that record lands, the new pins are green and in scripts/pins.txt, and the gate refuses to stamp the tree.
 - The bound was NOT raised and STUDIO_ALLOW_OVERSIZE was NOT used: a unit killed by its window reports UNOBSERVED, not green, and a gate reported green without a verdict is the failure this whole evening has been about.
+
+
+---
+
+# LOG_render: the splat radius follows the measured pitch, not the declared spacing
+
+Branch `render-instrument`. Only `core/shade1.py` changed. `scenes/skin_face.py` and `scenes/head_masses.py` untouched.
+
+## What was wrong
+
+`render_parts` sized a point-cloud splat from the scene's declared `spacing` and then clamped it to `max_splat_px = 4.0`.
+On the face scene the declaration is 1.0 mm while `sample_points` is called at 0.0005 m, so the declaration is twice the
+sampling the scene actually asks for, and the radius came out at 6.4 ss px and clamped to 4.
+
+The diagnostic beside it printed `100.0% of a point-cloud part has spacing wider than 4.0 px at its depth` - a comparison
+of the DECLARATION against a cap derived from the same declaration. It never looked at a point, and its advice
+("resample those points") would have added points to a cloud that already had more than the disc needed.
+
+## What it does now
+
+`SHADE_SPLAT_PITCH=measured` (default): radius = min(declared, measured local pitch x 0.9), floor 3 ss px, ceiling 4.
+`SHADE_SPLAT_PITCH=declared` reproduces the old behaviour exactly, so the two frames are one build with one switch.
+
+`pitch_map_px` measures density per 16 px tile from the FRONT points only (back points project inside the front and
+would read the surface twice as dense), calibrated by 0.85 against the exact nearest-neighbour distance measured on this
+cloud. `pitch_px` gives the exact figure on a 250k subsample with the 1/sqrt(density) correction; it is printed beside
+the map so the two can be compared on any scene.
+
+The floor is 3 because it was measured, not reasoned: radius 2 leaves hundreds of dark specks (pixels whose only
+coverage is a back-surface point, so they read as unlit skin), radius 3 leaves a handful at the lid margin, radius 4 is
+clean and 1.33x coarser. Radius 1 cannot tile at all - the kernel keeps dx^2+dy^2 <= rr^2+0.5, which at rr=1 is a plus
+of five pixels with the diagonals dropped.
+
+## Numbers, face scene, 800x800 ss=2, 0.308 mm per display px, 1,377,094 points
+
+| | radius | disc | wall-clock |
+| declared (old) | 4.0 ss px | 4.00 display px = 1.23 mm | 12.9 s |
+| measured (new) | 3.0 ss px | 3.00 display px = 0.92 mm | 13.9 s |
+
+## Correction to an earlier report
+
+An earlier note said the renderer threw away 5.4x of the geometry because the cloud is "sampled at 0.37 display px".
+That number came from nearest-neighbour distance on the PROJECTED cloud, which is quantised to integer splat pixels and
+mixes front points with back points and the two eyeballs, so it reads far finer than the visible surface. The honest
+comparison is declaration (1.0 mm) against sampling (0.5 mm), a factor of two, and the disc ends up about twice the
+point pitch, not five times. The gain available from this fault is 1.33x, not 5.4x.
