@@ -88,7 +88,7 @@ def _head(h, ears=True):
     pts = []
     for i in range(13):
         xn = -1.0 + i / 6.0
-        pts.append((mx + xn * 0.0295, -0.0900 + 0.0030 * xn * xn, -0.0625 + 0.0022 * xn * xn, max(0.0005, 0.0034 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
+        pts.append((mx + xn * 0.0295, -0.0900 + 0.0080 * xn * xn, -0.0625 + 0.0022 * xn * xn, max(0.0005, 0.0034 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
     lip_tube(pts, 0.004)
     # upper lip: two lobes meeting at the tubercle. Each lobe's axis rises to a peak at x 0.30 of the half-width and
     # falls to the corners, so the cupid's bow is two lobes with a dip between them, not a notch in a flat edge.
@@ -97,7 +97,7 @@ def _head(h, ears=True):
         for i in range(9):
             xn = 0.02 + 0.98 * i / 8.0
             bow = 0.0016 * np.exp(-((xn - 0.30) / 0.22) ** 2)
-            pts.append((mx + sg * xn * 0.0290, -0.0892 + 0.0026 * xn * xn, -0.0525 + bow - 0.0012 * xn * xn, max(0.0005, 0.0032 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
+            pts.append((mx + sg * xn * 0.0290, -0.0892 + 0.0075 * xn * xn, -0.0525 + bow - 0.0012 * xn * xn, max(0.0005, 0.0032 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
         lip_tube(pts, 0.004)
     for sg in (1, -1): add(E((mx * 0.5 + sg * 0.0038, -0.0845, -0.0430), (0.0032, 0.0060, 0.0072)), 0.003)     # philtrum columns: the groove is the gap between them. 7.6 mm apart, not 14.4: a philtrum is 7-8 mm wide total, and at 14.4 the two ridges sat at the edge of the lip where nothing can see them
     add(E((mx, -0.0905, -0.0518), (0.0042, 0.0048, 0.0034), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud
