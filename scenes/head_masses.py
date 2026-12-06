@@ -77,8 +77,10 @@ def _head(h, ears=True):
     mx, mr = o['mouth_x'], o['mouth_roll']
     add(E((mx * 0.5, -0.0835, -0.044), (0.016, 0.0100, 0.012)), 0.010)                     # philtrum / upper lip base
     add(E((mx, -0.0900, -0.0500), (0.020, 0.0100, 0.0052), (0, mr, 0)), 0.006)              # upper lip body: stands 4.5 mm proud of the muzzle, rolls under at the slit
-    add(E((mx, -0.0860, -0.0640), (0.018, 0.0105, 0.0088), (0, mr, 0)), 0.006)              # lower lip body: fuller and proud of the chin
+    add(E((mx, -0.0895, -0.0645), (0.0195, 0.0110, 0.0100), (0, mr, 0)), 0.006)             # lower lip body: fuller and proud of the chin (y -86.0 -> -89.5, rz 8.8 -> 11.2 mm)
     for sg in (1, -1): add(E((mx * 0.5 + sg * 0.0072, -0.0875, -0.0425), (0.0034, 0.0065, 0.0072)), 0.003)     # philtrum columns: the groove is the gap between them
+    add(E((mx, -0.0930, -0.0505), (0.0062, 0.0060, 0.0048), (0, mr, 0)), 0.004)                # tubercle: the upper lip's centre stands proud
+    for sg in (1, -1): add(E((mx + sg * 0.0060, -0.0918, -0.0472), (0.0040, 0.0055, 0.0034), (0, mr, 0)), 0.003)   # cupid's bow: the two peaks either side of it
     for f in sym(lambda s: E((eye_center(s)[0], -0.0755, 0.0262 + o['eye_z'][s]), (0.0165, 0.0095, 0.0042))): add(f, 0.004)   # upper lid: a thin roll above the slit margin (z 24.5 mm)
     for f in sym(lambda s: E((eye_center(s)[0], -0.0760, 0.0135 + o['eye_z'][s]), (0.0175, 0.0090, 0.0038))): add(f, 0.004)  # lower lid: thin margin below the slit (z 14.5 mm)
     # neck into shoulders: one swept section. Neck 0.079 m visible below the chin (0.35 head height), then a quick flare to 2x head width over 1/3 head height
@@ -105,7 +107,10 @@ def _head(h, ears=True):
     if 'nostril' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0078, -0.0955, -0.0385), (0.0028, 0.0085, 0.0060), (0, 0, s * 30)), 0.0035))     # nostrils: slits on the underside, long axis back and out about 30 deg
     if 'groove' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0125, -0.089, -0.0325), (0.0014, 0.0060, 0.0060), (0, 0, s * 25)), 0.0035))  # alar groove
     if 'crease' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0205, -0.0885, -0.0290), (0.0030, 0.0070, 0.0090), (0, 0, s * 12)), 0.0035))  # alar crease: wing meets cheek
-    carve.append((E((mx, -0.0995, -0.0565), (0.019, 0.0025, 0.0034), (0, mr, 0)), 0.0032))                # mouth slit: cut into the space between the two rolled edges
+    carve.append((E((mx, -0.0995, -0.0562), (0.019, 0.0036, 0.0050), (0, mr, 0)), 0.0035))                # mouth slit: cut into the space between the two rolled edges
+    carve.append((E((mx, -0.0938, -0.0442), (0.0165, 0.0022, 0.0019), (0, mr, 0)), 0.0035))              # vermilion border, upper: a groove where the lip meets the skin
+    carve.append((E((mx, -0.0898, -0.0745), (0.0150, 0.0022, 0.0019), (0, mr, 0)), 0.0035))              # vermilion border, lower
+    for sg in (1, -1): carve.append((E((mx + sg * 0.0235, -0.0888, -0.0562), (0.0036, 0.0060, 0.0046)), 0.0035))   # mouth corners set into the face
     if ears:
         # ear, 60 mm tall: helix rim (thicker toward the lobe), concha bowl deeper at the front, ear canal, antihelix Y, tragus, lobe
         for s in (1, -1):

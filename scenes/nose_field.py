@@ -113,13 +113,16 @@ def _build_grad(h=0.0016):
     f0 = f(Vb)
     g = _grad(f, Vb)
     gl = np.linalg.norm(g, axis=1, keepdims=True)
-    dirn = -np.sign(f0)[:, None] * g / np.maximum(gl, 1e-12)   # toward the surface: -grad outside, +grad inside
+    dirn = -g / np.maximum(gl, 1e-12)   # ONLY points outside the nose move, and they move along -grad
     # THE FIELD IS NOT A DISTANCE. mass1.ellipsoid returns the ellipsoid BOUND, which is a lower bound: on this nose it
     # reported 14 mm where the true gap is 28, so a displacement of f moved the face half as far as it should and the
     # nose came out short. One Newton step divides it out: the true distance is about f / |grad f|.
-    dl = np.abs(f0) / np.maximum(gl[:, 0], 1e-12)
+    dl = f0 / np.maximum(gl[:, 0], 1e-12)
     REACH = 0.050
-    w = np.clip((REACH - dl) / 0.012, 0.0, 1.0) * (dl > -0.020)
+    # A POINT INSIDE THE NOSE IS NOT DISPLACED AT ALL. Its nearest exit is often the BACK of the mass, so moving it
+    # to the surface pushes it deeper into the head: that is why 6,322 vertices moved 35 mm and the front of the head
+    # went backwards. Only points outside the nose are pulled onto it.
+    w = np.clip((REACH - dl) / 0.012, 0.0, 1.0) * (dl > 0.0)
     d = np.clip(dl, 0.0, MAX_RISE) * w
     V2 = V.copy(); V2[idx] = Vb + dirn * d[:, None]
     return V2, F
