@@ -557,3 +557,29 @@ position cannot stay near the lens axis at every focal length. Weighted by (0.30
 none of it and the cornea at 0.15 gets it whole. It peaks at 0.89 over 61 shading points on the corneal bulge and lands
 0.6 mm right and 0.9 mm up of the globe centre. At 800x800 full face the cornea is a handful of pixels, so it reads in
 the close-up and not in the front frame; that is a resolution fact, not a shading fault. Judged at 2x.
+
+## Eye material and two-lobe specular (commit on 70b1e174)
+
+_eye_material in core/shade1.py. The globe is the only wet surface in a head, so roughness under 0.30 finds it. Each
+globe is split by x, its centre is a least-squares sphere fit over its own points, and its gaze axis is the direction of
+the points the scene already painted as iris (albedo luminance under 0.35). Everything is then an angle from that axis,
+so nothing is hard-coded to a position and it follows the mesh:
+
+  angle from axis     treatment
+  < 0.18              pupil, untouched
+  0.18 - 0.30         collarette, +45% luminance
+  0.30 - 0.51         iris base with a nine-lobe azimuth striation, +-10%
+  ~0.475              limbal ring, 62% darker
+  > 0.51              sclera: warm off-white (x0.93, x0.93, x0.93 of the scene's 0.74/0.66/0.63), minus 42% toward
+                      the corners and 22% under the upper lid, with a warm tint rising at the corners
+
+Specular is two lobes now: a broad one at 16% of the tight lobe's power carrying 55% of the energy, plus the original
+tight lobe. One lobe over the whole face is what read as clay.
+
+NOT DONE, and it is the biggest item left: skin COLOUR ZONES. The face is still one beige. The plan, because the next
+run should not rediscover it: the scene knows where the mouth is - scenes/skin_face.py already writes the lip region as
+Region(S(0, -0.056), EX, (0.020, 0.02, 0.013), 'cos') and S(x, z) gives the front-most surface point at (x, z) - so
+the zones want to be built there, from the same (x, z) frame, gated on a forward-facing normal, and handed to
+core/shade1.py as a new `zones` kwarg of per-point masks with a tint and a strength. Cheeks and nose tip are a broad
+falloff around the same anchors; sockets, nasolabial folds and the brow line can come from the ambient occlusion factor
+that shade() already computes. Nothing there needs a texture map.
