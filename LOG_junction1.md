@@ -42,3 +42,12 @@ the same way before touching the fusion: `seam_report` takes any field list.
 The head render with junction1 wired in, and the 2x nose crop. Wiring it into `head()` means the nose masses leave the
 single `fillet_fuse` call and are pre-fused, which changes the body the carves are applied to - not something to land
 unmeasured at the end of a run.
+
+## The nose-to-maxilla line: a wider radius does NOT heal it (measured, then reverted)
+The flank of the nose against the cheek, sampled in the band z -55..-15 mm, y < -80 mm, on the full head at h 1.6 mm:
+kappa median 0.066 1/mm on the nose flank against 0.019 on the cheek - a jump of 0.048, three to seven times the jumps
+at the five interior seams (0.007-0.024) - and the dihedral on the flank edges has median 5.45 deg, p95 30.8, max 84.0,
+against 1.6-4.1 median inside. So this seam is NOT smooth, unlike the five inside the nose.
+Widening the blend radius there - the bridge masses' fillet into the union, 8 -> 16 mm and 12 -> 22 mm - moved the jump
+from 0.048 to 0.046 1/mm and the median dihedral from 5.45 to 4.70 deg, with p95 getting worse (30.8 -> 35.0). The line
+in the render is unchanged. A positional fillet is not what is missing at this seam; the radius change was reverted.
