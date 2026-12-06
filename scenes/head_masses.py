@@ -68,11 +68,12 @@ def _head(h, ears=True):
     for f in sym(lambda s: E((s * (0.034 if TAPER else 0.044), 0.000, -0.026), (0.011 if TAPER else 0.014, 0.030, 0.030))): add(f, 0.030)
     for f in sym(lambda s: E((s * 0.060, -0.0375, 0.020), (0.014, 0.030, 0.034))): add(f, 0.012)   # temple: front at y -71.5 mm, holds the surface behind the lateral orbital rim     # masseter / parotid fill between the cheekbone and the ear (the hollow behind the zygomatic)
     nx = o['nose_x']
-    if 'bridges' not in NOSE_OFF: add(E((nx, -0.0705, 0.002), (0.0075, 0.016, 0.018), (-12, 0, 0), power=3.2), 0.008)    # upper bridge: a crested wedge, root pulled back for the nasion dip
-    if 'bridges' not in NOSE_OFF: add(E((nx, -0.091, -0.012), (0.010, 0.016, 0.020), (-14, 0, 0), power=3.2), 0.012)     # lower bridge: crested, the line stands proud
-    add(E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)), 0.010)                           # tip ball, above the alae
-    for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068, 0.0105, 0.0092), (0, 0, s * 15))): add(f, 0.007)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
-    add(E((nx, -0.0910, -0.0400), (0.0032, 0.0075, 0.0075)), 0.003)                        # columella: ridge from tip back to philtrum
+    if not ({'bridges', 'masses'} & NOSE_OFF): add(E((nx, -0.0705, 0.002), (0.0075, 0.016, 0.018), (-12, 0, 0), power=3.2), 0.008)    # upper bridge: a crested wedge, root pulled back for the nasion dip
+    if not ({'bridges', 'masses'} & NOSE_OFF): add(E((nx, -0.091, -0.012), (0.010, 0.016, 0.020), (-14, 0, 0), power=3.2), 0.012)     # lower bridge: crested, the line stands proud
+    if 'masses' not in NOSE_OFF: add(E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)), 0.010)                           # tip ball, above the alae
+    if 'masses' not in NOSE_OFF:
+        for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068, 0.0105, 0.0092), (0, 0, s * 15))): add(f, 0.007)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
+    if 'masses' not in NOSE_OFF: add(E((nx, -0.0910, -0.0400), (0.0032, 0.0075, 0.0075)), 0.003)                        # columella: ridge from tip back to philtrum
     mx, mr = o['mouth_x'], o['mouth_roll']
     add(E((mx * 0.5, -0.0835, -0.044), (0.016, 0.0100, 0.012)), 0.010)                     # philtrum / upper lip base
     add(E((mx, -0.0900, -0.0500), (0.020, 0.0100, 0.0052), (0, mr, 0)), 0.006)              # upper lip body: stands 4.5 mm proud of the muzzle, rolls under at the slit
