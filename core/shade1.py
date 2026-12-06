@@ -683,6 +683,28 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
             power = np.clip(2.0 / np.maximum(rghx, 0.06) ** 2, 2.0, 256.0)
             spec = Fs * (ndh[..., None] ** power[..., None]) * ((power + 2) / 25.13)[..., None] * lam[..., None]
             col += (albx * (1 - mtlx[..., None]) * lam[..., None] + spec) * lc[None, None, :]
+        # CATCHLIGHT. A wet surface reflects the lamp nearest the lens, not the key light high on the left: on the cornea
+        # the key's mirror direction lands under the upper lid, so a 0.15-roughness eyeball rendered as a flat painted
+        # disc - brown iris, black pupil, no highlight at all - and that is the difference between a ball and a gaze.
+        # Two small sources at a fixed ANGULAR offset from the lens (about 12 deg up and right for the main one, dimmer
+        # and lower left for the second) so the highlight lands on the visible cornea at any focal length, which a fixed
+        # world-space lamp position cannot do. Weighted by smoothness, so skin at rough 0.55 gets none of it.
+        _wet = np.clip((0.30 - rghx) / 0.30, 0.0, 1.0)
+        if os.environ.get('STUDIO_DEBUG_CATCH') and np.any(_wet > 0):
+            print('[catch] wet max %.2f n_wet %d rough range %.2f..%.2f' % (float(_wet.max()), int((_wet > 0).sum()), float(rghx.min()), float(rghx.max())))
+        if np.any(_wet > 0):
+            _dd = np.maximum(np.linalg.norm(Px - pos[None, None, :], axis=2), 1e-6)[..., None]
+            for _cu, _cr, _ci, _cp in ((0.21, 0.23, 1.8, 120.0), (-0.19, -0.23, 0.22, 90.0)):
+                _Lp = pos[None, None, :] + (up[None, None, :] * _cu + rt[None, None, :] * _cr) * _dd
+                _Ld = _Lp - Px
+                _Ld /= np.maximum(np.linalg.norm(_Ld, axis=2, keepdims=True), 1e-9)
+                _H2 = _Ld + Vv
+                _H2 /= np.maximum(np.linalg.norm(_H2, axis=2, keepdims=True), 1e-9)
+                _ndh2 = np.clip((Nx * _H2).sum(2), 0, 1)
+                _catch = _wet * _ci * _ndh2 ** _cp
+                if os.environ.get('STUDIO_DEBUG_CATCH'):
+                    print('[catch] offset %.2f/%.2f max %.4f n>0.2 %d' % (_cu, _cr, float(_catch.max()), int((_catch > 0.2).sum())))
+                col += _catch[..., None] * np.asarray((1.0, 0.98, 0.95), f32)
         # metals get their look back from the environment, not from diffuse: reflect the view ray
         # into the sky/ground hemisphere, fresnel-weighted, dimmed by roughness and occlusion
         R = 2.0 * ndv[..., None] * Nx - Vv
