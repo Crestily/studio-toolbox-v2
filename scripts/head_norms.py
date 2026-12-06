@@ -34,12 +34,26 @@ def measure(V=None):
     r['bizygomatic'] = width((z > -30) & (z < -5) & (y < -20))
     r['bigonial'] = width((z > -75) & (z < -55) & (y < -10))
     r['nose_breadth'] = width((z > -40) & (z < -24) & (y < -95))
-    r['mouth_width'] = width((z > -62) & (z < -50) & (y < -75))
+    # mouth width: corner to corner. The corner is the small hollow where the lip turns into the cheek, so it is
+    # found as the first local MINIMUM of forwardness along the mouth line past x 12 mm, not as the widest point of
+    # the muzzle. The old line was width((z>-62)&(z<-50)&(y<-75)), which measured the muzzle at 79 mm: a plausible
+    # number for the wrong quantity, because at that z the cheek is forward of y -75 too.
+    lip = (np.abs(z + 56.2) < 1.0) & (y < -70)      # z -56.2 mm is the mouth slit's own height in head_masses
+    prof = []
+    for xx in np.arange(0.0, 34.0, 1.0):
+        m = lip & (np.abs(np.abs(x) - xx) < 0.6)
+        if m.sum() > 1: prof.append((xx, float(-y[m].min())))
+    corner = float('nan')
+    for i in range(1, len(prof) - 1):
+        if prof[i][0] > 12 and prof[i][1] < prof[i-1][1] and prof[i][1] <= prof[i+1][1]:
+            corner = prof[i][0]; break
+    r['mouth_width'] = 2.0 * corner
     r['crown_chin'] = float(z.max() - z[(y < -55) & (z > -150)].min())
     r['crown_z'] = float(z.max())
     ec = [HM.eye_center(1), HM.eye_center(-1)]
     r['ipd'] = float((ec[0][0] - ec[1][0]) * 1e3)
     r['nose_over_ipd'] = r['nose_breadth'] / r['ipd']
+    r['mouth_over_nose'] = r['mouth_width'] / r['nose_breadth']      # corner to corner, over alar breadth
     return r
 
 # WHICH BANDS ARE PUBLISHED NORMS AND WHICH ARE MY PREFERENCES. A preference is allowed, but it has to say so,
@@ -50,9 +64,12 @@ def measure(V=None):
 #   nose_breadth   34-38         NORM     adult male range, not a mean +- SD
 #   nose_over_ipd  0.54-0.62     PREFERENCE  derived from the two norms above, no published band
 #   crown_chin     205-232       PREFERENCE  derived from this head's own history, not a norm
+#   mouth_over_nose 1.4-1.6      PREFERENCE  mouth width / nose breadth. Not a published band: real faces run about
+#                                          1.4-1.6 (mouth ~50 mm, nose ~35 mm), so this is a plausibility band, not a norm.
 #   temple <= bizygomatic        RULE     anatomy, not a measured band: the temporal fossa is a hollow
 BANDS = [('head_breadth', 146, 158, 'mm'), ('bizygomatic', 136.4, 148.8, 'mm'), ('bigonial', 97, 113, 'mm'),
-         ('nose_breadth', 34, 38, 'mm'), ('nose_over_ipd', 0.54, 0.62, ''), ('crown_chin', 205, 232, 'mm')]
+         ('nose_breadth', 34, 38, 'mm'), ('nose_over_ipd', 0.54, 0.62, ''), ('crown_chin', 205, 232, 'mm'),
+         ('mouth_over_nose', 1.4, 1.6, '')]
 
 def report(r):
     rows, bad = [], []

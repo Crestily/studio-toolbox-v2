@@ -75,10 +75,10 @@ def _head(h, ears=True):
         for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068, 0.0105, 0.0092), (0, 0, s * 15))): add(f, 0.007)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
     if 'masses' not in NOSE_OFF: add(E((nx, -0.0910, -0.0400), (0.0032, 0.0075, 0.0075)), 0.003)                        # columella: ridge from tip back to philtrum
     mx, mr = o['mouth_x'], o['mouth_roll']
-    add(E((mx * 0.5, -0.0835, -0.044), (0.016, 0.0100, 0.012)), 0.010)                     # philtrum / upper lip base
-    add(E((mx, -0.0900, -0.0500), (0.020, 0.0100, 0.0052), (0, mr, 0)), 0.006)              # upper lip body: stands 4.5 mm proud of the muzzle, rolls under at the slit
-    add(E((mx, -0.0895, -0.0645), (0.0195, 0.0110, 0.0100), (0, mr, 0)), 0.006)             # lower lip body: fuller and proud of the chin (y -86.0 -> -89.5, rz 8.8 -> 11.2 mm)
-    for sg in (1, -1): add(E((mx * 0.5 + sg * 0.0072, -0.0875, -0.0425), (0.0034, 0.0065, 0.0072)), 0.003)     # philtrum columns: the groove is the gap between them
+    add(E((mx * 0.5, -0.0815, -0.0455), (0.011, 0.0080, 0.009)), 0.008)                    # subnasale base: pulled back and in (was 0.016/0.0100/0.012 at y -83.5, which filled the philtrum and made the upper lip one wide pad)
+    add(E((mx, -0.0900, -0.0500), (0.0250, 0.0100, 0.0052), (0, mr, 0)), 0.006)             # upper lip body: stands 4.5 mm proud of the muzzle, rolls under at the slit. rx 20 -> 25: the vermilion has to reach the corners at +-26, or the corners are a hollow in the cheek beside a lip that stops short
+    add(E((mx, -0.0895, -0.0645), (0.0245, 0.0110, 0.0100), (0, mr, 0)), 0.006)             # lower lip body: fuller and proud of the chin. rx 19.5 -> 24.5 so it reaches the corners and tapers into them instead of being cut off square
+    for sg in (1, -1): add(E((mx * 0.5 + sg * 0.0038, -0.0855, -0.0430), (0.0026, 0.0060, 0.0070)), 0.003)     # philtrum columns: the groove is the gap between them. 7.6 mm apart, not 14.4: a philtrum is 7-8 mm wide total, and at 14.4 the two ridges sat at the edge of the lip where nothing can see them
     add(E((mx, -0.0930, -0.0505), (0.0062, 0.0060, 0.0048), (0, mr, 0)), 0.004)                # tubercle: the upper lip's centre stands proud
     for sg in (1, -1): add(E((mx + sg * 0.0060, -0.0918, -0.0472), (0.0040, 0.0055, 0.0034), (0, mr, 0)), 0.003)   # cupid's bow: the two peaks either side of it
     for f in sym(lambda s: E((eye_center(s)[0], -0.0755, 0.0262 + o['eye_z'][s]), (0.0165, 0.0095, 0.0042))): add(f, 0.004)   # upper lid: a thin roll above the slit margin (z 24.5 mm)
@@ -108,9 +108,9 @@ def _head(h, ears=True):
     if 'groove' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0125, -0.089, -0.0325), (0.0014, 0.0060, 0.0060), (0, 0, s * 25)), 0.0035))  # alar groove
     if 'crease' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0205, -0.0885, -0.0290), (0.0030, 0.0070, 0.0090), (0, 0, s * 12)), 0.0035))  # alar crease: wing meets cheek
     carve.append((E((mx, -0.0995, -0.0562), (0.019, 0.0036, 0.0050), (0, mr, 0)), 0.0035))                # mouth slit: cut into the space between the two rolled edges
-    carve.append((E((mx, -0.0938, -0.0442), (0.0165, 0.0022, 0.0019), (0, mr, 0)), 0.0035))              # vermilion border, upper: a groove where the lip meets the skin
-    carve.append((E((mx, -0.0898, -0.0745), (0.0150, 0.0022, 0.0019), (0, mr, 0)), 0.0035))              # vermilion border, lower
-    for sg in (1, -1): carve.append((E((mx + sg * 0.0235, -0.0888, -0.0562), (0.0036, 0.0060, 0.0046)), 0.0035))   # mouth corners set into the face
+    carve.append((E((mx, -0.0960, -0.0452), (0.0220, 0.0026, 0.0017), (0, mr, 0)), 0.0035))              # vermilion border, upper: the groove where the lip meets the skin. Sits at the vermilion's own upper edge (the lip body's top is z -44.8) and runs the lip's full width, so the border is a step you can see head-on instead of a trough inside the lip
+    carve.append((E((mx, -0.0925, -0.0733), (0.0215, 0.0026, 0.0017), (0, mr, 0)), 0.0035))              # vermilion border, lower: same treatment at the lower vermilion's lower edge
+    for sg in (1, -1): carve.append((E((mx + sg * 0.0260, -0.0855, -0.0562), (0.0050, 0.0060, 0.0050)), 0.0035))   # mouth corners: a hollow at the end of the lips, not a ridge beside them. x 23.5 -> 26.0 mm so the corner-to-corner width is 52.0 mm, inside 1.4-1.6 x nose_breadth (51.5-58.8); the carve sits just past the lip body's end so the lip tapers into a hollow
     if ears:
         # ear, 60 mm tall: helix rim (thicker toward the lobe), concha bowl deeper at the front, ear canal, antihelix Y, tragus, lobe
         for s in (1, -1):
