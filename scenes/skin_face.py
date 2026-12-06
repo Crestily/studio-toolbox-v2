@@ -1,6 +1,8 @@
 """Skin and face detail exam for multiscale1 + aniso1. Only general calls: a sphere, anisotropic regions, ridge/fold fields,
 band noise. No face tool exists; every number below is a region centre, radius or amplitude. x right, y toward back (face at -y), z up.
-Env: MSC_LAYERS = comma list of layers to keep (macro,meso,micro); default all."""
+Env: MSC_LAYERS = comma list of layers to keep (macro,meso,micro); default all.
+     MSC_AGE 0..1 (default 0.45) is the AGE/SOFTNESS knob; MSC_DETAIL (default 1.0) is the DEPTH/STRENGTH knob.
+     Depth = amp * MSC_DETAIL * AGE^1.4, width = sigma * (1 + 1.2 (1 - AGE)), so the two are independent."""
 import os, sys, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path[:0] = [os.path.join(ROOT, 'core')]
@@ -16,7 +18,14 @@ def S(x, z, r=0.003):                                          # the front-most 
 EX = np.eye(3)
 
 AGE = float(os.environ.get('MSC_AGE', '0.45'))      # 0 young .. 1 old: scales fold depth together; softness grows as age falls
-_a = AGE ** 1.4; _soft = 1.0 + 1.2 * (1 - AGE)
+# MSC_DETAIL IS THE STRENGTH KNOB AND AGE IS THE AGE KNOB, and they are separate because they were one and that made a whole
+# face impossible to author. Depth = amp * DETAIL * AGE^1.4; width = sigma * (1 + 1.2 (1 - AGE)); nothing else changes.
+# Measured on the eight meso features (scripts/detail_norms.py): depth/width runs 0.02 to 0.09 at AGE 0.45, and a surface
+# feature needs about 0.2 to read at all, so the old default was not a young face, it was an empty one - AGE lowered the depth
+# AND widened the crease, so the two effects multiplied the ratio down. A YOUNG FACE WITH READABLE DETAIL could not be expressed:
+# AGE 0.45 gives wide soft creases and DETAIL 3.0 makes them deep enough to read. That combination is the point of this knob.
+DETAIL = float(os.environ.get('MSC_DETAIL', '1.0'))  # 1.0 = the authored depth; independent of AGE. 2-3 = readable at low AGE
+_a = AGE ** 1.4 * DETAIL; _soft = 1.0 + 1.2 * (1 - AGE)
 
 def meso_regions():
     R = []; rng = np.random.RandomState(4)
@@ -84,7 +93,7 @@ import hashlib, json
 # nothing. core/scenecache.code_stamp() hashes EVERY core/*.py plus the commit and the boolean's repair flag; a hand-kept list
 # of dependencies is a list of the dependencies someone remembered.
 import scenecache as _SC
-_k = hashlib.md5((str(AGE) + HM.CRANIUM + str(HM.ASYM) + str(HM.EARF)).encode() + b''.join(open(os.path.join(ROOT, p), 'rb').read() for p in ('scenes/skin_face.py', 'scenes/head_masses.py'))
+_k = hashlib.md5((str(AGE) + str(DETAIL) + HM.CRANIUM + str(HM.ASYM) + str(HM.EARF)).encode() + b''.join(open(os.path.join(ROOT, p), 'rb').read() for p in ('scenes/skin_face.py', 'scenes/head_masses.py'))
                  + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + ','.join(keep).encode()).hexdigest()[:10]
 _cf = '/tmp/skinface_%s.npz' % _k
 if os.path.exists(_cf):
