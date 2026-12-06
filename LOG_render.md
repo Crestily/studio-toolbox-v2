@@ -463,3 +463,16 @@ The pin still fails when the CSR is broken. Loaded the checker, swapped its `csr
   comparison (CSR lists face 455 where the faces say 452), FAIL on the busiest vertex (9 faces in the CSR, 10 in the
   face array), exit 1.
 On the valid mesh: four PASS, ALL OK, exit 0, 16.0 s.
+
+## Nose proportions applied from the other lane's patch
+
+Applied /downloads/nose-proportions-13603cab.patch (283 lines, three files) from the repo root. Two files applied
+clean; scenes/skin_face.py conflicted on the one cache-key line because this branch carries MSC_DETAIL there. Resolved
+by keeping both: str(AGE) + str(DETAIL) + HM.CRANIUM + ASYM + EARF + sorted(HM.NOSE_OFF) + sorted(HM.HEAD_OFF).
+
+head_norms on the patched tree: nose_breadth 36.77 mm (band 34-38), nose_over_ipd 0.59 (0.54-0.62), all eight rows
+PASS, FAILED: none, exit 0. Before the patch: 49.29 mm and 0.80, two FAILs.
+
+Frames front and three-quarter at 800x800 ss2, radius 4, exposure 1.0. The width is right and the two-balls look is
+gone. The patch leaves a defect: a dark notch/crack at the left nostril and a slit under the nose, visible in both
+views, and the alar wing reads pinched rather than rolled. Not fixed here.
