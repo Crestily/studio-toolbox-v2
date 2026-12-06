@@ -41,7 +41,11 @@ def meso_regions():
         c = CurveRegion([S(sx * 0.020, 0.002), S(sx * 0.031, -0.002), S(sx * 0.046, 0.003)], 0.010, up=(0, 0, 1), end_fade=0.25)
         R.append((c, A.fold(0.0020 * _a, 0.6, 0.0032 * _soft)))
         # upper lid fold above eye
-        c = CurveRegion([S(sx * 0.018, 0.036), S(sx * 0.031, 0.039), S(sx * 0.046, 0.030)], 0.008, up=(0, 0, -1), end_fade=0.2)
+        # upper lid crease: starts above the margin, arcs up and out over the lid, and dies into the orbital rim about
+        # 5 mm past the outer canthus. It used to run from x 18 to x 46 mm at z 30-39 mm, which is above the lid and
+        # straight out onto the cheek, and that is what read as a scar in every frame.
+        c = CurveRegion([S(sx * 0.019, 0.0305), S(sx * 0.030, 0.0355), S(sx * 0.043, 0.0325), S(sx * 0.049, 0.0265)],
+                        0.007, up=(0, 0, -1), end_fade=0.35)
         R.append((c, A.fold(0.0018 * _a, 0.5, 0.0026 * _soft)))
         # lip lines on both lips, vertical ridges
     R.append((Region(S(0, -0.056), EX, (0.020, 0.02, 0.013), 'cos'), A.ridge(0.0003 * _a, 0.0045, sharp=1.2, axis=0)))
