@@ -124,7 +124,7 @@ def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_throug
     _pxm = zc[sel] * sc / Hf                                    # metres per supersampled pixel at each point's own depth
     rv_decl = np.ceil(sp * 0.9 / _pxm).astype(np.int64)         # what the scene DECLARED, in pixels
     _pit_ss = None
-    if os.environ.get('SHADE_SPLAT_PITCH', 'measured') == 'declared':
+    if os.environ.get('STUDIO_SPLAT_PITCH', 'measured') == 'declared':
         rv = np.maximum(1, rv_decl)
     else:
         # THE RADIUS FOLLOWS THE POINTS, NOT THE DECLARATION. `spacing` is what the scene typed; the sampler decides the

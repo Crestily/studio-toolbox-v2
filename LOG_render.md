@@ -403,8 +403,8 @@ of the DECLARATION against a cap derived from the same declaration. It never loo
 
 ## What it does now
 
-`SHADE_SPLAT_PITCH=measured` (default): radius = min(declared, measured local pitch x 0.9), floor 3 ss px, ceiling 4.
-`SHADE_SPLAT_PITCH=declared` reproduces the old behaviour exactly, so the two frames are one build with one switch.
+`STUDIO_SPLAT_PITCH=measured` (default): radius = min(declared, measured local pitch x 0.9), floor 3 ss px, ceiling 4.
+`STUDIO_SPLAT_PITCH=declared` reproduces the old behaviour exactly, so the two frames are one build with one switch.
 
 `pitch_map_px` measures density per 16 px tile from the FRONT points only (back points project inside the front and
 would read the surface twice as dense), calibrated by 0.85 against the exact nearest-neighbour distance measured on this
