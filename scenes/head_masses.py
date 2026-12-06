@@ -103,6 +103,20 @@ def _head(h, ears=True):
     add(E((mx, -0.0905, -0.0518), (0.0042, 0.0048, 0.0034), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud
     for f in sym(lambda s: E((eye_center(s)[0], -0.0755, 0.0262 + o['eye_z'][s]), (0.0165, 0.0095, 0.0042))): add(f, 0.004)   # upper lid: a thin roll above the slit margin (z 24.5 mm)
     for f in sym(lambda s: E((eye_center(s)[0], -0.0760, 0.0135 + o['eye_z'][s]), (0.0175, 0.0090, 0.0038))): add(f, 0.004)  # lower lid: thin margin below the slit (z 14.5 mm)
+    # LIDS SWEPT OVER THE GLOBE. The two thin ellipsoids above sat in front of the ball with nothing joining them to it,
+    # so the aperture showed the socket wall between the lid edge and the globe - the marble-in-a-socket read. The margin
+    # is now a ring of spheres at a constant distance from the globe centre: centre R + 2.4 mm, radius 2.0 mm, so the
+    # lid's inner surface sits 0.4 mm clear of the ball all the way round instead of 2-6 mm off it in places.
+    AP_A, AP_B = 0.0135, 0.0057          # ring centre half-width / half-height = the aperture plus the roll radius, so the
+    #                                      roll's INNER edge is the aperture and the aperture carve clears it instead of cutting it
+    for _s in (1, -1):
+        _ec = np.array(eye_center(_s), float)
+        for _k in range(24):
+            _t = 2 * np.pi * _k / 24.0
+            _d = np.array([AP_A * np.cos(_t), -0.0035, AP_B * np.sin(_t)])
+            _d /= np.linalg.norm(_d)
+            add(E(tuple(_ec + _d * (EYE_R + 0.0024)), (0.0020, 0.0020, 0.0020)), 0.002)
+        add(E((_ec[0] - _s * 0.0118, _ec[1] - 0.0030, _ec[2]), (0.0016, 0.0016, 0.0016)), 0.002)   # caruncle: the inner canthus is a point where the lids meet, not an open corner
     # neck into shoulders: one swept section. Neck 0.079 m visible below the chin (0.35 head height), then a quick flare to 2x head width over 1/3 head height
     ss = lambda t: t * t * (3 - 2 * t)
     zn, zf = NECK_Z, NECK_Z - 0.076; zb = zf - 0.060
@@ -119,7 +133,7 @@ def _head(h, ears=True):
         carve.append((E((0, 0.140, -0.045), (0.115, 0.070, 0.075)), 0.025))
     if PLANE:                                              # forehead meets crown: a shallow lens that breaks the dome above the brow
         carve.append((E((0, -0.135, 0.108), (0.090, 0.060, 0.055)), 0.030))
-    carve += sym(lambda s: (E((eye_center(s)[0], -0.086, 0.0205 + o['eye_z'][s]), (0.0142, 0.032, 0.0037), (0, 0, s * 6)), 0.0))   # SHARP: the lid margin is a CREASE, not a rim   # eye slot: a tube through the lid along y, 25.6 x 8.0 mm at the surface, opening past the cornea apex so the ball fills the aperture.
+    carve += sym(lambda s: (E((eye_center(s)[0], -0.088, 0.0205 + o['eye_z'][s]), (0.0095, 0.032, 0.0038), (0, 0, s * 6)), 0.0))   # SHARP: the lid margin is a CREASE, not a rim   # eye slot: a tube through the lid along y, 25.6 x 8.0 mm at the surface, opening past the cornea apex so the ball fills the aperture.
     # y half-axis 20 -> 32 mm: at 20 the socket floor sat at y -66.0 mm and the 12.5 mm globe's rear pole is at y -60.5, so the ball's rear 5.5 mm
     # was buried in the head's solid (scripts/eye_interpenetration.py, h 0.4: 6,130 verts of 24,933 inside the ball). At 32 the floor is at y -55.6,
     # an orbit 39 mm deep against a real 40, and clears the rear pole by 4.9 mm, about 3 cells at h 1.6. The globe does not shrink: R 12.5 is anatomical and the lids,
