@@ -80,7 +80,52 @@ def smooth(d, F, iters=2, lam=0.30):
     return d
 
 
-def build(h=0.0016, n_samples=40, steps=12):
+def _grad(f, P, eps=1e-4):
+    g = np.zeros_like(P)
+    for i in range(3):
+        dP = np.zeros(3); dP[i] = eps
+        g[:, i] = (f(P + dP) - f(P - dP)) / (2 * eps)
+    return g
+
+
+def build(h=0.0016, n_samples=40, steps=12, mode=None):
+    """Two transports, because the first one does not work and the second is the honest one.
+
+    mode='ray': march each vertex along its own normal to the first crossing. It cannot grow a lateral flare - a cheek
+    vertex beside the wing has a normal pointing sideways and the wing is medial to it - so the nose came out 23.8 mm
+    wide against 36.77.
+    mode='grad' (default): the union field IS a signed distance, so the closest point on the nose surface is
+    P - f(P) grad f / |grad f|. Every vertex within reach is pulled straight onto the nose, whichever way that is, and
+    the reach fades out by REACH so the nose still merges into the cheek instead of ending on a step.
+    """
+    mode = mode or os.environ.get('MSC_FIELD_MODE', 'grad')
+    if mode == 'grad':
+        return _build_grad(h)
+    return _build_ray(h, n_samples, steps)
+
+
+def _build_grad(h=0.0016):
+    V, F = HM.head(h=h)
+    f = target_field()
+    box = (V[:, 1] < -0.060) & (np.abs(V[:, 0]) < 0.050) & (V[:, 2] > -0.070) & (V[:, 2] < 0.020)
+    idx = np.nonzero(box)[0]
+    Vb = V[idx]
+    f0 = f(Vb)
+    g = _grad(f, Vb)
+    gl = np.linalg.norm(g, axis=1, keepdims=True)
+    dirn = -np.sign(f0)[:, None] * g / np.maximum(gl, 1e-12)   # toward the surface: -grad outside, +grad inside
+    # THE FIELD IS NOT A DISTANCE. mass1.ellipsoid returns the ellipsoid BOUND, which is a lower bound: on this nose it
+    # reported 14 mm where the true gap is 28, so a displacement of f moved the face half as far as it should and the
+    # nose came out short. One Newton step divides it out: the true distance is about f / |grad f|.
+    dl = np.abs(f0) / np.maximum(gl[:, 0], 1e-12)
+    REACH = 0.050
+    w = np.clip((REACH - dl) / 0.012, 0.0, 1.0) * (dl > -0.020)
+    d = np.clip(dl, 0.0, MAX_RISE) * w
+    V2 = V.copy(); V2[idx] = Vb + dirn * d[:, None]
+    return V2, F
+
+
+def _build_ray(h=0.0016, n_samples=40, steps=12):
     """The face with the nose masses off, displaced onto the nose field. Returns (V, F).
 
     THE DISPLACEMENT IS THE FIRST CROSSING ALONG THE NORMAL, not a sample and not the far side. Sampling the field at the
@@ -92,8 +137,14 @@ def build(h=0.0016, n_samples=40, steps=12):
     V, F = HM.head(h=h)
     n = J.vertex_normals(V, F)
     f = target_field()
+    # ONLY THE VERTICES NEAR THE NOSE ARE MARCHED. The nose lives in a box 90 mm wide by 70 mm tall in front of y -70 mm;
+    # every vertex outside it is outside every mass on every ray, so the march there buys a guaranteed zero at the cost
+    # of the whole mesh. At h 0.8 mm that difference is the difference between running and being killed for memory.
+    box = (V[:, 1] < -0.070) & (np.abs(V[:, 0]) < 0.045) & (V[:, 2] > -0.060) & (V[:, 2] < 0.010)
+    idx = np.nonzero(box)[0]
+    Vb, nb = V[idx], n[idx]
     ts = np.linspace(0.0, MAX_RISE, n_samples)
-    vals = np.stack([f(V + t * n) for t in ts])                  # (samples, verts)
+    vals = np.stack([f(Vb + t * nb) for t in ts])                # (samples, verts in the box)
     hit = vals < 0.0
     first = np.argmax(hit, axis=0)                                # 0 when nothing is hit
     any_hit = hit.any(axis=0)
@@ -101,9 +152,9 @@ def build(h=0.0016, n_samples=40, steps=12):
     hi = ts[first]
     for _ in range(steps):
         mid = 0.5 * (lo + hi)
-        inside = f(V + mid[:, None] * n) < 0.0
+        inside = f(Vb + mid[:, None] * nb) < 0.0
         hi = np.where(inside, mid, hi); lo = np.where(inside, lo, mid)
-    d = np.where(any_hit, hi, 0.0)
+    d = np.zeros(len(V)); d[idx] = np.where(any_hit, hi, 0.0)
     d = smooth(d, F)
     return V + n * d[:, None], F
 
