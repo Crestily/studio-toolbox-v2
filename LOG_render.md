@@ -476,3 +476,19 @@ PASS, FAILED: none, exit 0. Before the patch: 49.29 mm and 0.80, two FAILs.
 Frames front and three-quarter at 800x800 ss2, radius 4, exposure 1.0. The width is right and the two-balls look is
 gone. The patch leaves a defect: a dark notch/crack at the left nostril and a slit under the nose, visible in both
 views, and the alar wing reads pinched rather than rolled. Not fixed here.
+
+## Lips patch (cumulative from main) applied on top of the nose patch
+
+/nose-proportions-8265d6e5.patch is cut from cb4ac751 against main and is CUMULATIVE: it carries the earlier nose
+change again plus the lips volumes, the mouth_width redefinition and scripts/philtrum_profile.py. Applying it straight
+onto the branch failed in scenes/head_masses.py (the nose hunks were already applied) and in core/junction1.py
+(already present). Resolved by reverting scenes/head_masses.py to b2965a0b first and applying the patch on top; the
+patch's core/junction1.py is byte-identical to the one already on the branch, so nothing was lost. scenes/skin_face.py
+needed no change: this branch's cache key already carries everything the patch's key adds, plus DETAIL.
+
+head_norms on the patched tree: nine rows PASS, FAILED none, exit 0. nose_breadth 36.77, nose_over_ipd 0.59,
+mouth_over_nose 1.41 against a 1.4-1.6 band - inside by 0.01, so at the edge.
+
+The lips now read as volumes but they read as two proud horizontal bars that do not wrap the muzzle: the corners end
+hard, the upper lip sits forward of the philtrum, and in the three-quarter the mouth projects like a beak. Present,
+not right. The nose notch at the left nostril is unchanged.
