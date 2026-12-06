@@ -100,14 +100,23 @@ def main():
         '%d of %d vertices disagree, first %s' % (len(diff), len(V), diff[:10].tolist()))
 
     # 4. THE PAIR THAT EXPOSED IT, named: two triangles that share a vertex must both be listed for that vertex.
-    shared = set(F[5917].tolist()) & set(F[308299].tolist())
-    print('\ntriangles 5917 and 308299 share vertex: %s' % shared)
-    v = sorted(shared)[0]
+    # THE PAIR USED TO BE HARDCODED AS FACES 5917 AND 308299, and those ids only exist while the mesh carries more than
+    # 308,300 faces. The mesh is 303,680 faces now, so the pin raised IndexError on a valid mesh instead of reporting a
+    # verdict: a pin whose constants are tied to the mesh size goes red when the mesh changes, which is the opposite of
+    # what a pin is for. It went red on main at 3c671201 and stayed red, blocking the gate, and the mesh was fine the
+    # whole time. The pair is found from the FACE ARRAY by brute force now, so the check keeps its subject - two
+    # triangles that share a vertex must both be listed for that vertex - and loses the constant. The busiest vertex is
+    # the harder case than any particular pair, and it is also the case the original np.tile fault broke worst.
+    cnt = np.bincount(F.ravel(), minlength=len(V))
+    v = int(np.argmax(cnt))
+    fv = np.nonzero((F == v).any(1))[0]
+    fa, fb = int(fv[0]), int(fv[-1])
     got = set(fo[start[v]:start[v + 1]].tolist())
-    print('the CSR says vertex %d is in %d faces and lists 5917: %s, 308299: %s'
-          % (v, len(got), 5917 in got, 308299 in got))
-    chk('the two triangles that exposed the bug are both listed for the vertex they share',
-        5917 in got and 308299 in got, 'vertex %d, %d faces' % (v, len(got)))
+    print('\nthe busiest vertex is %d, in %d faces; faces %d and %d are two of them' % (v, len(fv), fa, fb))
+    print('the CSR says vertex %d is in %d faces and lists %d: %s, %d: %s'
+          % (v, len(got), fa, fa in got, fb, fb in got))
+    chk('every triangle that shares the busiest vertex is listed for it, both ways',
+        got == set(fv.tolist()), 'vertex %d, %d faces in the CSR, %d in the face array' % (v, len(got), len(fv)))
 
     print('\nVERDICT: %s' % ('the index agrees with brute force' if ok else 'THE INDEX IS WRONG'))
     print('%s  (%.1f s)' % ('ALL OK' if ok else 'FAIL', time.time() - t0))

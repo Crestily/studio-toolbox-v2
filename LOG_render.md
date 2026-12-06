@@ -445,3 +445,21 @@ The extra dark pixels at radius 3 are the shadow term, not coverage: shadows off
 back surface removes 13%. Neither the bias nor the map resolution moves them the right way - all three settings are
 worse than bias x1 - so the radius floor stays at 4 and the lever is density and the shadow map's architecture, not
 the disc. `STUDIO_SHADOW_BIAS` and `STUDIO_SPLAT_FLOOR` exist for the next experiment.
+
+## The pin that was red on main was a bug in the pin
+
+`scripts/check_face_csr.py` line 103 named two triangles as constants, 5917 and 308299, and the mesh carries 303,680
+faces, so the pin raised IndexError on a valid mesh and never reached its verdict. Red on main since 3c671201 and it
+blocked the gate; the mesh was fine the whole time.
+
+The pair is found from the FACE ARRAY now: the busiest vertex (620, ten faces) and its first and last face. Same
+subject - two triangles that share a vertex must both be listed for it - with no constant tied to the mesh size, and
+the busiest vertex is the harder case than any particular pair.
+
+The pin still fails when the CSR is broken. Loaded the checker, swapped its `csr()` for a broken one, ran it:
+- the original fault, np.tile where np.repeat was needed: FAIL on the spot checks (8 of 8), FAIL on the pair-by-pair
+  membership comparison (first disagreement at pair 1), FAIL on the busiest vertex (10 faces, one wrong), exit 1.
+- a membership hole, the busiest vertex keeping its count with one face replaced: FAIL on the pair-by-pair
+  comparison (CSR lists face 455 where the faces say 452), FAIL on the busiest vertex (9 faces in the CSR, 10 in the
+  face array), exit 1.
+On the valid mesh: four PASS, ALL OK, exit 0, 16.0 s.
