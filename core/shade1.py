@@ -509,6 +509,70 @@ def tonemap(img, exposure=0.9, gamma=1.0):
     return np.clip(out ** (1.0 / gamma), 0, 1)
 
 
+def _eye_material(verts, normals, colors, rough, wet_max=0.30):
+    """Sclera and iris from the globe's own geometry. Returns modified albedo.
+
+    A painted sphere with a flat brown disc on it is the most doll-like thing in a face, and it is a material problem,
+    not a geometry one: real sclera is a warm off-white that darkens into the corners and sits in the lid's shadow, and
+    a real iris is a dark limbal ring, a lighter collarette and radial structure between. None of that needs a texture
+    map. The globe is the only wet surface in a head, so it is found by roughness alone; each globe is split by x, its
+    centre is a least-squares sphere fit, and its gaze axis is the direction of the points the scene already painted as
+    iris. Everything after that is an angle from that axis, so it follows the mesh if the eye moves.
+    """
+    wet = rough < wet_max
+    if int(wet.sum()) < 500:
+        return colors
+    out = colors.copy()
+    _L = np.asarray((0.2126, 0.7152, 0.0722))
+    idx_all = np.nonzero(wet)[0]
+    P = verts[idx_all]
+    cx = float(np.median(P[:, 0]))
+    for sel in (P[:, 0] < cx, P[:, 0] >= cx):
+        gi = idx_all[sel]
+        if len(gi) < 200:
+            continue
+        Q = verts[gi]; Cq = colors[gi]
+        A = np.c_[2.0 * Q, np.ones(len(Q))]
+        b = (Q * Q).sum(1)
+        try:
+            sol = np.linalg.lstsq(A, b, rcond=None)[0]
+        except Exception:
+            continue
+        c = sol[:3]
+        lq = Cq @ _L
+        ir = lq < 0.35
+        if int(ir.sum()) < 20:
+            continue
+        axis = Q[ir].mean(0) - c
+        nA = np.linalg.norm(axis)
+        if nA < 1e-9:
+            continue
+        axis = axis / nA
+        d = Q - c
+        d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+        ang = np.arccos(np.clip(d @ axis, -1, 1))
+        e1 = np.cross(axis, np.asarray((0.0, 0.0, 1.0)))
+        if np.linalg.norm(e1) < 1e-6:
+            e1 = np.cross(axis, np.asarray((0.0, 1.0, 0.0)))
+        e1 = e1 / np.linalg.norm(e1); e2 = np.cross(axis, e1)
+        az = np.arctan2(d @ e2, d @ e1)
+        mod = np.ones_like(Cq)
+        coll = np.exp(-((ang - 0.235) / 0.055) ** 2)
+        stri = 0.90 + 0.20 * (0.5 + 0.5 * np.sin(az * 9.0 + 1.7))
+        base = 0.90 * stri + 0.45 * coll
+        limb = np.exp(-((ang - 0.475) / 0.045) ** 2)
+        base = base * (1.0 - 0.62 * limb)
+        iris_z = ang < 0.51
+        mod[iris_z] = np.repeat(base[iris_z, None], 3, axis=1)
+        sc = ~iris_z
+        horiz = np.abs(d @ e1)[sc]; vert = np.clip((d @ e2)[sc], 0, 1)
+        f = 1.0 - 0.42 * horiz ** 2 - 0.22 * vert ** 1.5
+        tint = np.stack([np.ones_like(horiz), 1.0 - 0.16 * horiz, 1.0 - 0.30 * horiz], 1)
+        mod[sc] = tint * f[:, None] * np.asarray((0.93, 0.93, 0.93))
+        out[gi] = np.clip(Cq * mod, 0.0, 1.0)
+    return out
+
+
 def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
            rough=0.55, metal=0.0, emissive=None, opacity=None,
            lights=None, sky=(0.60, 0.66, 0.78), ground=(0.62, 0.56, 0.50),
@@ -538,6 +602,8 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
         ao_radius = max(0.04 * float(np.max(np.ptp(verts, axis=0))), 1e-4)
     op = opacity >= 0.999
     f32 = np.float32
+    if os.environ.get('STUDIO_EYE_MAT', '1') != '0':
+        colors = _eye_material(verts, normals, colors, rough)
 
     # shadow maps: one per shadowed light, opaque surface as casters
     shmaps = []
@@ -681,7 +747,14 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
             vdh = np.clip((Vv * Hv).sum(2), 0, 1)
             Fs = F0 + (1.0 - F0) * (1 - vdh[..., None]) ** 5
             power = np.clip(2.0 / np.maximum(rghx, 0.06) ** 2, 2.0, 256.0)
-            spec = Fs * (ndh[..., None] ** power[..., None]) * ((power + 2) / 25.13)[..., None] * lam[..., None]
+            # TWO LOBES. One smooth diffuse-plus-lobe term over the whole face is what makes it read as clay: real skin
+            # has a broad soft sheen over a wide angle plus a tight lobe on the specular peaks, and the two do not fall
+            # off together. The broad one carries about half the energy and is normalised the same way, so a rough
+            # surface gets sheen and a smooth one still gets a highlight.
+            _pb = np.clip(power * 0.16, 2.0, 64.0)
+            _lobe = 0.55 * (ndh[..., None] ** _pb[..., None]) * ((_pb + 2) / 25.13)[..., None] \
+                  + 0.45 * (ndh[..., None] ** power[..., None]) * ((power + 2) / 25.13)[..., None]
+            spec = Fs * _lobe * lam[..., None]
             col += (albx * (1 - mtlx[..., None]) * lam[..., None] + spec) * lc[None, None, :]
         # CATCHLIGHT. A wet surface reflects the lamp nearest the lens, not the key light high on the left: on the cornea
         # the key's mirror direction lands under the upper lid, so a 0.15-roughness eyeball rendered as a flat painted
