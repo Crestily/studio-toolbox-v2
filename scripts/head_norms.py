@@ -34,26 +34,28 @@ def measure(V=None):
     r['bizygomatic'] = width((z > -30) & (z < -5) & (y < -20))
     r['bigonial'] = width((z > -75) & (z < -55) & (y < -10))
     r['nose_breadth'] = width((z > -40) & (z < -24) & (y < -95))
-    # mouth width: corner to corner. The corner is the small hollow where the lip turns into the cheek, so it is
-    # found as the first local MINIMUM of forwardness along the mouth line past x 12 mm, not as the widest point of
-    # the muzzle. The old line was width((z>-62)&(z<-50)&(y<-75)), which measured the muzzle at 79 mm: a plausible
-    # number for the wrong quantity, because at that z the cheek is forward of y -75 too.
-    lip = (np.abs(z + 56.2) < 1.0) & (y < -70)      # z -56.2 mm is the mouth slit's own height in head_masses
-    prof = []
-    for xx in np.arange(0.0, 34.0, 1.0):
-        m = lip & (np.abs(np.abs(x) - xx) < 0.6)
-        if m.sum() > 1: prof.append((xx, float(-y[m].min())))
-    # The corner is where the lip's surface turns fastest into the cheek: the maximum |d(forward)/dx| along the
-    # mouth line past x 12 mm. A local minimum of forwardness cannot be the corner on this head, because the cheek
-    # keeps receding all the way out, so there is no hollow to find - the bend is the only landmark the mesh has.
+    # MOUTH WIDTH: corner to corner, where the two lips stop meeting. The corner is the x at which the slit closes:
+    # for each x, a slit exists if some z sits >= 1.2 mm behind the crest at that x with a crest on both sides.
+    # Two earlier landmarks failed here. "Widest point of the muzzle" measured the muzzle (79 mm). "First local
+    # minimum of forwardness" found nothing, because the cheek recedes outward so there is no hollow. "Sharpest bend"
+    # followed the mouth-slit carve's own rim (21.5 mm) and moved every time the lip amplitude changed. This one asks
+    # the anatomical question - where do the lips stop meeting - and does not depend on how full the lips are.
+    reg = (y < -60) & (z > -72) & (z < -44) & (np.abs(x) < 34)
+    xi = np.clip(np.round(np.abs(x[reg])).astype(int), 0, 33)
+    zi = np.clip(np.round(z[reg] + 72).astype(int), 0, 27)
+    grid = np.full((34, 28), np.inf)
+    np.minimum.at(grid, (xi, zi), y[reg])
+    grid[~np.isfinite(grid)] = np.nan
     corner = float('nan')
-    if len(prof) > 4:
-        xs = np.array([p[0] for p in prof]); fs = np.array([p[1] for p in prof])
-        sl = np.abs(np.diff(fs) / np.diff(xs))
-        ok = (xs[:-1] >= 12.0)
-        if ok.any():
-            idx = np.flatnonzero(ok)[int(np.argmax(sl[ok]))]
-            corner = float(0.5 * (xs[idx] + xs[idx + 1]))
+    for cx in range(6, 34):
+        p = grid[cx]
+        ok = ~np.isnan(p)
+        if ok.sum() < 8: continue
+        p = np.interp(np.arange(len(p)), np.flatnonzero(ok), p[ok])
+        d = p - p.min()
+        for k in range(1, len(d) - 1):
+            if d[k] >= 1.2 and d[:k].min() <= 0.6 and d[k + 1:].min() <= 0.6:
+                corner = float(cx); break
     r['mouth_width'] = 2.0 * corner
     r['crown_chin'] = float(z.max() - z[(y < -55) & (z > -150)].min())
     r['crown_z'] = float(z.max())

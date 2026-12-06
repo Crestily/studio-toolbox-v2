@@ -88,7 +88,7 @@ def _head(h, ears=True):
     pts = []
     for i in range(13):
         xn = -1.0 + i / 6.0
-        pts.append((mx + xn * 0.0285, -0.0958 + 0.0035 * xn * xn, -0.0635 + 0.0022 * xn * xn, max(0.0006, 0.0046 * np.sqrt(max(0.0, 1.0 - xn ** 6)))))
+        pts.append((mx + xn * 0.0295, -0.0900 + 0.0030 * xn * xn, -0.0625 + 0.0022 * xn * xn, max(0.0005, 0.0034 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
     lip_tube(pts, 0.004)
     # upper lip: two lobes meeting at the tubercle. Each lobe's axis rises to a peak at x 0.30 of the half-width and
     # falls to the corners, so the cupid's bow is two lobes with a dip between them, not a notch in a flat edge.
@@ -97,10 +97,10 @@ def _head(h, ears=True):
         for i in range(9):
             xn = 0.02 + 0.98 * i / 8.0
             bow = 0.0016 * np.exp(-((xn - 0.30) / 0.22) ** 2)
-            pts.append((mx + sg * xn * 0.0280, -0.0955 + 0.0030 * xn * xn, -0.0515 + bow - 0.0012 * xn * xn, max(0.0006, 0.0042 * np.sqrt(max(0.0, 1.0 - xn ** 6)))))
+            pts.append((mx + sg * xn * 0.0290, -0.0892 + 0.0026 * xn * xn, -0.0525 + bow - 0.0012 * xn * xn, max(0.0005, 0.0032 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
         lip_tube(pts, 0.004)
-    for sg in (1, -1): add(E((mx * 0.5 + sg * 0.0038, -0.0855, -0.0430), (0.0026, 0.0060, 0.0070)), 0.003)     # philtrum columns: the groove is the gap between them. 7.6 mm apart, not 14.4: a philtrum is 7-8 mm wide total, and at 14.4 the two ridges sat at the edge of the lip where nothing can see them
-    add(E((mx, -0.0930, -0.0505), (0.0062, 0.0060, 0.0048), (0, mr, 0)), 0.004)                # tubercle: the upper lip's centre stands proud
+    for sg in (1, -1): add(E((mx * 0.5 + sg * 0.0038, -0.0845, -0.0430), (0.0032, 0.0060, 0.0072)), 0.003)     # philtrum columns: the groove is the gap between them. 7.6 mm apart, not 14.4: a philtrum is 7-8 mm wide total, and at 14.4 the two ridges sat at the edge of the lip where nothing can see them
+    add(E((mx, -0.0905, -0.0518), (0.0042, 0.0048, 0.0034), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud
     for f in sym(lambda s: E((eye_center(s)[0], -0.0755, 0.0262 + o['eye_z'][s]), (0.0165, 0.0095, 0.0042))): add(f, 0.004)   # upper lid: a thin roll above the slit margin (z 24.5 mm)
     for f in sym(lambda s: E((eye_center(s)[0], -0.0760, 0.0135 + o['eye_z'][s]), (0.0175, 0.0090, 0.0038))): add(f, 0.004)  # lower lid: thin margin below the slit (z 14.5 mm)
     # neck into shoulders: one swept section. Neck 0.079 m visible below the chin (0.35 head height), then a quick flare to 2x head width over 1/3 head height
@@ -127,8 +127,7 @@ def _head(h, ears=True):
     if 'nostril' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0078, -0.0955, -0.0385), (0.0028, 0.0085, 0.0060), (0, 0, s * 30)), 0.0035))     # nostrils: slits on the underside, long axis back and out about 30 deg
     if 'groove' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0125, -0.089, -0.0325), (0.0014, 0.0060, 0.0060), (0, 0, s * 25)), 0.0035))  # alar groove
     if 'crease' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0205, -0.0885, -0.0290), (0.0030, 0.0070, 0.0090), (0, 0, s * 12)), 0.0035))  # alar crease: wing meets cheek
-    carve.append((E((mx, -0.0995, -0.0572), (0.019, 0.0036, 0.0040), (0, mr, 0)), 0.0035))                # mouth slit: the opening between the two rolls. The only carve the mouth still needs: the vermilion borders are the rolls' own edges now
-    for sg in (1, -1): carve.append((E((mx + sg * 0.0295, -0.0885, -0.0570), (0.0068, 0.0050, 0.0054)), 0.0035))   # mouth corners: a hollow 3-4 mm deep over 8-10 mm of run (it was 10 mm over 4, which read as a cliff), at +-25.5 mm so corner-to-corner is 51 mm, inside 1.4-1.6 x nose_breadth
+    for sg in (1, -1): carve.append((E((mx + sg * 0.0305, -0.0880, -0.0570), (0.0060, 0.0035, 0.0045)), 0.0035))   # mouth corners: a hollow 3-4 mm deep over 8-10 mm of run (it was 10 mm over 4, which read as a cliff), at +-25.5 mm so corner-to-corner is 51 mm, inside 1.4-1.6 x nose_breadth
     if ears:
         # ear, 60 mm tall: helix rim (thicker toward the lobe), concha bowl deeper at the front, ear canal, antihelix Y, tragus, lobe
         for s in (1, -1):
