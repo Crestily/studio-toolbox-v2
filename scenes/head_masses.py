@@ -21,7 +21,7 @@ EARF = float(os.environ.get('MSC_EAR_FILLET', '4')) / 1000  # ear-to-head fillet
 #     The build before this profile measured: forehead 148, cheekbones 147, jaw 123, chin 99 - a barrel that
 #     narrows by 24 mm from cheekbone to chin where a face narrows by 40. Nothing above the brow narrowed either.
 #     A: lower-face taper only.  B: A + temporal fossa.  C: B + occipital base.  D: C + forehead/crown plane.
-CRANIUM = os.environ.get('MSC_CRANIUM', 'off')          # off | A | B | C | D
+CRANIUM = os.environ.get('MSC_CRANIUM', 'D')            # off | A | B | C | D; D is the shipped profile, picked by Crets Dec 6
 _CR = CRANIUM.upper()
 TAPER = _CR in ('A', 'B', 'C', 'D')                      # lower-face taper: jaw angles, buccal, masseter, mandible
 FOSSA = _CR in ('B', 'C', 'D')                           # temporal fossa carve: narrows the forehead, leaves the temporal line as its rim

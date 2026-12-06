@@ -42,6 +42,15 @@ def measure(V=None):
     r['nose_over_ipd'] = r['nose_breadth'] / r['ipd']
     return r
 
+# WHICH BANDS ARE PUBLISHED NORMS AND WHICH ARE MY PREFERENCES. A preference is allowed, but it has to say so,
+# because a preference dressed as a norm is how a check starts enforcing taste.
+#   head_breadth   152 +- 6      NORM     facebase.org, males 21-25 mean 153.2, SD 5.5
+#   bizygomatic    142.6 +- 6.2  NORM     ANSUR II, n 6068 (Bowes)
+#   bigonial       105 +- 8      NORM     ANSUR II; Japanese 18-25 mean 96.1
+#   nose_breadth   34-38         NORM     adult male range, not a mean +- SD
+#   nose_over_ipd  0.54-0.62     PREFERENCE  derived from the two norms above, no published band
+#   crown_chin     205-232       PREFERENCE  derived from this head's own history, not a norm
+#   temple <= bizygomatic        RULE     anatomy, not a measured band: the temporal fossa is a hollow
 BANDS = [('head_breadth', 146, 158, 'mm'), ('bizygomatic', 136.4, 148.8, 'mm'), ('bigonial', 97, 113, 'mm'),
          ('nose_breadth', 34, 38, 'mm'), ('nose_over_ipd', 0.54, 0.62, ''), ('crown_chin', 205, 232, 'mm')]
 
