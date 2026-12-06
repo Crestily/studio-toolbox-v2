@@ -43,10 +43,17 @@ def measure(V=None):
     for xx in np.arange(0.0, 34.0, 1.0):
         m = lip & (np.abs(np.abs(x) - xx) < 0.6)
         if m.sum() > 1: prof.append((xx, float(-y[m].min())))
+    # The corner is where the lip's surface turns fastest into the cheek: the maximum |d(forward)/dx| along the
+    # mouth line past x 12 mm. A local minimum of forwardness cannot be the corner on this head, because the cheek
+    # keeps receding all the way out, so there is no hollow to find - the bend is the only landmark the mesh has.
     corner = float('nan')
-    for i in range(1, len(prof) - 1):
-        if prof[i][0] > 12 and prof[i][1] < prof[i-1][1] and prof[i][1] <= prof[i+1][1]:
-            corner = prof[i][0]; break
+    if len(prof) > 4:
+        xs = np.array([p[0] for p in prof]); fs = np.array([p[1] for p in prof])
+        sl = np.abs(np.diff(fs) / np.diff(xs))
+        ok = (xs[:-1] >= 12.0)
+        if ok.any():
+            idx = np.flatnonzero(ok)[int(np.argmax(sl[ok]))]
+            corner = float(0.5 * (xs[idx] + xs[idx + 1]))
     r['mouth_width'] = 2.0 * corner
     r['crown_chin'] = float(z.max() - z[(y < -55) & (z > -150)].min())
     r['crown_z'] = float(z.max())
