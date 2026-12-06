@@ -429,3 +429,19 @@ That number came from nearest-neighbour distance on the PROJECTED cloud, which i
 mixes front points with back points and the two eyeballs, so it reads far finer than the visible surface. The honest
 comparison is declaration (1.0 mm) against sampling (0.5 mm), a factor of two, and the disc ends up about twice the
 point pitch, not five times. The gain available from this fault is 1.33x, not 5.4x.
+
+## Shadow acne caps the radius at 4 (measured, 800x800 ss2, radius 3, face-pixel census)
+
+| build | dark px | blobs |
+| radius 3 as is | 322 | 163 |
+| radius 3, every back-facing point removed | 265 | 155 |
+| radius 3, shadows off | 130 | 90 |
+| radius 3, shadow bias x2 | 361 | 162 |
+| radius 3, shadow bias x3 | 379 | 167 |
+| radius 3, shadow bias x2, shadow_res 2048 | 366 | 164 |
+| radius 4 (old) | 139 | 110 |
+
+The extra dark pixels at radius 3 are the shadow term, not coverage: shadows off removes 57% of them and culling the
+back surface removes 13%. Neither the bias nor the map resolution moves them the right way - all three settings are
+worse than bias x1 - so the radius floor stays at 4 and the lever is density and the shadow map's architecture, not
+the disc. `STUDIO_SHADOW_BIAS` and `STUDIO_SPLAT_FLOOR` exist for the next experiment.

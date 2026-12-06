@@ -149,12 +149,14 @@ def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_throug
         # dx^2+dy^2 <= rr^2+0.5, which at rr=1 is a PLUS of five pixels: the four diagonal neighbours are dropped, so a
         # plus cannot cover a plane at any spacing and the frame comes out as grain (rendered: cheek and lid speckle at
         # radius 1 with the points 0.76 ss px apart). The floor is 3, and it is MEASURED on the face frame, not reasoned:
-        # radius 2 leaves hundreds of dark specks (pixels whose only coverage is a back-surface point, so they read as
-        # unlit skin), radius 3 leaves a handful at the lid margin, radius 4 - the old fixed value - is clean but 1.33x
-        # coarser. The floor is a coverage property of the plus-and-disc kernel on a cloud that carries under two points
-        # per splat pixel, so it applies to point clouds generally, and going below it is a kernel change (a 3x3 square
-        # at rr=1), not a radius change, which is not made here.
-        _floor = int(os.environ.get('STUDIO_SPLAT_FLOOR', '3'))
+        # radius 2 leaves 7,043 dark pixels, radius 3 leaves 303-322, radius 4 leaves 139 - and the 139 is not clean
+        # either, it is the shading floor the renderer has always had. THE EXTRA AT RADIUS 3 IS SHADOW ACNE, measured:
+        # with shadows off the count drops to 130, and removing every back-facing point first only reaches 265, so it is
+        # the shadow term and not coverage. It is not tunable by the shadow bias or the map resolution: bias x2 gave 361,
+        # x3 gave 379, shadow_res 2048 at bias x2 gave 366, all against 322 at bias x1 (same exposure, same census).
+        # So the floor stays at 4 until the shadow term can carry a finer camera splat, and the real lever is density
+        # and the shadow map's architecture, not this radius.
+        _floor = int(os.environ.get('STUDIO_SPLAT_FLOOR', '4'))
         rv = np.minimum(rv_decl, np.maximum(np.where(_map > 0.5, _floor, 1), np.ceil(0.9 * _map).astype(np.int64)))
         rv = np.maximum(1, rv)
     rv = np.minimum(rv, 24)
@@ -445,7 +447,8 @@ def _shadow_vis(P, ndl, frame, zb_map, soft, spacing, slope_bias=True):
     res = zb_map.shape[0]
     d = P - c
     lx = (d @ rt - o[0]) / texel; ly = (d @ up - o[1]) / texel; lz = d @ L - znear
-    bias = 1.5 * spacing + 4.0 * spacing * (1.0 - np.clip(ndl, 0, 1))
+    _bs = float(os.environ.get('STUDIO_SHADOW_BIAS', '1'))
+    bias = (1.5 * spacing + 4.0 * spacing * (1.0 - np.clip(ndl, 0, 1))) * _bs
     if slope_bias:
         # The map keeps the NEAREST depth among splats within rv texels and the PCF taps wander `soft` texels, so a lit pixel is
         # compared with surface up to `reach` texels away sideways. On a surface tilted by theta from the light that surface is
@@ -453,7 +456,7 @@ def _shadow_vis(P, ndl, frame, zb_map, soft, spacing, slope_bias=True):
         # pixel shadows itself in scattered specks (shadow acne). Scale the bias with the slope and the map's own footprint.
         rvm = np.minimum(np.maximum(1, np.ceil(0.9 * spacing / texel)), 8)
         tan_t = np.sqrt(np.clip(1.0 - ndl * ndl, 0, 1)) / np.maximum(ndl, 0.05)
-        bias = bias + (soft + rvm) * texel * np.minimum(tan_t, 4.0) * np.clip(ndl / 0.1, 0, 1)
+        bias = bias + _bs * (soft + rvm) * texel * np.minimum(tan_t, 4.0) * np.clip(ndl / 0.1, 0, 1)
     vis = np.zeros(lz.shape, np.float32)
     # nearest to the light = largest depth along L; a pixel is lit when nothing in the map is nearer.
     # The tap spiral is rotated per pixel so the penumbra dithers instead of banding.
