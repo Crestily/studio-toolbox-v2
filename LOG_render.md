@@ -492,3 +492,68 @@ mouth_over_nose 1.41 against a 1.4-1.6 band - inside by 0.01, so at the edge.
 The lips now read as volumes but they read as two proud horizontal bars that do not wrap the muzzle: the corners end
 hard, the upper lip sits forward of the philtrum, and in the three-quarter the mouth projects like a beak. Present,
 not right. The nose notch at the left nostril is unchanged.
+
+## Eye/lid patch (3a070a6e) and the two ways of applying it
+
+/nose-proportions-3a070a6e.patch is cut from 74e257a6 against main and carries the widened fissure with canthal
+tissue, the lid margin swept at a constant distance from the globe, the sliver fix and the upper lid crease moved off
+the cheek.
+
+APPLYING IT WRONG, ONCE, AND WHY. First attempt used `git apply --3way` straight onto c4d728fb and hand-resolved the
+conflicts in favour of "ours" (commit 08871820). Three hunks conflicted: the two lip-tube curvature constants (the
+patch's base has 0.0080 and 0.0075 where c4d728fb had 0.0030 and 0.0026) and the skin_face mesh cache key (the patch's
+base has no DETAIL). Keeping "ours" produced a mixed tree - the lane's new eyes on an older mouth - and the beak fix
+that lane had landed was not in it. Frames from 08871820 are not comparable to anything after it.
+
+THE PROCEDURE THAT WORKS, for every cumulative patch from the geometry lane: revert scenes/head_masses.py to b2965a0b,
+then apply the patch on top (commit 70b1e174). That reproduces the tree the patch was cut from, so that lane's
+head_masses.py lands whole. scenes/skin_face.py still conflicted on one token, DETAIL in the cache key; the key keeps
+DETAIL and takes the rest of the patch. Do not hand-resolve geometry hunks in that file.
+
+head_norms on 70b1e174: nine rows PASS, FAILED none, exit 0 - head_breadth 150.09, bizygomatic 142.91, bigonial
+108.84, nose_breadth 36.77, nose_over_ipd 0.59, crown_chin 221.89, mouth_over_nose 1.41, temple 136.13. Identical to
+the mixed tree: the lips changed and no landmark did.
+
+Frames: the fissure is wider and the canthi are closed with tissue, so no socket wall shows between the lid edge and
+the globe; the lid margin follows the ball. Both irises sit high and lateral, so he reads as looking up and away. That
+is not eyes.py - scenes/eyes.py centres the iris on the eye's own -Y axis, dead ahead - it is the globe sitting low and
+medial under an aperture that is high and lateral, which is head_masses. The upper lid still meets the brow in a shelf.
+
+## The close-up speckle: a complete negative result on the producer side
+
+SYMPTOM. At the 2x lid close-up (target 0.031,-0.073,0.0205, 800x800 ss2, floor 4) the skin carries scattered single
+and few-pixel dark specks: 22,423 dark pixels, 3.66% of the drawn surface, against 388 with shadows off. The full face
+at the same settings has 161, 0.05%. It only bites in close-up.
+
+WHAT WAS TRIED, all measured the same way (dark = luminance below the 5x5 median by 0.06, inside the drawn surface):
+
+  producer                                   dark px   notes
+  splat map, 1024, constant bias x1           22,423   the original
+  splat map, 1024, bias x4                    20,994
+  splat map, 1024, bias x16                   19,524   24 mm of bias bought 13%
+  splat map 2048 / 4096                       22,415 / 22,221
+  splat map, frustum fitted to the camera     22,161   + receiver-plane gradient bias
+  MESH-RASTERISED map, fitted frustum         22,496   502,408 faces, 14 s a frame
+
+CONCLUSION. Four producers - splat at three resolutions, splat with the frustum fitted to the camera, and a true
+triangle rasteriser over the whole caster mesh - all land within 1.5% of each other. The shadow map is not where the
+error is. Bias is not either: 24 mm of it changed almost nothing, so this is not a depth-precision problem at all. The
+error is on the RECEIVER side: the depth a shading point is compared against, or the term itself, is wrong for a
+scattered set of points and right for the rest. Parked here by the parent's call; the receiver is a bigger job.
+
+WHERE TO START IF SOMEONE PICKS IT UP. The specks are also plainly visible as grey dots over the whole cheek and
+forehead, not only near the lid, so this is not a lid-specific occluder. Instrument the composited pixels, not the
+shading points: find which of the failing pixels have a shadow-visibility below 1 and compare their point depth
+against the map depth at the same texel. The machinery to build either map is in core/shade1.py: _shadow_map (splat,
+takes `fit`), _shadow_map_mesh and _mesh_rast_max (rasteriser, takes `fit`), and render(shadow_mesh=[(V,F),...]) to
+switch producers.
+
+## Catchlight (commit 1c6dfaf3)
+
+The key light's mirror direction on the cornea lands under the upper lid, so a 0.15-roughness eyeball rendered as a
+flat painted disc with no highlight. core/shade1.py now adds two small sources at a fixed ANGULAR offset from the lens
+- about 12 deg up and right for the main one, dimmer and lower left for the second - because a lamp at a fixed world
+position cannot stay near the lens axis at every focal length. Weighted by (0.30 - rough)/0.30, so skin at 0.55 gets
+none of it and the cornea at 0.15 gets it whole. It peaks at 0.89 over 61 shading points on the corneal bulge and lands
+0.6 mm right and 0.9 mm up of the globe centre. At 800x800 full face the cornea is a handful of pixels, so it reads in
+the close-up and not in the front frame; that is a resolution fact, not a shading fault. Judged at 2x.
