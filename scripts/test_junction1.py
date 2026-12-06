@@ -39,9 +39,9 @@ def main():
                           for kk, (v, f, rep) in rows.items()}, indent=1)); return
     for kk, (v, f, rep) in rows.items():
         print('\n== %s   (%d verts, %d faces)' % (kk, len(v), len(f)))
-        print('%-30s %7s %9s %9s %9s %9s' % ('seam', 'verts', 'max deg', 'p95 deg', 'med deg', 'width mm'))
+        print('%-30s %6s %8s %8s %8s %9s %8s %8s' % ('seam', 'verts', 'max deg', 'p95 deg', 'med deg', 'width mm', 'kappa a', 'kappa b'))
         for (a, b), r in sorted(rep.items()):
-            print('%-30s %7d %9s %9s %9s %9s' % (NAMES[a] + ' | ' + NAMES[b], r['n'], r.get('max_deg', '-'), r.get('p95_deg', '-'), r.get('median_deg', '-'), r.get('width_mm', '-')))
+            print('%-30s %6d %8s %8s %8s %9s %8s %8s   jump %s 1/mm' % (NAMES[a] + ' | ' + NAMES[b], r['n'], r.get('max_deg', '-'), r.get('p95_deg', '-'), r.get('median_deg', '-'), r.get('width_mm', '-'), r.get('kappa_a', '-'), r.get('kappa_b', '-'), r.get('kappa_jump', '-')))
 
 if __name__ == '__main__':
     main()

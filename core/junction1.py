@@ -126,6 +126,22 @@ def vertex_normals(V, F):
     return vn / np.maximum(L, 1e-20)
 
 
+def vertex_curvature(V, F, vn=None):
+    """Per-vertex |curvature| in 1/mm, from the EDGE angle: kappa = dihedral_radians / edge_length, median over the
+    1-ring. The vertex-normal form (2 n.e / |e|^2) was tried first and is noise-dominated at this cell: it reported
+    2e4 to 5e4 1/mm on a surface whose radii are tens of mm, because a 0.05 rad wobble in a vertex normal over a
+    1.6 mm edge is indistinguishable from real curvature. Face normals over an edge are not noisy in that way."""
+    dh, key, f0, f1 = dihedral_deg(V, F)
+    L = np.linalg.norm(V[key[:, 0]] - V[key[:, 1]], axis=1)
+    ok = L > 1e-12
+    ke = np.zeros(len(key)); ke[ok] = np.radians(dh[ok]) / L[ok] * 1e-3   # rad/m -> 1/mm
+    from collections import defaultdict
+    acc = defaultdict(list)
+    for i, (a, b) in enumerate(key):
+        acc[a].append(ke[i]); acc[b].append(ke[i])
+    return np.array([np.median(acc[i]) if acc[i] else 0.0 for i in range(len(V))])
+
+
 def seam_report(V, F, fields, band=0.0006, shoulder_mm=6.0, step_mm=0.5):
     """Per seam, measured on the mesh: the angle the surface turns ACROSS the seam, and the width over which it turns.
 
@@ -151,6 +167,8 @@ def seam_report(V, F, fields, band=0.0006, shoulder_mm=6.0, step_mm=0.5):
     Dc = np.stack([np.asarray(f(cen), float) for f in fields])
     oc = np.argsort(Dc, axis=0)
     out = {}
+    h_cells = float(np.median(np.linalg.norm(V[F[:, 1]] - V[F[:, 0]], axis=1)))
+    oc_full = order[0]
     dh, key, f0, f1 = dihedral_deg(V, F)
     emid = V[key].mean(1)
     for a, b in sorted({(min(p, q), max(p, q)) for p, q in zip(i0[on], i1[on])}):
@@ -176,5 +194,17 @@ def seam_report(V, F, fields, band=0.0006, shoulder_mm=6.0, step_mm=0.5):
         band_m = pairf[f0] & pairf[f1]
         dmid = np.min(np.linalg.norm(emid[:, None, :] - V[sv][None, :, :], axis=2), axis=1)
         wide = float(dmid[band_m & (dh > 0.1 * max(jump, 1e-9))].max() * 1e3) if jump > 0 else 0.0
-        out[(a, b)] = dict(n=int(len(sv)), max_deg=round(jump, 2), p95_deg=round(p95, 2), median_deg=round(med, 2), width_mm=round(wide, 2))
+        # CURVATURE, because a dihedral cannot tell G1 from G2: both have a continuous normal, and a curvature step
+        # shows as a hard highlight on a surface whose normals never jump. Sampled either side of the seam within two
+        # cells and reported as the jump between the two medians, in 1/mm.
+        kap = vertex_curvature(V, F, vn)
+        dvs = np.min(np.linalg.norm(V[:, None, :] - V[sv][None, :, :], axis=2), axis=1)
+        near2 = dvs <= 2.0 * h_cells
+        sa = near2 & ((oc_full == a)); sb = near2 & ((oc_full == b))
+        ka = float(np.median(kap[sa])) if sa.sum() >= 5 else float('nan')
+        kb = float(np.median(kap[sb])) if sb.sum() >= 5 else float('nan')
+        ksum = abs(ka - kb) if (ka == ka and kb == kb) else float('nan')
+        out[(a, b)] = dict(n=int(len(sv)), max_deg=round(jump, 2), p95_deg=round(p95, 2), median_deg=round(med, 2),
+                           width_mm=round(wide, 2), kappa_a=None if ka != ka else round(ka, 3),
+                           kappa_b=None if kb != kb else round(kb, 3), kappa_jump=None if ksum != ksum else round(ksum, 3))
     return out

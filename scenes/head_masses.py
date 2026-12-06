@@ -5,6 +5,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]
 import core41 as C
 from mass1 import ellipsoid as E
 
+NOSE_OFF = {t.strip() for t in os.environ.get('MSC_NOSE_OFF', '').split(',') if t.strip()}   # bisection switch: nostril / groove / crease / bridges / all
 BROW_Z, NOSE_BASE_Z = 0.032, -0.040
 EYE_R = 0.0125
 NECK_Z = -0.095 - 0.079 + 0.0   # shoulder line: visible neck 0.079 m below the chin (chin z about -0.095)
@@ -64,8 +65,8 @@ def _head(h, ears=True):
     for f in sym(lambda s: E((s * (0.034 if TAPER else 0.044), 0.000, -0.026), (0.011 if TAPER else 0.014, 0.030, 0.030))): add(f, 0.030)
     for f in sym(lambda s: E((s * 0.060, -0.0375, 0.020), (0.014, 0.030, 0.034))): add(f, 0.012)   # temple: front at y -71.5 mm, holds the surface behind the lateral orbital rim     # masseter / parotid fill between the cheekbone and the ear (the hollow behind the zygomatic)
     nx = o['nose_x']
-    add(E((nx, -0.0705, 0.002), (0.0075, 0.016, 0.018), (-12, 0, 0), power=3.2), 0.008)    # upper bridge: a crested wedge, root pulled back for the nasion dip
-    add(E((nx, -0.091, -0.012), (0.010, 0.016, 0.020), (-14, 0, 0), power=3.2), 0.012)     # lower bridge: crested, the line stands proud
+    if 'bridges' not in NOSE_OFF: add(E((nx, -0.0705, 0.002), (0.0075, 0.016, 0.018), (-12, 0, 0), power=3.2), 0.008)    # upper bridge: a crested wedge, root pulled back for the nasion dip
+    if 'bridges' not in NOSE_OFF: add(E((nx, -0.091, -0.012), (0.010, 0.016, 0.020), (-14, 0, 0), power=3.2), 0.012)     # lower bridge: crested, the line stands proud
     add(E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)), 0.010)                           # tip ball, above the alae
     for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068, 0.0105, 0.0092), (0, 0, s * 15))): add(f, 0.007)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
     add(E((nx, -0.0910, -0.0400), (0.0032, 0.0075, 0.0075)), 0.003)                        # columella: ridge from tip back to philtrum
@@ -97,9 +98,9 @@ def _head(h, ears=True):
     # was buried in the head's solid (scripts/eye_interpenetration.py, h 0.4: 6,130 verts of 24,933 inside the ball). At 32 the floor is at y -55.6,
     # an orbit 39 mm deep against a real 40, and clears the rear pole by 4.9 mm, about 3 cells at h 1.6. The globe does not shrink: R 12.5 is anatomical and the lids,
     # the aperture and the corneal apex are all built off it.
-    carve += sym(lambda s: (E((nx + s * 0.0078, -0.0955, -0.0385), (0.0028, 0.0085, 0.0060), (0, 0, s * 30)), 0.0035))     # nostrils: slits on the underside, long axis back and out about 30 deg
-    carve += sym(lambda s: (E((nx + s * 0.0125, -0.089, -0.0325), (0.0014, 0.0060, 0.0060), (0, 0, s * 25)), 0.0035))  # alar groove
-    carve += sym(lambda s: (E((nx + s * 0.0205, -0.0885, -0.0290), (0.0030, 0.0070, 0.0090), (0, 0, s * 12)), 0.0035))  # alar crease: wing meets cheek
+    if 'nostril' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0078, -0.0955, -0.0385), (0.0028, 0.0085, 0.0060), (0, 0, s * 30)), 0.0035))     # nostrils: slits on the underside, long axis back and out about 30 deg
+    if 'groove' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0125, -0.089, -0.0325), (0.0014, 0.0060, 0.0060), (0, 0, s * 25)), 0.0035))  # alar groove
+    if 'crease' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0205, -0.0885, -0.0290), (0.0030, 0.0070, 0.0090), (0, 0, s * 12)), 0.0035))  # alar crease: wing meets cheek
     carve.append((E((mx, -0.0995, -0.0565), (0.019, 0.0025, 0.0034), (0, mr, 0)), 0.0032))                # mouth slit: cut into the space between the two rolled edges
     if ears:
         # ear, 60 mm tall: helix rim (thicker toward the lobe), concha bowl deeper at the front, ear canal, antihelix Y, tragus, lobe
