@@ -320,6 +320,10 @@ LID_BD = float(os.environ.get('MSC_LID_BD', '6.0')) / 1000.0    # mm: and below 
 LID_BALL = int(os.environ.get('MSC_LID_BALL', '0'))
 NOSE_WALL = int(os.environ.get('MSC_NOSE_WALL', '0'))      # 1: a rolled shoulder on each side of the dorsum
 NOSE_TUBE = int(os.environ.get('MSC_NOSE_TUBE', '0'))      # 1: the dorsum is one swept capsule chain, not 13 spheres
+NOSE_ONE = int(os.environ.get('MSC_NOSE_ONE', '0'))        # 1: the WHOLE nose as one swept chain - the dorsum roll continues past the tip
+# and turns down and out into each ala, so the tip and the alae are the ends of one surface instead of three ellipsoids
+# with a 7 mm fillet on a form whose smallest radius is 6.8 mm. The ala points keep the old outer extent, 11.8 + 6.8 =
+# 18.6 mm a side, so the alar breadth cannot move with the construction.
 LID_TUBE = int(os.environ.get('MSC_LID_TUBE', '0'))          # 1: the margin is ONE closed capsule chain, not a ring of balls
 LID_TR = float(os.environ.get('MSC_LID_TR', '1.6')) / 1000.0  # mm: the roll's radius at the middle of the margin
 LID_TRC = float(os.environ.get('MSC_LID_TRC', '1.9')) / 1000.0  # mm: and at the corners, where the lids meet
@@ -407,7 +411,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ALA_SCALE) + str(ALA_F) + str(ALA_ONE) + str(ALAR_GY) + str(ALAR_GY0) + str(ALAR_GW) + str(ALAR_SILL) + str(ALAR_SW) + str(ALAR_SD) + str(ALAR_A) + str(ALAR_Q0) + str(ALAR_W) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LID_REFINE) + str(LID_REFINE_R) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(EYE_Y) + str(NOSE_WALL) + str(NOSE_TUBE) + str(LID_BALL) + str(LID_TUBE) + str(LID_TR) + str(LID_TRC) + str(LID_RINGS) + str(LID_SAMPLES) + str(LID_STEP) + str(LID_BSTEP) + str(LID_BU) + str(LID_BD) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(CORNER_REFINE) + str(CORNER_REFINE_R) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(M1_BT) + str(M1_AUP) + str(M1_ZUP) + str(M1_SZUP) + str(M1_ALO) + str(M1_ZLO) + str(M1_SZLO) + str(M1_PH) + str(M1_PHW) + str(M1_PZ0) + str(M1_PZ1) + str(CURV_A) + str(CURV_L) + str(os.environ.get('MSC_VAULT_BLEND','0')) + str(AUC) + str(AUC_CX) + str(AUC_CY) + str(AUC_CZ) + str(AUC_F) + str(AUC_ROT) + str(AUC_RX) + str(AUC_RY) + str(AUC_RZ) + str(LID_TUBE_R) + str(LID_TUBE_TAU) + str(LID_SHEET) + str(LID_SHEET_T) + str(LIPROLL) + str(MOUTH_DZ) + str(UP_DZ) + str(UP_SZ) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ALA_SCALE) + str(ALA_F) + str(ALA_ONE) + str(ALAR_GY) + str(ALAR_GY0) + str(ALAR_GW) + str(ALAR_SILL) + str(ALAR_SW) + str(ALAR_SD) + str(ALAR_A) + str(ALAR_Q0) + str(ALAR_W) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LID_REFINE) + str(LID_REFINE_R) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(EYE_Y) + str(NOSE_WALL) + str(NOSE_TUBE) + str(LID_BALL) + str(LID_TUBE) + str(LID_TR) + str(LID_TRC) + str(LID_RINGS) + str(LID_SAMPLES) + str(LID_STEP) + str(LID_BSTEP) + str(LID_BU) + str(LID_BD) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(CORNER_REFINE) + str(CORNER_REFINE_R) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(M1_BT) + str(M1_AUP) + str(M1_ZUP) + str(M1_SZUP) + str(M1_ALO) + str(M1_ZLO) + str(M1_SZLO) + str(M1_PH) + str(M1_PHW) + str(M1_PZ0) + str(M1_PZ1) + str(CURV_A) + str(CURV_L) + str(os.environ.get('MSC_VAULT_BLEND','0')) + str(AUC) + str(AUC_CX) + str(AUC_CY) + str(AUC_CZ) + str(AUC_F) + str(AUC_ROT) + str(AUC_RX) + str(AUC_RY) + str(AUC_RZ) + str(LID_TUBE_R) + str(LID_TUBE_TAU) + str(LID_SHEET) + str(LID_SHEET_T) + str(NOSE_ONE) + str(LIPROLL) + str(MOUTH_DZ) + str(UP_DZ) + str(UP_SZ) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -461,7 +465,7 @@ def _head(h, ears=True):
     # dorsum is now a chain of spheres whose FRONT lies on the nasion-tip chord by construction, so there is no curve to
     # get wrong - the line is the input. Radius grows from 4 mm at the root to 9 mm at the tip, which is the dorsum's
     # own width, and the join to the face is lateral, where a nose is convex anyway.
-    if not ({'bridges', 'masses'} & NOSE_OFF) and NOSE_TUBE:
+    if not ({'bridges', 'masses'} & NOSE_OFF) and (NOSE_TUBE or NOSE_ONE):
         # THE DORSUM IS ONE SWEPT SOLID. Thirteen spheres with a 4 mm radius at the root and 4 mm between centres is a beaded
         # edge wherever the radius is smallest - the same fault the lid margin had, and it reads as a hard crease line down
         # each side of the nose. One capsule chain along the same chord with the radius per point: the front still lies on the
@@ -473,6 +477,16 @@ def _head(h, ears=True):
             _fy = -0.0905 - 0.0235 * _t
             _cz = 0.0300 - 0.0420 * _t
             _pts.append((nx, _fy + _r, _cz)); _rad.append(_r)
+        if NOSE_ONE:
+            # PAST THE TIP AND OUT INTO EACH ALA, on the same chain. The tip stays the widest point of the roll in
+            # profile (9 mm at t 1, 8 mm below it), then the roll turns under and out: base, right ala, back through the
+            # base, left ala. One polyline, one mass, one surface - the doubling at the base is overlap, not a seam.
+            for _x, _y, _z, _r in ((0.0, -0.1060, -0.0205, 0.0080),
+                                   (0.0, -0.0977, -0.0300, 0.0075),
+                                   (0.0118, -0.0977, -0.0310, 0.0068),
+                                   (0.0, -0.0977, -0.0300, 0.0075),
+                                   (-0.0118, -0.0977, -0.0310, 0.0068)):
+                _pts.append((nx + _x, _y, _z)); _rad.append(_r)
         add(mass1.tube(np.array(_pts), np.array(_rad)), 0.006)
     elif not ({'bridges', 'masses'} & NOSE_OFF):
         for _i in range(13):
@@ -499,8 +513,8 @@ def _head(h, ears=True):
                 _cz = 0.0300 - 0.0420 * _t
                 _wp.append((nx + _s * _r * 0.95, _fy + _r * 0.55, _cz)); _wr.append(_r * 0.75)
             add(mass1.tube(np.array(_wp), np.array(_wr)), 0.008)
-    if 'masses' not in NOSE_OFF: add(E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)), 0.010)                           # tip ball, above the alae
-    if 'masses' not in NOSE_OFF and not ALA_ONE:
+    if 'masses' not in NOSE_OFF and not NOSE_ONE: add(E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)), 0.010)                           # tip ball, above the alae
+    if 'masses' not in NOSE_OFF and not ALA_ONE and not NOSE_ONE:
         for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068 * ALA_SCALE, 0.0105 * ALA_SCALE, 0.0092 * ALA_SCALE), (0, 0, s * 15))): add(f, ALA_F)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
     if 'masses' not in NOSE_OFF: add(E((nx, -0.0895, -0.0390), (0.0030, 0.0070, 0.0060)), 0.003)                        # columella: ends AT the subnasale (z -45). It used to reach z -47.5 with its front at -98.5, which ran down the middle of the philtrum and was the single central ridge the profile showed
     mx, mr = o['mouth_x'], o['mouth_roll']

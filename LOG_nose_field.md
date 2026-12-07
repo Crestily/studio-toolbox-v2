@@ -2440,3 +2440,42 @@ THE ONE-SURFACE VERSION, and the code already has half of it. NOSE_TUBE=1 makes 
 instead of 13 spheres, and NOSE_WALL=1 (already on in the shipping env) gives the rolled shoulder. What is missing is the
 tip and the alae: they must be part of the same swept form rather than three balls with a 7 mm fillet. That is the build
 to argue next, and it is the same move as the mouth and the lid margin at the scale where it shows.
+
+## The nose as one surface, first build: one field owns the whole front, and the base is now a notch (Dec 7, 13:01)
+
+MSC_NOSE_ONE=1 continues the dorsum's swept chain past the tip and out into each ala on the SAME polyline: nasion to tip
+(r 4 to 9 mm), under the tip, base, right ala, back through the base, left ala (r 6.8 mm at the ala points, keeping the
+old outer extent of 11.8 + 6.8 = 18.6 mm a side). The tip ball and the two ala ellipsoids are not built. One knob, one
+build, everything else as shipping.
+
+JUNCTION GAPS, first-to-second field distance at the same probes (before -> after):
+
+  tip            1.85 -> 2.81 mm
+  dorsum z -5    0.19 -> 2.04 mm
+  dorsum z -15   (0.19-class) -> 1.88 mm
+  dorsum z -25   5.85 -> 8.11 mm
+  ala right      0.24 -> 11.01 mm
+  ala left       0.59 -> 11.01 mm
+
+And the owner: field #17 owns the tip, all three dorsum probes and both alae. One mass owns the whole front of the nose.
+The alar gaps of 11 mm mean no second surface is anywhere near the wing.
+
+SEAM CENSUS, nose box |x| < 26, y < -80, z -55..12:
+
+  over 35 deg  350 -> 231
+  over 100 deg  17 -> 4
+  over 150 deg  12 -> 2
+  max          178.0 -> 151.9
+
+PROFILE, midline front y against the nasion-tip chord: z -5 dev -4.32 -> -3.98, z -15 dev -0.22 -> -0.10. The dorsum is
+still a straight line, 4 mm proud of the chord at the tip's own swell and 0.1 mm off it in the middle. The tip does not
+yet stand proud of the dorsum in profile, which is the next shape question and not a junction question.
+
+THE FRAME IS WRONG AT THE BASE, and the numbers do not see it. The wings read as two horizontal lobes with a notch
+between them at the columella, because the chain's return leg passes through the base and both alae are the ENDS of the
+chain, so each wing ends in a hemispherical cap - the ball again, in a new place. The dorsum and tip are right; the base
+is not.
+
+Next: the chain must pass THROUGH each ala and continue, or the ala must be the middle of the chain and not its end. And
+the alar breadth must be re-measured with head_norms (34.8 mm before), which did not fit in this run - the 51.8 mm in the
+quick box is cheek-dominated and identical between the two builds, so it says nothing.
