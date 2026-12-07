@@ -21,7 +21,8 @@ ASYM = 0.0      # millimetres: independent small offsets of eye line, nose bridg
                 # environment (parent's ruling): this is an EXAM body, and a symmetric body makes asymmetry a SIGNAL rather than a
                 # parameter. At 1.5 mm the ears differed by 0.75 mm in z and a fault test spent a crop proving it was configured.
                 # A presentation face that wants a human asymmetry is a separate, named body built for looking, not this one.
-EARF = float(os.environ.get('MSC_EAR_FILLET', '4')) / 1000  # ear-to-head fillet radius, mm; the ear is a thin child on a thick parent      # millimetres: independent small offsets of eye line, nose bridge, mouth, ear height
+EARF = float(os.environ.get('MSC_EAR_FILLET', '4')) / 1000
+JAW_F = float(os.environ.get('MSC_JAW_FILLET', '20')) / 1000   # mm: the mandible's own blends (body and jaw angle)  # ear-to-head fillet radius, mm; the ear is a thin child on a thick parent      # millimetres: independent small offsets of eye line, nose bridge, mouth, ear height
 
 # --- HEAD WIDTH PROFILE (MSC_CRANIUM). Adult male norms, measured on the mesh by scripts/head_norms.py:
 #     bizygomatic 142.6 +- 6.2 (ANSUR II, n 6068), head breadth 152 +- 6 (facebase, males 21-25: 153.2),
@@ -50,7 +51,7 @@ def head(h=0.0016, ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -63,8 +64,8 @@ def _head(h, ears=True):
     # one head mass: the cranium narrows toward the face by its own falloff (taper), so there is no shelf where a wide sphere meets a narrow face
     add(E((0, 0.010, 0.045), (0.0690 if VAULT else 0.0715, 0.092, 0.0740 if VAULT else 0.078), power=2.15, taper=(1, 0, 0.42 if VAULT else 0.34)), 0)
     add(E((0, -0.038, -0.028), (0.044, 0.046, 0.044), (0, -10, 0)), 0.030)                 # maxilla / midface
-    add(E((0, -0.043, -0.066), (0.036 if TAPER else 0.043, 0.050, 0.041), (0, -16, 0), power=2.6), 0.026)      # mandible body, chin is its front
-    for f in sym(lambda s: E((s * (0.031 if TAPER else 0.040), -0.004, -0.056), (0.011 if TAPER else 0.014, 0.034, 0.022), (s * 10, -8, s * 10))): add(f, 0.020)   # jaw angles
+    add(E((0, -0.043, -0.066), (0.036 if TAPER else 0.043, 0.050, 0.041), (0, -16, 0), power=2.6), JAW_F)      # mandible body, chin is its front
+    for f in sym(lambda s: E((s * (0.031 if TAPER else 0.040), -0.004, -0.056), (0.011 if TAPER else 0.014, 0.034, 0.022), (s * 10, -8, s * 10))): add(f, JAW_F)   # jaw angles
     if 'brow' not in HEAD_OFF: add(E((0, -0.070, 0.030), (0.046, 0.014, 0.013)), 0.022)                               # brow ridge: protrudes, so the nasion can be a dip. ry 22 -> 14 mm: at 22 its front reached y -92 against the lid mass front at -80, which is the shelf it stepped down onto the lid from
     if 'zygomatic' not in HEAD_OFF:
         for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, 0.032)       # zygomatics (broad, blended)

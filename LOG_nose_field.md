@@ -403,3 +403,26 @@ form it is blending does not soften the form, it deletes it. There is no jawline
 The chin has no form because it is the end of an ellipsoid, which has no menton, no protuberance and no labiomental
 sulcus. Both are the falloff problem again: the chin and the jaw angle have to be displacements of the mandible's own
 surface, and the fillet between mandible and neck has to come down under about 8 mm before a jaw angle can exist at all.
+
+## RULE: a fillet wider than the form it blends does not soften the form, it deletes it (18:28)
+
+The mandible answered a question nobody had asked. Every blend on this head, with the form's own size beside it:
+
+  cranium                 the base mass, fillet 0
+  maxilla / midface       44 x 46 x 44 mm, fillet 30 mm          ok
+  mandible body           36 x 50 x 41 mm, fillet 26 mm          ok in x, 1.6x its own half-depth in y
+  jaw angle               11 x 34 x 22 mm, fillet 20 mm          1.8x its narrowest - DELETED
+  brow ridge              depth 14 mm, fillet 22 mm             1.6x - DELETED as a ridge
+  zygomatic               22 mm wide, fillet 32 mm               1.5x - DELETED as an edge
+  buccal / masseter fill  11 x 30 x 30 mm, fillet 30 mm          2.7x - DELETED
+  neck                    column, fillet 30 mm into the head     the jaw-to-throat turn - DELETED
+  temple                  14 mm, fillet 12 mm                    0.86x - survives, barely
+  ear helix               10-14 mm, fillet 4 mm                  ok
+  ear antihelix           3.2 mm, fillet 3 mm                    0.94x - DELETED
+  lid rings               1.8 mm, fillet 2 mm                     1.1x - deleted, and deliberately: the sheet is the lid
+  forehead-to-crown plane carve  90 x 60 x 55 mm, fillet 30 mm   ok
+
+Six blends on the cranium, the cheek, the jaw and the ear are wider than the form they are blending, and every one of them
+is a feature that "does not read": the egg, the shelf, the missing cheekbone edge, the missing jaw, the blob ear. The
+cranium is an egg because a 30 mm blend on the plane carve removes the plane change; the ear is a blob because its
+antihelix is 3.2 mm under a 3 mm blend. This is one fault, not five.

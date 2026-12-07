@@ -88,7 +88,7 @@ import hashlib, json
 # nothing. core/scenecache.code_stamp() hashes EVERY core/*.py plus the commit and the boolean's repair flag; a hand-kept list
 # of dependencies is a list of the dependencies someone remembered.
 import scenecache as _SC
-_k = hashlib.md5((str(AGE) + HM.CRANIUM + str(HM.ASYM) + str(HM.EARF) + str(sorted(HM.NOSE_OFF)) + str(sorted(HM.HEAD_OFF)) + str(HM.NOLID) + str(HM.NOEYECARVE)).encode() + b''.join(open(os.path.join(ROOT, p), 'rb').read() for p in ('scenes/skin_face.py', 'scenes/head_masses.py'))
+_k = hashlib.md5((str(AGE) + HM.CRANIUM + str(HM.ASYM) + str(HM.EARF) + str(sorted(HM.NOSE_OFF)) + str(sorted(HM.HEAD_OFF)) + str(HM.NOLID) + str(HM.NOEYECARVE) + str(HM.JAW_F)).encode() + b''.join(open(os.path.join(ROOT, p), 'rb').read() for p in ('scenes/skin_face.py', 'scenes/head_masses.py'))
                  + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + ','.join(keep).encode()).hexdigest()[:10]
 _cf = '/tmp/skinface_%s.npz' % _k
 if os.path.exists(_cf):
