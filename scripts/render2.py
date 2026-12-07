@@ -82,6 +82,32 @@ if '--max-relax' in sys.argv:
 lin, hitm = shade1.render_parts(PARTS, CAM, W, H, ss=SS, lights=LIGHTS, return_linear=True, point_budget=PB, max_relax=MR, **kw)
 print('new(linear) %.1f s' % (time.time() - t), flush=True)
 
+# HOLE FILL. A pixel with no splat and covered neighbours is not background, it is a hole in a surface the renderer
+# already knows about - at grazing incidence the point pitch in pixels exceeds 1 and single pixels fall between splats.
+# They showed as salt-and-pepper specks on the skin above and below the lid, immune to point budget (the pixel rule, not
+# the budget, sets density: 480,899 points demanded against a 6,000,000 budget), to jitter, to the relief layers, to a
+# flat light, to forced coverage and to the curvature roughness. Filled here, after compositing, from the covered
+# neighbours: a 3x3 weighted average, only where the pixel is enclosed by coverage, never at a silhouette edge.
+if os.environ.get('STUDIO_HOLE_FILL', '1') == '1' and hitm.any():
+    from scipy import ndimage as _ndi
+    _minf = float(os.environ.get('STUDIO_HOLE_MIN', str(5.0 / 9.0)))
+    _passes = int(os.environ.get('STUDIO_HOLE_PASSES', '2'))
+    _m = hitm.astype(float)
+    _filled = 0
+    for _ in range(_passes):
+        _cov = _ndi.uniform_filter(_m, 3)
+        _hole = (_m < 0.5) & (_cov >= _minf)
+        if not _hole.any():
+            break
+        _num = np.stack([_ndi.uniform_filter(lin[..., c] * _m, 3) for c in range(lin.shape[-1])], -1)
+        _den = _ndi.uniform_filter(_m, 3)[..., None]
+        _fill = _num / np.maximum(_den, 1e-9)
+        lin = np.where(_hole[..., None], _fill, lin)
+        _m = np.where(_hole, 1.0, _m)
+        _filled += int(_hole.sum())
+    hitm = _m > 0.5
+    print('hole fill: %d px filled' % _filled, flush=True)
+
 old = None
 if MATCH or DO_CMP:
     t = time.time()

@@ -110,10 +110,11 @@ _P = dict(verts=_V, normals=_VN, faces=_F, colors=(0.72, 0.60, 0.52), rough=0.55
 PARTS = [_P]
 import eyes as _EY
 from scipy.spatial import cKDTree as _KD
-for _s in (1, -1):
+for _s in (() if os.environ.get('MSC_NOEYES') == '1' else (1, -1)):   # DIAGNOSTIC: hide the eyeballs entirely, to test whether the brown specks on the lid are the ball winning the depth test through a grazing surface
     _EV, _EF, _EC = _EY.eyeball(HM.eye_center(_s), HM.EYE_R)
     _EP, _EN = M.sample_points(_EV, _EF, 0.0004)
-    PARTS.append(dict(verts=_EP, normals=_EN, colors=_EC[_KD(_EV).query(_EP)[1]], spacing=0.0006, rough=0.15))
+    PARTS.append(dict(verts=_EP, normals=_EN, colors=_EC[_KD(_EV).query(_EP)[1]], spacing=0.0006, rough=0.15,
+                      depth_bias=float(os.environ.get('MSC_EYE_BIAS', '0.0'))))   # 0.5 mm: the lid sits 0.45 mm off the ball, so this is the separation the depth test needs and no more
 _c = lambda az, el=0.0, d=0.62: (d * np.sin(az) * np.cos(el), -d * np.cos(az) * np.cos(el), d * np.sin(el))
 VIEW = os.environ.get('MSC_VIEW', 'front')
 _az = dict(front=0.0, three=0.7, side=1.45, o_front=0.0, o_side=1.5708, o_back=3.1416, o_top=0.0)[VIEW]
