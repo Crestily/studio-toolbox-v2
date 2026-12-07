@@ -96,8 +96,16 @@ if os.path.exists(_cf):
     class R: V, F, stats = _d['V'], _d['F'], _d['stats'].item()
 else:
     R = make(keep); np.savez(_cf, V=R.V, F=R.F, stats=np.array(R.stats, dtype=object))
-_PV, _PN = M.sample_points(R.V, R.F, 0.0005)
-_P = dict(verts=_PV, normals=_PN, colors=(0.72, 0.60, 0.52), spacing=0.0010, rough=0.55)
+# THE MESH, NOT A 0.5 mm POINT CLOUD. The renderer re-samples to the pixel grid from faces; handed points at a fixed
+# 0.5 mm it cannot, and at 2x zoom the points are sparser than the pixels, so the depth buffer has holes. That was the
+# speckle, not the shadow code: 24,196 dark pixels in the close-up, 298 with faces, at the same wall clock.
+_V = np.asarray(R.V, float); _F = np.asarray(R.F, np.int64)
+_a = _V[_F[:, 1]] - _V[_F[:, 0]]; _b = _V[_F[:, 2]] - _V[_F[:, 0]]
+_VN = np.zeros_like(_V)
+for _i in range(3):
+    np.add.at(_VN, _F[:, _i], np.cross(_a, _b))
+_VN /= np.maximum(np.linalg.norm(_VN, axis=1, keepdims=True), 1e-12)
+_P = dict(verts=_V, normals=_VN, faces=_F, colors=(0.72, 0.60, 0.52), spacing=0.0010, rough=0.55)
 PARTS = [_P]
 import eyes as _EY
 from scipy.spatial import cKDTree as _KD
