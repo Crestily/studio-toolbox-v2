@@ -26,8 +26,8 @@ JAW_F = float(os.environ.get('MSC_JAW_FILLET', '6')) / 1000    # mm: the mandibl
 BROW_F = float(os.environ.get('MSC_BROW_FILLET', '12')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height; 12 clean, 10 creases at the lateral end, 8 clearly
 ZYG_F  = float(os.environ.get('MSC_ZYG_FILLET', '20')) / 1000   # mm: zygomatic 22 mm wide - 32 was 1.5x; 20 with the buccal at 16 gives a plane with a turn, 16 alone a lump
 BUC_F  = float(os.environ.get('MSC_BUC_FILLET', '16')) / 1000   # mm: buccal + masseter fills, 11-24 mm wide - 30 was up to 2.7x; 16 shows its own lower edge
-NECK_F = float(os.environ.get('MSC_NECK_FILLET', '30')) / 1000  # mm: neck column into the head - the jaw-to-throat turn
-ANTI_F = float(os.environ.get('MSC_ANTI_FILLET', '3')) / 1000   # mm: antihelix 3.2 mm - 3 was 0.94x  # ear-to-head fillet radius, mm; the ear is a thin child on a thick parent      # millimetres: independent small offsets of eye line, nose bridge, mouth, ear height
+NECK_F = float(os.environ.get('MSC_NECK_FILLET', '16')) / 1000  # mm: neck column into the head - 30 deleted the jaw-to-throat turn, 16 restores it
+ANTI_F = float(os.environ.get('MSC_ANTI_FILLET', '2.5')) / 1000   # mm: antihelix 3.2 mm - neither 3 nor 2.5 reads; the ear needs a field  # ear-to-head fillet radius, mm; the ear is a thin child on a thick parent      # millimetres: independent small offsets of eye line, nose bridge, mouth, ear height
 
 # --- HEAD WIDTH PROFILE (MSC_CRANIUM). Adult male norms, measured on the mesh by scripts/head_norms.py:
 #     bizygomatic 142.6 +- 6.2 (ANSUR II, n 6068), head breadth 152 +- 6 (facebase, males 21-25: 153.2),

@@ -473,3 +473,21 @@ The pair, zygomatic 20 with buccal-masseter 16 (from 30):
 What it costs: the buccal fill now shows its own lower edge as a line running down toward the jaw. That is the second ball
 arriving next door - the fill is doing the work the mandible and the maxilla should do where they meet. Narrowing it further
 tunes the edge; it does not remove the need. It goes on the field list with the brow and the zygomatic.
+
+## Antihelix and the neck (18:58)
+
+Antihelix at 2.5 mm (from 3, the mesh floor is 2.5): it does not read. Side by side at 800x800 the ear is the same piece of dough at both
+numbers - no Y ridge, no crus, only the concha bowl faintly. A 3.2 mm ridge under a 3 mm blend at the mesh floor has nowhere to
+exist: the fillet is as wide as the form, so the form is the blend. THE EAR NEEDS A FIELD, not a number. It goes on the field list
+with the brow, the zygomatic and the buccal fill.
+
+Neck into the throat at 16 mm (from 30): the jaw-to-throat turn is back. At 30 the underside of the mandible ran into the neck as
+one long slope with no submandibular line; at 16 there is a line under the jaw, the throat is a separate surface, and the shadow
+under the jaw lands where it should. 16 mm on a neck column 35 mm across is the number; the test that found it was the same one.
+
+## For tomorrow: the zygomatic's POSITION is in question, not only its blend
+
+At zygomatic 20 with the buccal at 16 the three-quarter is right and the front is gaunt - a shelf with a shadowed hollow under it
+rather than a broad slope. A form that reads correct from the three-quarter and hollow from the front is in the wrong place, not
+the wrong radius: too far forward or too far lateral. The field version has to answer where the zygomatic sits on the maxilla
+before it answers how wide the falloff is.
