@@ -1315,6 +1315,20 @@ def _demand_and_cover(parts_idx, parts, cam, W, H, ss, sample_px):
     return demand, cover, vis
 
 
+def _vertex_normals(v, f):
+    """Area-weighted vertex normals for a part that supplies faces but no normals. Face normal magnitude is twice the
+    triangle area, so accumulating the unnormalised cross products weights each vertex by the area of the faces that
+    touch it; that is the weighting a resampled surface wants. A vertex with no faces keeps (0,0,1) and is harmless:
+    the pixel rule only resamples the triangles, so such a vertex is never a shading point."""
+    v = np.asarray(v, float); f = np.asarray(f, np.int64)
+    n = np.zeros_like(v)
+    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    for k in range(3):
+        np.add.at(n, f[:, k], fn)
+    ln = np.linalg.norm(n, axis=1, keepdims=True)
+    return np.where(ln > 0, n / np.maximum(ln, 1e-30), np.array([0.0, 0.0, 1.0]))
+
+
 def _allocate_budget(parts, cam, W, H, ss, sample_px, total, mode='uniform'):
     """Split the point budget by PROJECTED SCREEN AREA (water-filling: a part that needs fewer points than its share gives the rest
     back). Pay for what is in the frame, not for what is in the model."""
@@ -1507,7 +1521,12 @@ def render_parts(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget
     radius_report(parts, cam, W, H, kw.get('ss', 2))
     for pi, p in enumerate(parts):
         v = np.asarray(p['verts'], float); nn = len(v)
-        nv = np.asarray(p['normals'], float)
+        # A part with faces may omit normals: the pixel rule resamples the triangles and the resampler carries its
+        # own per-sample normal, so deriving them here keeps the scene's change to two keys (verts, faces).
+        if p.get('normals') is None and p.get('faces') is not None and len(v):
+            nv = _vertex_normals(v, p['faces'])
+        else:
+            nv = np.asarray(p['normals'], float)
         iid = p.get('iid')
         if iid is not None and p.get('icolors') is not None:
             c = np.asarray(p['icolors'], float)[np.asarray(iid)]
