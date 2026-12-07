@@ -1589,3 +1589,25 @@ What is wrong now, in the same frame: the aperture is a LETTERBOX. The upper and
 ball at a hard straight rim, the corners are two white triangles of sclera, and there is no lid fold above or lid roll
 below. The ball-in-a-bowl fault is replaced by a slot-with-hard-rims fault, which is the next build: the margin has to
 be a rolled edge that turns back on itself, and the corners have to close.
+
+## 06:26 - the margin's own roll is the aperture edge: iris 1185 -> 1520 px, and a beaded margin
+
+The eye-slot carve was still deciding the aperture, and it is a straight tube, so the edge it cut was a straight rim. The
+margin ring has moved out (centre 5.8 mm above the axis, 7.8 below, roll radius 1.8 mm, so its INNER edge is the
+fissure's 4.0 / 6.0 mm) and the carve has come in to a 2.0 mm half-height, where it cuts socket wall and nothing else.
+Gated MSC_LID_BU / MSC_LID_BD / MSC_SLOT_Z, keyed. Cache /tmp/head_cache_lid2.npz, 143658 verts. Exact mask numbers:
+
+| build | sclera px R / L | iris px R / L | pupil | white share |
+|---|---|---|---|---|
+| committed | 2700 / 2687 | 1750 / 1746 | 487 / 490 | 61 % |
+| lid rides globe, carve 3.8 (lid1) | 1662 / 1524 | 1185 / 1112 | 487 / 490 | 58 % |
+| margin is the edge, carve 2.0 (lid2) | 1709 / 1824 | 1520 / 1500 | 487 / 490 | 53 % |
+
+The pupil is identical in all three, which is the check that the mask is measuring geometry and not light.
+
+What lid2 gets right: the aperture is the lid's own rolled edge, the iris is cut by both lids the way a real eye is cut,
+and the white share of what shows is down from 61 to 53 percent. What it gets wrong, from the frame: the margin is BEADED.
+The sheet is 30 spheres per ring at 1.8-4.3 mm radius and the rings are 2.2 mm apart, so the edge reads as a row of
+little balls and the lid surface above it is lumpy. That is the same class of fault as the lower lip's chewed border and
+it is the next thing to fix in the lid: more samples round the ring, a smaller radial step, and a roll that turns back
+on itself rather than stopping.
