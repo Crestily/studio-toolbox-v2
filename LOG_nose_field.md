@@ -1137,3 +1137,16 @@ edge; the recess is narrow, so the position is right in z and slightly left in x
    plan gate was written to prevent, one level up from where it looks. Fixed by putting a hash of the term's own
    parameters in the workdir path, so a different term cannot see another term's chunks. The stale directory is kept at
    /tmp/slab_form_stale_typed_term rather than deleted.
+
+## 04:36 A THIRD FAULT, AND THE WORST OF THE THREE: THE TERM-FREE BUILD WAS SAVING ITSELF UNDER THE TERM'S KEY
+
+Deriving the form term's parameters needs the term-free build of the same head. That build was made by calling `head()`
+from inside `_head()`, so it computed the SAME cache key as the term build (the key names the term but not "this is the
+derivation build") and wrote the TERM-FREE mesh to it. Any run killed between that write and the end of the term build
+leaves a cache that claims to be the form head and is the committed head. Measured: `HM.head()` with MSC_FORM=1 returned
+144,087 verts in 0.1 s, which is the committed head's vertex count, from a file named for the form build.
+
+Fixed by putting `_DERIVING` in the cache key, so the derivation build has its own cache (and is reused on later runs,
+which is the point). Both poisoned caches were deleted rather than trusted. This is the third fault tonight that would
+have failed silently rather than loudly, and all three came from the same shape: a cache key that names what you changed
+and not how the thing was made.
