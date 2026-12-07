@@ -335,3 +335,14 @@ the sulcus's own convex rim, which a carve always has. Two conclusions, both wor
 
 The sulcus is not rebuilt for now. The chin mass is already 10 mm behind the lip's front, so the hollow is the falloff of
 the swelling, not a cut - and that is the only form of it that cannot have a rim.
+
+## RULE: to prove something is not the cause, delete it; do not move it (18:16)
+
+Moving a rim does not remove a rim. I moved the mentolabial sulcus 7 mm forward and 3.5 mm clear of the lip, the bright
+band under the lip stayed, and I read that as evidence that the sulcus was not the cause. Deleting the carve removed the
+band in one render. A moved fault looks exactly like an absent fault.
+
+The second half of the lesson: with the tube in place the lip had TWO independent faults - a convex join where the tube
+met the muzzle and a convex rim from the sulcus carve - and removing either one alone left the other visible. That is why
+six passes looked like one stubborn fault. When a fault survives a fix that should have killed it, the next question is
+not "why did the fix fail" but "is there a second fault".
