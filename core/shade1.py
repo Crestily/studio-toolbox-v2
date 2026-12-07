@@ -385,17 +385,31 @@ def _splat_min(px, py, zz, rv, Hf, Wf, zcap=None, budget=2_000_000):
     return zb.reshape(Hf, Wf), vid.reshape(Hf, Wf)
 
 
-def _shadow_map(verts, sp, L, res):
+def _shadow_map(verts, sp, L, res, fit=None):
     """Orthographic nearest-depth map looking along light direction L (casters = opaque surface).
-    Returns (zb, frame); frame = (centre, right, up, L, origin_xy, texel, znear)."""
+    Returns (zb, frame); frame = (centre, right, up, L, origin_xy, texel, znear).
+
+    FIT: the ortho box covers the points the CAMERA can see, not the whole object. Fitted to the whole object the texel is
+    fixed in world space, so a close-up renders at a finer pixel than the map has texels and the comparison in
+    _shadow_vis is made against a depth that came from somewhere else - measured on the face at 2x zoom: 22,423 dark
+    pixels (3.7% of the surface) against 388 with shadows off. Fitting the box to the visible region makes the texel
+    track the camera pixel at any zoom, which is what makes a close-up behave. The depth range still spans every caster,
+    so an occluder outside the fitted box is still in the map's z range; it is only the x/y window that is fitted."""
     L = _n(L)
     a = np.array([0.0, 0.0, 1.0])
     if abs(L @ a) > 0.9:
         a = np.array([1.0, 0.0, 0.0])
     rt = _n(np.cross(L, a)); up = np.cross(rt, L)
-    c = (verts.min(0) + verts.max(0)) / 2
-    x = (verts - c) @ rt; y = (verts - c) @ up; z = (verts - c) @ L
-    x0, x1 = x.min(), x.max(); y0, y1 = y.min(), y.max()
+    x = verts @ rt; y = verts @ up; z = verts @ L
+    if fit is not None and np.any(fit):
+        _fx, _fy = x[fit], y[fit]
+    else:
+        _fx, _fy = x, y
+    # centre on the fitted region in x/y, on every caster in z, so a caster outside the window still sits in the z range
+    _cx = (_fx.min() + _fx.max()) / 2; _cy = (_fy.min() + _fy.max()) / 2; _cz = (z.min() + z.max()) / 2
+    c = rt * _cx + up * _cy + L * _cz
+    x = x - _cx; y = y - _cy; z = z - _cz
+    x0, x1 = _fx.min() - _cx, _fx.max() - _cx; y0, y1 = _fy.min() - _cy, _fy.max() - _cy
     span = max(x1 - x0, y1 - y0) * 1.05
     texel = span / res
     ox, oy = (x0 + x1 - span) / 2, (y0 + y1 - span) / 2
@@ -426,6 +440,97 @@ def _shadow_map(verts, sp, L, res):
                     idx = yy[ok] * res + xx[ok]; zv = gz[ok]
                     m = zv > zb[idx]
                     zb[idx[m]] = zv[m]
+    return zb.reshape(res, res), (c, rt, up, L, np.array([ox, oy]), texel, znear)
+
+
+def _mesh_rast_max(px, py, pz, F, res, zmin):
+    """Orthographic triangle rasteriser: nearest-to-light depth per texel, max over the mesh.
+
+    px/py are texel coordinates (float), pz the depth along L, F the (T,3) face list. Under an orthographic projection
+    depth is affine in screen x/y, so barycentric interpolation of the vertex depths is exact and no perspective divide
+    enters. Pixels are sampled at their centres. Triangles are grouped by bounding-box size and rasterised a group at a
+    time, so the cost is the total covered area and not one Python iteration per face (338,528 faces here)."""
+    zb = np.full(res * res, -np.inf, np.float64)
+    T = len(F)
+    if T == 0:
+        return zb.reshape(res, res)
+    tx, ty, tz = px[F], py[F], pz[F]                      # (T,3)
+    x0i = np.clip(np.floor(tx.min(1)), 0, res - 1).astype(np.int64); x1i = np.clip(np.ceil(tx.max(1)), 0, res - 1).astype(np.int64)
+    y0i = np.clip(np.floor(ty.min(1)), 0, res - 1).astype(np.int64); y1i = np.clip(np.ceil(ty.max(1)), 0, res - 1).astype(np.int64)
+    w = (x1i - x0i + 1).astype(np.int64); h = (y1i - y0i + 1).astype(np.int64)
+    key = w * 4096 + h
+    big = (w * h > 4096)
+    for k in np.unique(key[~big]):
+        g = np.nonzero((key == k) & ~big)[0]
+        ww, hh = int(w[g[0]]), int(h[g[0]])
+        oy, ox = np.meshgrid(np.arange(hh), np.arange(ww), indexing='ij')
+        sx = x0i[g][:, None, None] + ox[None] + 0.5
+        sy = y0i[g][:, None, None] + oy[None] + 0.5
+        ax, bx, cx = tx[g, 0][:, None, None], tx[g, 1][:, None, None], tx[g, 2][:, None, None]
+        ay, by, cy = ty[g, 0][:, None, None], ty[g, 1][:, None, None], ty[g, 2][:, None, None]
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        den = np.where(den == 0, 1e-30, den)
+        l0 = ((by - cy) * (sx - cx) + (cx - bx) * (sy - cy)) / den
+        l1 = ((cy - ay) * (sx - cx) + (ax - cx) * (sy - cy)) / den
+        l2 = 1.0 - l0 - l1
+        ins = (l0 >= -1e-9) & (l1 >= -1e-9) & (l2 >= -1e-9)
+        zz = l0 * tz[g, 0][:, None, None] + l1 * tz[g, 1][:, None, None] + l2 * tz[g, 2][:, None, None]
+        idx = (y0i[g][:, None, None] + oy[None]) * res + (x0i[g][:, None, None] + ox[None])
+        if ins.any():
+            np.maximum.at(zb, idx[ins], zz[ins])
+    for t in np.nonzero(big)[0]:                          # rare: a face covering more than 64x64 texels
+        xs = np.arange(int(x0i[t]), int(x1i[t]) + 1) + 0.5
+        ys = np.arange(int(y0i[t]), int(y1i[t]) + 1) + 0.5
+        sx, sy = np.meshgrid(xs, ys)
+        ax, bx, cx = tx[t, 0], tx[t, 1], tx[t, 2]; ay, by, cy = ty[t, 0], ty[t, 1], ty[t, 2]
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if den == 0:
+            continue
+        l0 = ((by - cy) * (sx - cx) + (cx - bx) * (sy - cy)) / den
+        l1 = ((cy - ay) * (sx - cx) + (ax - cx) * (sy - cy)) / den
+        l2 = 1.0 - l0 - l1
+        ins = (l0 >= -1e-9) & (l1 >= -1e-9) & (l2 >= -1e-9)
+        zz = l0 * tz[t, 0] + l1 * tz[t, 1] + l2 * tz[t, 2]
+        idx = ((np.arange(int(y0i[t]), int(y1i[t]) + 1)[:, None] * res) + np.arange(int(x0i[t]), int(x1i[t]) + 1)[None, :])
+        np.maximum.at(zb, idx[ins], zz[ins])
+    return zb.reshape(res, res)
+
+
+def _shadow_map_mesh(casters, L, res, fit=None):
+    """Shadow depth map from the MESH, not from the shading point cloud.
+
+    The point-cloud map keeps the NEAREST depth among splats within rv texels of each texel, so its depth surface sits
+    nearer to the light than the real surface by rv*texel*tan(slope). That offset is roughly constant per texel, which is
+    why a bias cannot pay for it: on the 2x lid close-up x1/x4/x16 bias gave 22,423 / 20,994 / 19,524 dark pixels and the
+    receiver-plane gradient bias moved 22,423 -> 22,161. A rasterised triangle map has no such offset; its only error is
+    the texel discretisation, which the gradient term does cover. Frustum fitted to the camera as in _shadow_map."""
+    L = _n(L)
+    a = np.array([0.0, 0.0, 1.0])
+    if abs(L @ a) > 0.9:
+        a = np.array([1.0, 0.0, 0.0])
+    rt = _n(np.cross(L, a)); up = np.cross(rt, L)
+    xs, ys, zs = [], [], []
+    for v, f in casters:
+        xs.append(v @ rt); ys.append(v @ up); zs.append(v @ L)
+    X = np.concatenate(xs); Y = np.concatenate(ys); Z = np.concatenate(zs)
+    if fit is not None and np.any(fit):
+        _fx, _fy = X[fit], Y[fit]
+    else:
+        _fx, _fy = X, Y
+    _cx = (_fx.min() + _fx.max()) / 2; _cy = (_fy.min() + _fy.max()) / 2; _cz = (Z.min() + Z.max()) / 2
+    c = rt * _cx + up * _cy + L * _cz
+    span = max(_fx.max() - _fx.min(), _fy.max() - _fy.min()) * 1.05
+    texel = span / res
+    ox = (_fx.min() - _cx) - (span - (_fx.max() - _fx.min())) / 2
+    oy = (_fy.min() - _cy) - (span - (_fy.max() - _fy.min())) / 2
+    znear = (Z.min() - _cz) - 4 * texel
+    # rasterise each caster into the same map; vertex offsets are accumulated so F stays local to its own caster
+    zb = np.full(res * res, -np.inf, np.float64)
+    for v, f in casters:
+        px = ((v @ rt) - _cx - ox) / texel
+        py = ((v @ up) - _cy - oy) / texel
+        pz = ((v @ L) - _cz - znear)
+        np.maximum(zb, _mesh_rast_max(px, py, pz, f, res, znear).ravel(), out=zb)
     return zb.reshape(res, res), (c, rt, up, L, np.array([ox, oy]), texel, znear)
 
 
@@ -464,9 +569,11 @@ def _shadow_vis(P, ndl, frame, zb_map, soft, spacing, slope_bias=True):
     ang = _hash01(Hf, Wf, 7) * (2 * np.pi)
     ca, sa = np.cos(ang), np.sin(ang)
     for jx, jy in _PCF:
-        tx = np.clip(np.round(lx + (jx * ca - jy * sa) * soft).astype(np.int64), 0, res - 1)
-        ty = np.clip(np.round(ly + (jx * sa + jy * ca) * soft).astype(np.int64), 0, res - 1)
-        vis += (lz + bias >= zb_map[ty, tx]) | ~np.isfinite(zb_map[ty, tx])
+        _ox = (jx * ca - jy * sa) * soft; _oy = (jx * sa + jy * ca) * soft
+        tx = np.clip(np.round(lx + _ox).astype(np.int64), 0, res - 1)
+        ty = np.clip(np.round(ly + _oy).astype(np.int64), 0, res - 1)
+        _bt = bias + _gx[ty, tx] * abs(_ox) + _gy[ty, tx] * abs(_oy)
+        vis += (lz + _bt >= zb_map[ty, tx]) | ~np.isfinite(zb_map[ty, tx])
     return vis / len(_PCF)
 
 
@@ -580,7 +687,7 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
            shadow=True, shadow_soft=3.0, shadow_res=1024,
            smooth=1.2, bg=None, glass_layers=2, bloom=0.35,
            return_linear=False, tile_rows=256, skyline=0.0, wrap=0.55, tangent_plane=True,
-           subpixel_coverage=False, point_area=None):
+           subpixel_coverage=False, point_area=None, shadow_mesh=None):
     """verts/normals/colors: (n,3) sampled surface. rough/metal/opacity scalars or (n,), emissive
     scalar/(3,)/(n,3). lights: list of dict(dir, color, intensity, shadow). Returns HxWx3 in [0,1].
     wrap: diffuse wrap amount (0 = Lambert, 0.5-0.6 = foliage/fabric); a wrapped term keeps
@@ -608,9 +715,33 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
     # shadow maps: one per shadowed light, opaque surface as casters
     shmaps = []
     if shadow:
+        # THE FIT SET: the opaque points the camera can actually see, so the shadow map's texel follows the frame's pixel.
+        from cam import _cam as _camf
+        _p0, _f0, _r0, _u0, _s0 = _camf(W, H, cam['pos'], cam['target'], cam['fov'], cam.get('up'))
+        _q = verts[op] - _p0; _zz = _q @ _f0
+        _in = _zz > 0.1
+        _nx = (_q @ _r0) / np.maximum(_zz, 1e-9) / _s0; _ny = (_q @ _u0) / np.maximum(_zz, 1e-9) / _s0
+        _in &= (np.abs(_nx) < 0.60) & (np.abs(_ny) < 0.60)      # the frame plus 20% margin, so edge casters still land
+        fit = _in if _in.any() else None
+        # MESH CASTERS: when the scene hands over its triangles, the shadow map is rasterised from them instead of
+        # splatted from the shading points. Same fitted frustum, same depth convention; the splat inflation goes away.
+        _casters = None
+        if shadow_mesh:
+            _casters = [(np.asarray(_v, float), np.asarray(_f, np.int64)) for _v, _f in shadow_mesh]
+            _allv = np.concatenate([_v for _v, _ in _casters])
+            _q = _allv - _p0; _zz = _q @ _f0
+            _nx = (_q @ _r0) / np.maximum(_zz, 1e-9) / _s0; _ny = (_q @ _u0) / np.maximum(_zz, 1e-9) / _s0
+            _mf = (_zz > 0.1) & (np.abs(_nx) < 0.60) & (np.abs(_ny) < 0.60)
+            _mfit = _mf if _mf.any() else None
+            print('[shadow] mesh raster: %d faces, fit set %d of %d verts' % (
+                sum(len(_f) for _v, _f in _casters), 0 if _mfit is None else int(_mf.sum()), len(_allv)))
         for lt in lights:
             if lt.get('shadow', True):
-                shmaps.append((id(lt),) + _shadow_map(verts[op], sp[op], lt.get('dir', (0.55, -0.45, 0.8)), shadow_res))
+                _ld = lt.get('dir', (0.55, -0.45, 0.8))
+                if _casters is not None:
+                    shmaps.append((id(lt),) + _shadow_map_mesh(_casters, _ld, shadow_res, fit=_mfit))
+                else:
+                    shmaps.append((id(lt),) + _shadow_map(verts[op], sp[op], _ld, shadow_res, fit=fit))
     shmaps = {k: (f, m) for k, f, m in shmaps}
 
     cov_acc = np.zeros((H * ss) * (W * ss), np.float64) if subpixel_coverage else None
