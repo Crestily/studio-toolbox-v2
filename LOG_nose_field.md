@@ -1968,3 +1968,17 @@ Both lid frames are measurement-only until that is resolved.
 
 The lid build is /tmp/lid.npz, 143,979 vertices. The four values are NOT yet defaults - they wait on a judgement of
 the frame.
+
+## 09:22 - the iris-edge dashes are the eyeball's colour boundary, not speckle and not coincidence
+
+The eyeball is ONE icosphere with per-vertex colour (eyes.py::eyeball: sclera / iris / pupil assigned by angle), so
+there is no second surface at the iris boundary to z-fight. The stipple is the colour step following a level-6 vertex
+grid. At level 7 on the same mesh, same camera, same crop, jitter 8, the iris edge is a clean circle.
+
+Level 8 is refused by the renderer before allocating: 1.5M eye points plus the scene's 474k against a 1329 MB ceiling
+at 800x800. Level 7 is the affordable fix and is now the default in scenes/eyes.py.
+
+The dashes on the SKIN (above the upper lid, along the lower lid) are unchanged at level 7 and unchanged between
+jitter 8 and jitter 12, so they are a different cause: either grazing speckle or the lid margin roll interpenetrating
+the ball. The roll's centreline sits at EYE_R + LID_CLR = 12.7 mm with a 1.2 mm radius, so its inner face is 1.0 mm
+inside the ball - the overlap is real. Separating the two needs a build with the roll pushed out 0.1 mm.

@@ -3,7 +3,7 @@ import os, sys, numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [ROOT + '/core']
 import multiscale1 as M
 
-def eyeball(center, radius, gaze=(0, -1, 0), level=6, iris=0.51, pupil=0.18):
+def eyeball(center, radius, gaze=(0, -1, 0), level=7, iris=0.51, pupil=0.18):
     V, F = M.icosphere(level, 1.0); g = np.asarray(gaze, float); g /= np.linalg.norm(g)
     c = V @ g; ang = np.arccos(np.clip(c, -1, 1)); cornea = np.clip(1 - ang / 0.51, 0, 1)
     V = V * (1 + 0.12 * cornea ** 0.5)[:, None]
