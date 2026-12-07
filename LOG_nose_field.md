@@ -2008,3 +2008,30 @@ The upper-band stipple itself, measured four ways: baseline 429 px over threshol
 12M points 424 (5.22), ball pushed back 1 mm 494 (6.46). It is in the baseline, so it is not the lid, not the lid
 roll overlapping the ball, not the point budget and not the jitter. Known fault, unresolved; the lever is mesh
 resolution in that band (pitch coarser than the feature), same argument as the pores.
+
+## 09:54 - the lid crease was starved by the cell size; density in the band fixes the picture and still not the LoG
+
+Measured first, before changing anything. Edge length on the delivered mesh:
+
+    band          edges   median   p90    p99    max
+    eye band       5897   1.70 mm  2.32   2.57   3.05
+    lid margin     2096   1.64 mm  2.21   2.57   2.84
+
+The crease is 1.6 mm wide against a 1.70 mm median edge, so the groove was narrower than one edge and the mesh
+averaged it into a wash. That is the same arithmetic that refused the 1.0 mm rolled fillet on the ala at 08:47.
+
+Fix: MSC_LID_REFINE (default 0, =2 tested) calls refine1.refine around the TRUE lid_loop rim before the margin crease
+is cut - two 1-to-4 passes, cell 1.7 to 0.43 mm, radius 10 mm, local to the band. Faces 288,145 -> 366,268, verts
+144,049 -> 183,112. Note refine1 refuses an unsound mesh by default and this one has 2 boundary edges and 1
+non-manifold edge from the extraction, so it runs with allow_unsound=True and the defect is pre-existing, not new.
+
+    scale    upper-band LoG max / p99 / mean, baseline -> refined      frame diff vs baseline
+    sigma 2  0.0503 / 0.0304 / 0.0040 -> 0.0503 / 0.0299 / 0.0041     mean 1.06, p99 14, max 131, 670 px > 8
+    sigma 4  0.0099 / 0.0080 / 0.0013 -> 0.0100 / 0.0079 / 0.0013     (coarse crease was 0.84 / 11 / 119 / 453)
+    sigma 6  0.0049 / 0.0042 / 0.0006 -> 0.0050 / 0.0043 / 0.0006
+
+Density bought 26 per cent more pixel change and nothing in the LoG, so the crease WAS starved (the geometry was the
+problem) AND the LoG is not the instrument for it. At 1:1 the upper lid now has a crease above it running from the
+inner corner over the lid, the surface above the crease comes forward, and the lower lid has a line.
+
+The stipple band is unchanged by density (rms 6.00 -> 5.97, 509 -> 571 px over 6), so it remains its own fault.

@@ -109,6 +109,7 @@ LID_N = int(os.environ.get('MSC_LID_N', '28'))                  # samples around
 # So the margin is a tube of radius LID_RR whose centreline is that lens at radius R + LID_CLR, fused to the skin;
 # the eye slot then cuts its inner half and the edge that survives is on the sphere, gap = the clearance.
 LIDROLL = os.environ.get('MSC_LIDROLL', '0') == '1'
+LID_REFINE = int(os.environ.get('MSC_LID_REFINE', '0'))   # 2: refine the eye band two 1-to-4 passes (cell 1.7 -> 0.43 mm) around the true rim before the margin crease is cut. The crease is sub-cell at h 1.7 and averages into a wash without this
 LID_RR = float(os.environ.get('MSC_LID_RR', '1.2'))            # mm: the roll's radius
 LID_CLR = float(os.environ.get('MSC_LID_CLR', '0.2')) / 1000   # mm: clearance between the roll's centreline and the ball
 LID_FA = float(os.environ.get('MSC_LID_FA', '12.78'))          # mm: fissure half-width
@@ -782,6 +783,21 @@ def _head(h, ears=True):
         # ONE OPERATOR, ONE LOOP, PER EYE. A groove whose inner rim lands on the aperture edge, so the skin turns
         # there and the aperture has a margin instead of a stopped surface.
         import crease_field as _CF
+        if LID_REFINE > 0:
+            # DENSITY BEFORE THE CREASE. At h 1.7 mm the band's median edge is 1.70 mm (p90 2.32) and the crease is
+            # 0.55 mm deep and 1.6 mm wide - narrower than one edge - so it cannot survive as a groove: it lands on a
+            # single row of vertices and averages into a wash (LoG flat at sigma 2, 4 and 6; frame difference 0.84 grey
+            # levels spread over the whole crop). Refine locally around the true rim first, then cut the same crease.
+            import refine1 as _RF
+            _feats = []
+            for _s in (1, -1):
+                _P, _Nn, _rim, _u = lid_loop(J, [r for _, r in J], _s, off=LID_OFF)
+                _feats.append(_P[::max(1, len(_P) // 32)])
+            _V2, _F2, _inf = _RF.refine(V, F, np.vstack(_feats), base_cell=h, target_cell=h / 2 ** LID_REFINE,
+                                        radius=0.010, max_level=LID_REFINE + 1, allow_unsound=True)
+            V, F = _V2, _F2
+            print('lid refine: level %d, faces %d -> %d, verts %d -> %d'
+                  % (LID_REFINE, _inf['faces_before'], _inf['faces_after'], _inf['verts_before'], _inf['verts_after']), flush=True)
         _Nv = _CF.mesh_normals(V, F)
         for _s in (1, -1):
             _P, _Nn, _rim, _u = lid_loop(J, [r for _, r in J], _s, off=LID_OFF)
