@@ -112,12 +112,17 @@ def _head(h, ears=True):
     # The columns have to follow the upper lip down: the lip's own surface runs from -95.2 at z -44 to -98.4 at
     # z -42, so a column at constant y stood proud only at its bottom end and read as two beads on the lip. Each
     # sphere's y is now the lip surface at that z plus 2 mm of stand-off.
+    # ONE CONTINUOUS ROLL THROUGH THE VERMILION BORDER. The chain used to stop at z -40 with its front at -98.6 while
+    # the upper lip's own surface is at -105 by z -38, so the last sphere of each column sat 6 mm behind the lip and
+    # read as a bead ON the lip rather than as a ridge running into it. The chain now sweeps forward with the lip all
+    # the way through the border and grows as it goes, so the column becomes the lip's crest instead of ending on it.
     for sg in (1, -1):
-        for _i in range(7):
-            _t = _i / 6.0
-            _z = -0.0460 + 0.0060 * _t
-            _y = -0.0946 - 0.0040 * _t
-            add(E((mx * 0.5 + sg * 0.0040, _y, _z), (0.0024, 0.0024, 0.0018)), 0.002)
+        for _i in range(15):
+            _t = _i / 14.0
+            _z = -0.0460 + 0.0080 * _t
+            _y = -0.0946 - 0.0104 * _t
+            _r = 0.0022 + 0.0010 * _t
+            add(E((mx * 0.5 + sg * 0.0040, _y, _z), (_r, _r, 0.0016 + 0.0009 * _t)), 0.0015)
     add(E((mx, -0.0905, -0.0518), (0.0042, 0.0048, 0.0034), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud
     # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
     # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)

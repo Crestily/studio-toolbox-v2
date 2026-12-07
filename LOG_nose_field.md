@@ -102,3 +102,14 @@ Grey patches above and outboard of each eye. Three tests:
 So it is in the head mesh, not in the lid placement and not in the eyeball part. Next suspects: a sliver of the
 lid sheet or the brow/temple junction poking through the surface, or a shading artefact at grazing incidence.
 Do not keep changing the lid to chase it.
+
+## The mesh floor is one limit, seen four ways (17:00)
+
+At h = 1.6 mm nothing on this face can be sharper than about a cell and a half. The same limit showed up as:
+- the lid margin: a carved rim measures 1.5 mm of planar front (one cell), a rolled rim about 2.5 mm;
+- the mouth slit that punched a hole because a carve thinner than 2 cells cannot exist;
+- the fillet_fuse refusal of carve rims under 2 cells (3.2 mm);
+- the philtrum columns reading as beads until the chain was dense enough to be continuous.
+
+So anything finer than about 1.5 mm is a mesh-resolution decision, not a modelling one. A 0.5 mm margin
+needs h about 0.25 mm, which is 260x the field cells, order 7 hours and 1.7 GB - see the h entry above.
