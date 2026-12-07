@@ -2081,3 +2081,53 @@ The visible rims are one line: the orbital rim from the temple across the upper 
 So the lower-lid stipple is not on a seam and not on a crease: no edge under the lower lid is sharper than 21.9 deg.
 Neither is the forehead corduroy (8.1 deg maximum). Only the lid margins and the orbital rim are seams. The remaining
 stipple has to be answered by shading, not by fusion.
+
+## The lid stipple, parked (Dec 7, 11:13)
+
+WHAT IT IS. Two faults summed, and the box metric has been counting both as one.
+
+1. Bleed off the aperture rim. Eye-labelled pixels sit on the lid a pixel or two outside the visible eye, joined to
+   the aperture by one-pixel chains. Hiding the eyeball parts removes them, so they are the globe's points winning the
+   depth test where the lid is grazing and thin in points.
+2. The eye material's own albedo. The material pass darkens the iris and limbal ring and warms the sclera, so every
+   eye pixel that does win a speck of lid is far more visible than a flat grey ball would be. With the material off
+   and nothing else changed, the same boxes read 186 px upper and 130 lower against 388 and 303.
+
+THE RE-BASED NUMBERS. Same crop (455,265)-(625,435), same 6M build, boxes upper (470,295,620,345), lower
+(470,355,600,400), 5x5 median residual, rms and count over 6 grey levels:
+
+  frame                                        upper        lower      aperture vs no-eyes
+  shipping build (material on)              4.87 / 388   4.73 / 303          4773
+  eye material OFF (pure depth bleed)       5.53 / 186   3.30 / 130          3888
+
+Every earlier reading of this box - 1001 px, the 321 that survived hiding the ball, the 295 with the geometric mask -
+was taken with the material on, so each is a reading of the two faults summed. The honest upper-band bleed figure is
+186, not 388.
+
+ELIMINATED, each by measurement on the same crop:
+
+  relief layers OFF (MSC_LAYERS=none)          null
+  flat light (MSC_FLATLIGHT=1)                 null
+  coverage forced solid                        null
+  curvature roughness OFF                      null
+  density halved to 1.8 points/pixel           upper worse 1.30 -> 2.28, lower unmoved
+  cell size / lid refinement                   stipple unchanged (6.00 -> 5.97 rms)
+  hole fill after compositing                  filled 2 px of 7,500: the specks are not holes
+  geometric foreground protection              295 / 7 but aperture 4,773 -> 21,589, rejected
+  per-part depth bias 0.5 mm                   829 / 635, aperture 4,506, rejected
+  isolated-pixel repair on part labels         346 / 332, aperture 4,759: only 145 of 6,239 eye pixels are
+                                               disconnected islands, the specks hang off the rim
+  lid clearance 0.9 mm                         399 / 299, aperture 4,679, and a lid floating 0.9 mm off the globe
+
+The pixel rule is why density tests were void: the renderer allocates 0.9 points per pixel, and this frame demands
+about 481,000 points against a 6,000,000 budget. Budget comparisons measure nothing here.
+
+STATE. The isolated-pixel repair and the geometric protection exist only in the renderer worktree at /tmp/ri, not
+committed. Committed and defaulted off: the per-part depth_bias in core/shade1.py and the hole fill in
+scripts/render2.py. Builds: /tmp/band.npz (shipping), /tmp/clr9.npz (0.9 mm clearance). Frames under /downloads/msc/:
+base_eye_new.png, nomat_eye_new.png, iso2_eye_new.png, clr9_eye_new.png, noeyes_eye_new.png.
+
+NOT DONE, and the first thing when this is picked up: the compositor-side repair that would actually reach these
+pixels is a conditional erosion of the aperture fringe (an eye pixel whose 3x3 is majority skin gives way to the skin
+vertex), not a connectivity test. That was not built. The trade is one or two pixels of aperture rim for the specks,
+and the aperture count has to stay near 4,773.
