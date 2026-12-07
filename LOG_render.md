@@ -704,3 +704,28 @@ of middles - no true darks, no highlight but the catchlight.
 
 Wall clock 15.8 s a frame at 800x800 ss2, unchanged by the rig. Result: the head reads as a solid object in space; the
 remaining clay is geometry (lids, mouth) and the sclera ramp, not lighting. Frames: rig_final_pair.png, rig_v6_pair.png.
+
+## 17:42 - mask dilation, normal offset, and the sclera term
+
+MASK DILATION (ea10df25): `_dilate_faces(vis, faces, rings=2)` grows the per-triangle visibility mask by two face rings
+before it becomes `tri_mask`. A triangle that loses the coarse (8 SS px) visibility test gets no sample, so its pixels
+keep the background and read as grey specks along every grazing edge.
+
+| view | bg pinholes before -> after (ss2) | dark census before -> after (ss2) | ss1 pinholes |
+|---|---|---|---|
+| front | 116 -> 3 | 496 -> 365 | 64 -> 2 |
+| three | 17 -> 4 | 523 -> 469 | 23 -> 4 |
+
+Cost: pre-flight demand unchanged (computed from the undilated mask), but the resample covers 11% more triangles, so
+the pitch relaxes 1.00 -> 1.06 px at the 1.5M budget. Wall clock unchanged.
+
+NORMAL OFFSET (cfcbbff2): bias gains 2 map texels x max(N.L). Front dark census 365 -> 363, i.e. nothing, and the
+reason is worth keeping: with shadows off entirely the front view is 337 dark and only 99 pixels differ from the
+shadow-on frame. The whole shadow term is 26 net dark pixels; the ~337 floor is real detail (nostril edges, lid crease,
+mouth corners, ear folds) that a median-of-5 census counts. There is no acne left to remove at these views, so no PCF
+radius was added - it would only soften the lid edge.
+
+SCLERA (same commit): darkening is now the distance from each sclera point to the nearest skin vertex of the lid
+(KD-tree over skin within 35 mm of the globe centre), smoothstepped over 6 mm, with the old axis ramp as the fallback
+when no lid geometry is present. The white is no longer trimmed by an angle that knows nothing about the lid; the canthi
+follow from the same fact. Front dark census 363 -> 355.
