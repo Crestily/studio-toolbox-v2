@@ -657,3 +657,26 @@ opening from these frames, and a wider margin will read as a wider ring at 74% b
 Planned fix (after the specular work): drive the sclera term by distance to the lid's occluding margin - a KD-tree over the
 lid part's vertices gives "how close to the margin" directly - and keep only a small axis term for the globe's own limb.
 Corner darkening then falls out for free, because the canthi are where lid meets lid.
+
+## 16:56 - curvature roughness and point lights: both real, both small
+
+Landed ed6ef015, neither changes shipped frames until the scene's LIGHTS list gets a `pos` (their file).
+
+`_curvature_rough`: per-vertex |grad n| = mean neighbour normal change / mean edge length (1/m), normalised inside the
+part by its own 15th/85th percentiles, then rough x (1.25 flat .. 0.70 curved). Runs on parts with faces before the
+resample so the values interpolate onto pixel samples. `STUDIO_CURV_ROUGH=0` disables, `STUDIO_CURV_STRENGTH` scales.
+Face: |grad n| percentiles 0.5 / 14.3 1/m, roughness 0.39..0.69, wall 14.3 s vs 13.9 s. Frame effect: max luminance
+change 0.004, mean 0.0000. Working, but nearly invisible, because a single soft key at 0.55 roughness has almost no
+specular amplitude to modulate.
+
+Point lights: a light may carry `pos` (metres) and `ref` (distance at which intensity is as declared); direction and
+1/d^2 are evaluated per pixel. Directional lights keep the old path bit for bit (max |diff| 0.0 on the front frame
+before/after). Cheek-to-cheek ratio at y=470: directional 0.99, pos 0.55 m 0.97, pos 0.35 m 0.95. The closer key is
+visibly better (deeper nose shadow, far cheek separates) but a falloff across 0.15 m is only a few percent.
+
+Shapes this needed in shade(): `Hv = L[None,None,:] + Vv`, `ndh/vdh = (Nx*Hv).sum(2)` assumed a (3,) light direction;
+they now broadcast. The transmission pass hands in a Px that is (1,1,N,3) against Nx (H,W,3), so the point-light
+direction is built on `np.broadcast_shapes(Px.shape, Nx.shape)`.
+
+Conclusion, agreeing with the parent's call: the next real lever is the light, not another shader term. Three-point
+with a warm bounce off the chest, key at 0.35 m with a falloff, fill at half intensity, bounce from below-front.
