@@ -309,10 +309,13 @@ EAR_REFINE_R = float(os.environ.get('MSC_EAR_REFINE_R', '40')) / 1000.0
 # (dx, dy, dz) mm from the ear centre. dx is OUTWARD. The first and last points sit 22 mm inboard, i.e. buried
 # inside the vault, so the roll has no free edge: it grows out of the head at the lobe and returns into it at the
 # helix root. The front of the ear stops at dy -3 (y 23.8 mm) so the width returns to the shipped 48.9.
-EAR_RIM_PTS = [(-22, 7, -40), (-6, 4, -39), (2.5, 2, -34), (3.5, 8, -30), (4.5, 15, -25), (5.5, 21, -16),
-               (6.9, 25, -5), (6.9, 25, 8), (5.5, 21, 18), (4.5, 14, 25), (3.5, 5, 27), (2.0, -3, 22),
-               (-8, -6, 14), (-22, -8, 8)]
-EAR_RIM_RAD = [3.2, 3.6, 3.8, 3.8, 3.6, 3.6, 3.4, 3.4, 3.4, 3.4, 3.4, 3.2, 3.2, 3.2]
+# The lower end of the roll IS the lobule: its radius grows to 5.2 mm over the last three points before it buries,
+# so the lobe is the end of the helix rather than a ball stuck under it. The front two points dive in earlier
+# (dx 0.0 and -12) so the ear's front edge is buried in the cheek instead of ending on a free edge.
+EAR_RIM_PTS = [(-22, 7, -38), (-6, 4, -37.6), (2.5, 2, -33), (3.5, 8, -29), (4.5, 15, -24), (5.5, 21, -16),
+               (6.9, 25, -5), (6.9, 25, 8), (5.5, 21, 18), (4.5, 14, 25), (3.5, 5, 27), (0.0, -3, 22),
+               (-12, -6, 14), (-22, -8, 8)]
+EAR_RIM_RAD = [4.2, 5.0, 5.2, 4.4, 3.8, 3.6, 3.4, 3.4, 3.4, 3.4, 3.4, 3.2, 3.2, 3.2]
 # scapha: one closed roll inset from the rim and at the rim's inner wall, so the rim sits on a surface instead of
 # standing off the head. This is the body the first one-surface ear was missing.
 EAR_SC = float(os.environ.get('MSC_EAR_SC', '4.0'))       # mm: how far inboard of the rim the scapha roll runs
@@ -833,7 +836,7 @@ def _head(h, ears=True, key=None):
                     Q = np.array([[_psx(yy, zz), ey + 1e-3 * yy, ez + 1e-3 * zz] for yy, zz in _C])
                     add(mass1.tube(Q, np.full(len(Q), 1.6e-3)), 2.0e-3)                    # antihelix: one fold, not four balls
                 add(E((s * (abs(ex) + 0.0005), ey - 0.0010, ez - 0.0060), (0.0040, 0.0045, 0.0055)), 2.0e-3)   # tragus
-                add(E((s * (abs(ex) - 0.0090), ey + 0.0030, ez - 0.0340), (0.0055, 0.0075, 0.0095)), EAR_ONE_F)  # lobule: fills behind the lower rim
+                # the lobule is the roll's own end: no separate ball
     if LIDROLL:
         for s in (1, -1):
             bc = np.array(eye_center(s), float); Rp = EYE_R + LID_CLR

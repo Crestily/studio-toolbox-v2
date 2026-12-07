@@ -81,3 +81,23 @@ Level 2 at `MSC_EAR_REFINE_R=18` (36 mm around the rim features): faces 318,856 
 (exit 137) inside the lid refine. Memory ceiling, not time. `MSC_EAR_REFINE=0`
 completes in 14.6 s. The alternation number above is therefore quoted at the base
 cell (0.80 mm), not at a refined cell.
+
+## ATTEMPT 3: the lobule is the roll's end, the ends are buried
+
+Three changes, one build: the roll's radius grows to 5.2 mm over its last three points before it buries, so the
+lobe IS the end of the helix and the separate lobule ellipsoid is gone; the front two points dive in at dx 0.0 and
+-12 mm instead of 2.0 and -8; the scapha roll runs at 5.0 mm instead of 3.5.
+
+SILHOUETTE: width 49.7, height 88.2, max|x| 85.1 against shipped 48.9 / 88.6 / 85.3. All three within 0.8 mm.
+ATTACHMENT: 7 of 14 rim points have solid material within 0.15 mm of the roll's inner wall, 7 are buried at the
+ends, **0 open** (attempt 2 had 2 open, at the top of the helix, 3.14 and 4.76 mm).
+BOWL: owner distance 0.00..0.73 mm, concha depth 7.8 mm, unchanged.
+BACKGROUND in the ear's screen box: profile 7,833 / 59,878 (13.1%) against shipped 13.5%; three-quarter
+5,546 / 34,542 (16.1%) against 10.3%. The three-quarter box is 113 px wide against the shipped ear's 94, so this
+number is biased by box size and is not a like-for-like hole count.
+
+STILL WRONG, and the frame shows it: a deep shadowed pit at the top of the helix. It is NOT background - the
+darkest pixels there are warm (mean 90,74,64, darkest 33,21,15) where the background is neutral (76,81,91) and the
+shipped ear's darkest 400 px in the same box are background (78,81,89). So the surface is closed and the geometry
+behind it is a cavity, not a hole: the scapha's top, the plate and the rim leave a pit about one cell wide that
+reads as a black almond at 1:1. A thin dark seam also still runs down the ear's front edge in three-quarter.
