@@ -680,3 +680,27 @@ direction is built on `np.broadcast_shapes(Px.shape, Nx.shape)`.
 
 Conclusion, agreeing with the parent's call: the next real lever is the light, not another shader term. Three-point
 with a warm bounce off the chest, key at 0.35 m with a falloff, fill at half intensity, bounce from below-front.
+
+## 17:01 - three-point rig and an S-curve in the tonemap
+
+Built in the driver, not the scene file, so the geometry lane's LIGHTS list stays untouched while they work on the lips.
+
+| light | type | position / direction | colour | intensity | shadow |
+|---|---|---|---|---|---|
+| key | point, ref 0.35 m | (0.1242, -0.2584, 0.2129) | (1.00, 0.95, 0.88) | 1.0 | yes |
+| fill | point, ref 0.45 m | (-0.3372, -0.2991, 0.0723) | (0.72, 0.80, 1.00) | 0.16 | no |
+| rim | DIRECTIONAL | dir (0.10, 0.95, 0.22) | (1.00, 0.96, 0.92) | 1.4 | no |
+| bounce | point, ref 0.30 m | (0.0000, -0.1621, -0.2586) | (1.00, 0.80, 0.62) | 0.30 | no |
+
+The rim has to be directional. Tried as a point at 0.5 m behind and above at 0.9, 2.2 and 3.2 intensity: at head scale it
+lights the crown, never the silhouette. Directional at 1.4 gives the edge at once.
+
+Ambient matters as much as the lights: sky/ground at their defaults fill in every shadow the rig makes, so the rig only
+appears with sky (0.16, 0.18, 0.22), ground (0.14, 0.13, 0.13) and bg (0.30, 0.32, 0.36).
+
+Tone: `tonemap(contrast=...)` (35290131) blends the ACES output toward its own smoothstep; default 0.0 is bit-identical.
+The shipped-looking frame uses contrast 0.45 and exposure 0.85 x the scene's. Without it every frame sat in a narrow band
+of middles - no true darks, no highlight but the catchlight.
+
+Wall clock 15.8 s a frame at 800x800 ss2, unchanged by the rig. Result: the head reads as a solid object in space; the
+remaining clay is geometry (lids, mouth) and the sclera ramp, not lighting. Frames: rig_final_pair.png, rig_v6_pair.png.
