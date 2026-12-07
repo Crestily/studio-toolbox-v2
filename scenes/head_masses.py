@@ -23,7 +23,11 @@ ASYM = 0.0      # millimetres: independent small offsets of eye line, nose bridg
                 # A presentation face that wants a human asymmetry is a separate, named body built for looking, not this one.
 EARF = float(os.environ.get('MSC_EAR_FILLET', '4')) / 1000
 JAW_F = float(os.environ.get('MSC_JAW_FILLET', '6')) / 1000    # mm: the mandible's own blends (body and jaw angle). 8 pillow, 6 corner, 4 crease
-BROW_F = float(os.environ.get('MSC_BROW_FILLET', '22')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height  # ear-to-head fillet radius, mm; the ear is a thin child on a thick parent      # millimetres: independent small offsets of eye line, nose bridge, mouth, ear height
+BROW_F = float(os.environ.get('MSC_BROW_FILLET', '22')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height
+ZYG_F  = float(os.environ.get('MSC_ZYG_FILLET', '32')) / 1000   # mm: zygomatic 22 mm wide - 32 was 1.5x
+BUC_F  = float(os.environ.get('MSC_BUC_FILLET', '30')) / 1000   # mm: buccal + masseter fills, 11-24 mm wide - 30 was up to 2.7x
+NECK_F = float(os.environ.get('MSC_NECK_FILLET', '30')) / 1000  # mm: neck column into the head - the jaw-to-throat turn
+ANTI_F = float(os.environ.get('MSC_ANTI_FILLET', '3')) / 1000   # mm: antihelix 3.2 mm - 3 was 0.94x  # ear-to-head fillet radius, mm; the ear is a thin child on a thick parent      # millimetres: independent small offsets of eye line, nose bridge, mouth, ear height
 
 # --- HEAD WIDTH PROFILE (MSC_CRANIUM). Adult male norms, measured on the mesh by scripts/head_norms.py:
 #     bizygomatic 142.6 +- 6.2 (ANSUR II, n 6068), head breadth 152 +- 6 (facebase, males 21-25: 153.2),
@@ -52,7 +56,7 @@ def head(h=0.0016, ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -69,11 +73,11 @@ def _head(h, ears=True):
     for f in sym(lambda s: E((s * (0.031 if TAPER else 0.040), -0.004, -0.056), (0.011 if TAPER else 0.014, 0.034, 0.022), (s * 10, -8, s * 10))): add(f, JAW_F)   # jaw angles
     if 'brow' not in HEAD_OFF: add(E((0, -0.070, 0.030), (0.046, 0.014, 0.013)), BROW_F)                               # brow ridge: protrudes, so the nasion can be a dip. ry 22 -> 14 mm: at 22 its front reached y -92 against the lid mass front at -80, which is the shelf it stepped down onto the lid from
     if 'zygomatic' not in HEAD_OFF:
-        for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, 0.032)       # zygomatics (broad, blended)
+        for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, ZYG_F)       # zygomatics (broad, blended)
     if 'buccal' not in HEAD_OFF:
-        for f in sym(lambda s: E((s * (0.027 if TAPER else 0.034), -0.040, -0.034), (0.020 if TAPER else 0.024, 0.032, 0.030), (0, 0, s * 15))): add(f, 0.030)     # buccal fat + masseter: convex mass under the cheekbone
+        for f in sym(lambda s: E((s * (0.027 if TAPER else 0.034), -0.040, -0.034), (0.020 if TAPER else 0.024, 0.032, 0.030), (0, 0, s * 15))): add(f, BUC_F)     # buccal fat + masseter: convex mass under the cheekbone
     for f in sym(lambda s: E((eye_center(s)[0], -0.073, 0.0055 + o["eye_z"][s]), (0.0200, 0.0135, 0.0085))): add(f, 0.010)   # infraorbital rise: the cheek meets the lower lid margin (surround, not a rim on a recess)
-    for f in sym(lambda s: E((s * (0.034 if TAPER else 0.044), 0.000, -0.026), (0.011 if TAPER else 0.014, 0.030, 0.030))): add(f, 0.030)
+    for f in sym(lambda s: E((s * (0.034 if TAPER else 0.044), 0.000, -0.026), (0.011 if TAPER else 0.014, 0.030, 0.030))): add(f, BUC_F)
     if 'temple' not in HEAD_OFF:
         for f in sym(lambda s: E((s * 0.060, -0.0375, 0.020), (0.014, 0.030, 0.034))): add(f, 0.012)   # temple: front at y -71.5 mm, holds the surface behind the lateral orbital rim     # masseter / parotid fill between the cheekbone and the ear (the hollow behind the zygomatic)
     nx = o['nose_x']
@@ -189,7 +193,7 @@ def _head(h, ears=True):
     t = np.clip((zn - zz) / 0.076, 0, 1); sh = ss(t) ** 0.8
     hw = 0.049 + (SHOULDER_HW - 0.049) * sh; hd = 0.050 + 0.024 * sh; yc = 0.026 + 0.006 * sh
     hw[-2:] *= (0.8, 0.45); hd[-2:] *= (0.9, 0.6)
-    add(mass1.column(zz, hw, hd, yc), 0.030)                                              # neck + shoulders
+    add(mass1.column(zz, hw, hd, yc), NECK_F)                                              # neck + shoulders
     carve = []; post = []
     # --- width profile, applied as carves so the vault stays one mass (a second vault mass would put a shelf where they meet)
     if FOSSA:                                              # temporal fossa: a lens cut into each temple. Its rim is the temporal line.
@@ -228,9 +232,9 @@ def _head(h, ears=True):
             carve.append((E((s * 0.0770, 0.014, ez + 0.000), (0.0055, 0.0075, 0.0170), yw), 0.0035))       # concha: rear half, shallower
             carve.append((E((s * 0.0800, 0.0005, ez - 0.004), (0.0040, 0.0040, 0.0045)), 0.0035))          # ear canal recess
             # antihelix: Y ridge inside the bowl (added after the carve)
-            post.append((E((s * 0.0710, 0.0155, ez - 0.0075), (0.0032, 0.0032, 0.0105), (-s * 6, 0, 0)), 0.003))     # stem
-            post.append((E((s * 0.0710, 0.0100, ez + 0.0115), (0.0030, 0.0030, 0.0075), (35, 0, 0)), 0.003))        # superior crus (to front-up)
-            post.append((E((s * 0.0710, 0.0185, ez + 0.0125), (0.0030, 0.0030, 0.0070), (-25, 0, 0)), 0.003))       # inferior crus (to rear-up)
+            post.append((E((s * 0.0710, 0.0155, ez - 0.0075), (0.0032, 0.0032, 0.0105), (-s * 6, 0, 0)), ANTI_F))     # stem
+            post.append((E((s * 0.0710, 0.0100, ez + 0.0115), (0.0030, 0.0030, 0.0075), (35, 0, 0)), ANTI_F))        # superior crus (to front-up)
+            post.append((E((s * 0.0710, 0.0185, ez + 0.0125), (0.0030, 0.0030, 0.0070), (-25, 0, 0)), ANTI_F))       # inferior crus (to rear-up)
             post.append((E((s * 0.0725, -0.0030, ez - 0.0040), (0.0034, 0.0042, 0.0058)), 0.0025))          # tragus
     V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post)
     V = _lower_lip_swelling(V, F, mx)
