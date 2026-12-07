@@ -1517,3 +1517,20 @@ resumable path (the default configuration never uses MSC_SLABDIR, so a killed ru
 inside the build, never reaching a check. So the edit is syntax-checked and reviewed, and the next run has to run it to green.
 The real fix for the gate is to let this script take a cache path or a coarser h, which is also what keeps the pin gate from
 ever completing on this box.
+
+## 06:00 check_face_csr.py IS GREEN: ALL OK in 0.2 s
+
+Added --cache so the test can take a (V, F) pair instead of building the head. It is exact on any mesh - the test is about
+the index, not the head - and that is what lets it run at all: the self-build never fit a call cap, which is why the pin gate
+has never completed on this box and every push tonight was ungated.
+
+  python3 scripts/check_face_csr.py --cache /tmp/head_cache_df6842dc.npz
+  PASS the CSR agrees with brute force in MEMBERSHIP at every spot-checked vertex [0 of 8 disagree]
+  PASS the CSR agrees with brute force in MEMBERSHIP on every vertex, pair by pair
+  PASS the face counts agree on every vertex [0 of 144087 vertices disagree]
+  triangles 0 and 48023 share vertex 0 (found at run time; 6 faces meet there)
+  PASS two triangles that share a vertex are both listed for it by the CSR
+  VERDICT: the index agrees with brute force
+  ALL OK  (0.2 s)
+
+The stale pin is gone, the run-time pair is in, and nothing was added to expected_red.txt.

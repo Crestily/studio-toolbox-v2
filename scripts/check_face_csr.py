@@ -59,11 +59,20 @@ def lex(a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--cell', type=float, default=0.0016)
+    # A CACHE PATH, so this test can actually run. It builds the symmetric head itself by default, and that build does not
+    # fit in a 110 s call and is not resumable in the default configuration, so the gate this pin feeds could never
+    # complete on this box - every push tonight was ungated for that reason. The test is about the index, not the mesh: it
+    # is exact on any (V, F), so a cache is a legitimate input.
+    ap.add_argument('--cache', default=None, help='head cache .npz with V and F; skips the build')
     a = ap.parse_args()
     t0 = time.time()
-    V, F = H._head(a.cell, True)
+    if a.cache:
+        _d = np.load(a.cache); V, F = _d['V'], _d['F']
+        print('mesh %d verts / %d faces from %s' % (len(V), len(F), a.cache))
+    else:
+        V, F = H._head(a.cell, True)
+        print('mesh %d verts / %d faces, cell %.4f m, built in %.1f s' % (len(V), len(F), a.cell, time.time() - t0))
     fo, start = csr(V, F)
-    print('mesh %d verts / %d faces, cell %.4f m, built in %.1f s' % (len(V), len(F), a.cell, time.time() - t0))
 
     # 1. THE SPOT CHECKS, printed so a human can read the index against brute force at named vertices.
     bad = 0
