@@ -1723,3 +1723,38 @@ somewhere inside that band - the shoulder covered the dorsum's lateral edge but 
 
 In the frame the crease reads softer and the nose reads wider and rounder, which is the shape of the next question: the
 shoulders add width, so the alar breadth has to be re-measured against the 34-38 band before this can be kept.
+
+## 07:14 - the plane disc is a null result, and the alar crease is a CLIFF, not a fold
+
+THE A/B, current head (cache nose2), 6M, same camera, flag unset against STUDIO_SPLAT_PLANE=1, render-instrument
+146be7bb:
+
+| | jaw box rms | jaw dark px | nose box rms | nose px over 6/255 |
+|---|---|---|---|---|
+| flag off | 0.0065 | 162 | 0.0164 | 1023 |
+| flag on | 0.0072 | 180 | 0.0169 | 1043 |
+
+NULL, and very slightly worse on both. Wall time identical at 5.4 s, so the plane costs nothing to run but buys nothing.
+At 1:1 the two frames are indistinguishable and the speckle is still above both eyes, on the lower lip and along the nose
+sidewall. So the plane disc does not fix the interior speckle; the survey lane's own fallback - the shading normal at the
+winning pixel rather than its depth - is the next candidate and it is a separate build.
+
+THE Z-SPLIT of the sidewall band on nose2 (|x| 12-20 mm, y -0.105..-0.080):
+
+| z slice | n | p50 | p90 | max |
+|---|---|---|---|---|
+| -0.034..-0.026 | 300 | 13.4 | 68.3 | 143.4 |
+| -0.026..-0.018 | 252 | 8.6 | 21.2 | 39.1 |
+| -0.018..-0.010 | 126 | 2.3 | 7.5 | 20.5 |
+| -0.010..-0.002 | 121 | 2.3 | 4.1 | 14.3 |
+| -0.002..+0.006 | 183 | 3.1 | 9.5 | 21.1 |
+| +0.006..+0.014 | 189 | 5.1 | 14.2 | 27.2 |
+
+The 143.4 lives in the BOTTOM slice only, z -0.034..-0.026, which is the alar crease zone; the slice above it peaks at
+39.1. The hot vertex is at x -15.8, y -88.1, z -30.7 mm.
+
+FOLD OR CLIFF, by dihedral ANGLE rather than per-mm rate, in that band (1391 edges): p50 7.5, p90 39.9, p99 89.1, max
+156.7 degrees, on an edge 1.79 mm long. Edges over 45 degrees: 112; over 60: 62; over 90: 14. A real alar crease is a fold
+of 20-40 degrees over a millimetre or two. 157 degrees across a single 1.8 mm edge is the surface folding back on itself.
+So it is a CLIFF, and the fix the split names is the carve's edge: the alar crease carve (E at x +-20.5 mm, z -0.029,
+radii 3 x 7 x 9 mm, fillet 3.5) has to become a GROOVE INSIDE the surface instead of a cut through it.
