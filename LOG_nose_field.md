@@ -496,3 +496,39 @@ before it answers how wide the falloff is.
 
 A falloff that dies inside the form it is shaping is a mass with a softer edge - the chin's lateral death at 19.5 mm inside a 40 mm
 chin made a bright pad with a rim, not a chin. The border of a displacement must land where the surface already turns.
+
+## A section that never changes is a primitive, not a body part (19:35)
+
+Measured on the built mesh, at every 10 mm band from the jaw to the chest: the neck's breadth is 97.98 mm at z -70, at z -100, at z -160, at
+z -190. It does not change by a tenth of a millimetre over 120 mm of height. That is not a neck with a bad radius, it is a column of constant
+section pushed up into a jaw.
+
+The cranium is the same fault in a different shape: 150.1 mm at z 40-60, 147.1 at 60-80, 133.4 at 80-100, a smooth ellipsoid with no turn in it
+anywhere. No temporal line, no occipital, no mastoid, no plane change.
+
+The rule: a body part's section CHANGES along its length. A neck flares into the trapezius and narrows under the jaw; a skull turns at the
+temporal line and again at the occipital; a jaw's section at the angle is not its section at the chin. A form whose section is the same at both
+ends is a primitive wearing a name, and no fillet, radius or blend can fix it, because the thing that is missing is variation, not smoothness.
+
+This predicts where the remaining faults are: the neck (measured, 0.0 mm of change over 120 mm), the cranium (no turn from brow to occiput), and
+anything else on the head whose cross-section is identical at both ends. It is the same shape of error as the blend rule - a form whose only
+distinction from its neighbour is the falloff - and it belongs beside it.
+
+## The ear's POSITION, measured before any bowl (19:38)
+
+References, all on the same built mesh, head depth taken glabella (-92 mm) to occiput (+102 mm) = 194 mm:
+
+  ear leading edge (tragus front)     y  -7.2 mm   = 44% of head depth from the glabella
+  ear trailing edge                   y +24.0 mm   = 60%
+  jaw angle rear pole (mandible)      y +30.0 mm
+  outer canthus                       y -73 mm, x 43.5 mm
+  ear top                             z +28 mm   (brow ridge centre z 30, top 43)
+  ear bottom                          z -45 mm   (nose base / subnasale z -45)
+
+So the vertical placement is already right by the stated test - top at the brow, bottom at the nose base - and the ear-to-canthus distance (66 mm)
+is right too. The fault is the ear against the BACK of the head: the pinna's front edge sits at 44% of the head's depth, and a real ear's front edge
+sits at 60-62%. The head behind the ear is 78 mm deep where it should be about 45. That is the whole of "too far forward", and it is a translation,
+not a shape.
+
+Ear size, same measurement: 73 mm tall (z 28 to -45) and 28 mm front-to-back. A male ear is 60-65 x 30-35. So it is 8-13 mm too tall and 2-7 mm
+too narrow - which is the bowl step, after the position.
