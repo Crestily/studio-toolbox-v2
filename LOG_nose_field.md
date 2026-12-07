@@ -954,3 +954,22 @@ do not survive either - `setsid nohup` returns "detached child processes were te
 this box a build longer than one call cannot be run at all, and any h finer than the current one will be far past the
 cap. That is the third independent piece of evidence for the resolution decision and the first one that is about the
 machine rather than the surface.
+
+## 04:06 THE RESUMABLE BUILD ALREADY EXISTED; IT WAS NOT WIRED IN
+
+Parent order at 04:03: stop squeezing under the call cap, build a mesh that checkpoints and resumes across calls. It is
+already in the tree. `core/slab1.py: mesh_extract_slabs(..., workdir=...)` writes each slab's chunk (merge keys, vertex
+positions, faces in chunk-local index space) as the slab finishes and READS a chunk that is already there instead of
+recomputing it, and it carries a plan identity (`plan.json`: h, coarse, pad, slabs, axis, bounds, a hash of the owned
+cell list) that REFUSES a workdir belonging to another plan rather than stitching it. `mass1.fillet_fuse` already
+passes `slabs=` and `workdir=` through to it.
+
+What was missing was one line in `scenes/head_masses.py`: it passed `slabs` but never a workdir, so every build was
+all-or-nothing. Now it passes `workdir` from `MSC_SLABDIR` when set; `MSC_SLABS` still defaults to 1, so the default
+rebuild is untouched and byte-identical.
+
+MEASURED on the whole-head global-term build at h 1.7, 10 slabs, killed at the 119 s cap: slabs 0, 1 and 2 completed
+and were written (139 KB, 670 KB, 938 KB), so about 40 s a slab and about 400 s for the whole head in four calls, with
+a kill costing one slab rather than the build. Slabs do not make the build faster - the cost is field evaluation and
+every slab still evaluates its own cells - they make it RESUMABLE, which is the thing that was asked for. It also makes
+the price of resolution measurable rather than extrapolated: halving h multiplies the slab count by about eight.
