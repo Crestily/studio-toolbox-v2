@@ -65,7 +65,21 @@ if os.environ.get('MSC_BG'):                   # diagnostic: any background colo
     kw['bg'] = tuple(float(v) for v in os.environ['MSC_BG'].split(','))
 if '--no-bloom' in sys.argv:                  # shape-only rule: no post-processing
     kw['bloom'] = 0.0
-lin, hitm = shade1.render_parts(PARTS, CAM, W, H, ss=SS, lights=LIGHTS, return_linear=True, **kw)
+# POINT BUDGET PASS-THROUGH. render_parts has always taken a point_budget argument and this file never passed it, so
+# every render here ran at the 1.5M default. At ss2 that is over the budget for a whole head, and over budget means the
+# resampler relaxes the pitch and, on a box with 1.55 GB free, thrashes instead of returning. Exposing it lets ss2 thin
+# to a budget that fits instead of failing. --point-budget N, or STUDIO_POINT_BUDGET, default 1.30M.
+PB = int(os.environ.get('STUDIO_POINT_BUDGET', '1300000'))
+if '--point-budget' in sys.argv:
+    PB = int(sys.argv[sys.argv.index('--point-budget') + 1])
+# MAX RELAX is a separate flag on purpose: a budget that silently changes the pitch hides a decision, and the pitch is
+# the number that has cost this project most. 1.8 is measured - ss2 at 1.30M relaxes to 1.61 SS px and the frame holds
+# the lid margin. Calibrate it properly once ss2 is the routine path: find the pitch where the smallest form we care
+# about starts to go, and back off one step.
+MR = float(os.environ.get('STUDIO_MAX_RELAX', '1.8'))
+if '--max-relax' in sys.argv:
+    MR = float(sys.argv[sys.argv.index('--max-relax') + 1])
+lin, hitm = shade1.render_parts(PARTS, CAM, W, H, ss=SS, lights=LIGHTS, return_linear=True, point_budget=PB, max_relax=MR, **kw)
 print('new(linear) %.1f s' % (time.time() - t), flush=True)
 
 old = None
