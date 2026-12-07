@@ -67,6 +67,24 @@ LID_CLR = float(os.environ.get('MSC_LID_CLR', '0.2')) / 1000   # mm: clearance b
 LID_FA = float(os.environ.get('MSC_LID_FA', '12.78'))          # mm: fissure half-width
 LID_FB = float(os.environ.get('MSC_LID_FB', '5.08'))           # mm: fissure half-height
 LID_ROLL_F = float(os.environ.get('MSC_LID_ROLL_F', '1.2')) / 1000
+# THE CURVATURE TEST. Measured 03:53: the cheek turns at 3.8 deg/mm median where a real head's median is 14.4, and the
+# large smooth areas are the deficit, not the features. This adds a turning profile INSIDE one mass as a field term -
+# a ripple of amplitude A and wavelength L added to the mass's own field - so the question "can curvature live inside
+# the form rather than at the joins" is answered by a measurement on the existing path, with no tracer and no mesh
+# change other than the rebuild. A 0.35 mm ripple at 5 mm is 2.9 cells at h 1.7 and turns at about 9.4 deg/mm.
+CURV = os.environ.get('MSC_CURV', '0') == '1'
+CURV_A = float(os.environ.get('MSC_CURV_A', '0.35')) / 1000
+CURV_L = float(os.environ.get('MSC_CURV_L', '5.0')) / 1000
+
+def _curv(f, cz, L, A):
+    """A turning profile carried by the FIELD: the mass's own distance plus a ripple along z. bmin/bmax are widened
+    by A so the analytic box stays a bound."""
+    def g(P):
+        P = np.asarray(P, float)
+        return f(P) + A * np.sin(2.0 * np.pi * (P[:, 2] - cz) / L)
+    if hasattr(f, 'bmin'):
+        g.bmin = f.bmin - A; g.bmax = f.bmax + A
+    return g
 SLOT_Z = float(os.environ.get('MSC_SLOT_Z', '5.0')) / 1000     # mm: the eye slot's z half-axis. 5.08 is the fissure's half-height,
 #                                                               so at 5.0 the slot is narrower than the lid roll at the top and
 #                                                               bottom of the aperture and cuts it in patches (LOG 03:33)
@@ -185,7 +203,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -219,7 +237,7 @@ def _head(h, ears=True):
     if 'zygomatic' not in HEAD_OFF:
         for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, ZYG_F)       # zygomatics (broad, blended)
     if 'buccal' not in HEAD_OFF:
-        for f in sym(lambda s: E((s * (0.027 if TAPER else 0.034), -0.040, -0.034), (0.020 if TAPER else 0.024, 0.032, 0.030), (0, 0, s * 15))): add(f, BUC_F)     # buccal fat + masseter: convex mass under the cheekbone
+        for f in sym(lambda s: (_curv(E((s * (0.027 if TAPER else 0.034), -0.040, -0.034), (0.020 if TAPER else 0.024, 0.032, 0.030), (0, 0, s * 15)), -0.034, CURV_L, CURV_A) if CURV else E((s * (0.027 if TAPER else 0.034), -0.040, -0.034), (0.020 if TAPER else 0.024, 0.032, 0.030), (0, 0, s * 15)))): add(f, BUC_F)     # buccal fat + masseter: convex mass under the cheekbone
     for f in sym(lambda s: E((eye_center(s)[0], -0.073, 0.0055 + o["eye_z"][s]), (0.0200, 0.0135, 0.0085))): add(f, 0.010)   # infraorbital rise: the cheek meets the lower lid margin (surround, not a rim on a recess)
     for f in sym(lambda s: E((s * (0.034 if TAPER else 0.044), 0.000, -0.026), (0.011 if TAPER else 0.014, 0.030, 0.030))): add(f, BUC_F)
     if 'temple' not in HEAD_OFF:

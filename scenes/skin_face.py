@@ -120,6 +120,12 @@ if VIEW.startswith('o_'):   # near-orthographic: camera 4 m away, fov scaled so 
     _el = 1.5 if VIEW == 'o_top' else 0.0
     CAM = dict(pos=_c(_az, _el, 4.0), target=(0, -0.01, -0.02), fov=5.2)
 else: CAM = dict(pos=_c(_az, 0.05), target=(0, -0.01, 0.0), fov=22)
+# CLOSE-UP CAMERA, env-driven so a region can fill the frame from a stated camera and the same camera can be re-shot
+# after a change. MSC_CPOS / MSC_CTGT are metres, MSC_FOV degrees. Nothing else about the rig moves.
+if os.environ.get('MSC_CPOS'):
+    CAM = dict(pos=tuple(float(v) for v in os.environ['MSC_CPOS'].split(',')),
+               target=tuple(float(v) for v in os.environ.get('MSC_CTGT', '0.045,-0.075,-0.005').split(',')),
+               fov=float(os.environ.get('MSC_FOV', '20')))
 # THREE-POINT RIG, built by the render lane and shared so both lanes judge form under the same light. The rim is
 # DIRECTIONAL, not a point: at head scale a point light half a metre behind lights the crown and never touches the
 # silhouette. The ambient is deliberately low - the old ambient filled in every shadow the rig made, which killed

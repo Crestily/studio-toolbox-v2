@@ -1,5 +1,5 @@
-import numpy as np
-d=np.load('/tmp/head_cache_df6842dc.npz'); V,F=d['V'],d['F']
+import sys, numpy as np
+d=np.load(sys.argv[1] if len(sys.argv)>1 else '/tmp/head_cache_df6842dc.npz'); V,F=d['V'],d['F']
 fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); fn/=np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-12)
 E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); E=np.sort(E,1)
 fi=np.concatenate([np.arange(len(F))]*3)
@@ -19,6 +19,7 @@ regs={
  'forehead':  ((-0.040,0.040),(-0.105,-0.075),(0.045,0.080)),
  'cranium':   ((-0.060,0.060),(-0.060,0.020),(0.060,0.110)),
  'temple +1': ((0.070,0.105),(-0.070,-0.030),(0.020,0.060)),
+ 'buccal +1': ((0.020,0.075),(-0.075,-0.005),(-0.070,-0.004)),   # the mass the ripple was applied to
 }
 print('region            verts   p50    p90    max   deg/mm')
 for k,(xr,yr,zr) in regs.items():

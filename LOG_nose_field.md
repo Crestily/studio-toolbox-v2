@@ -905,3 +905,37 @@ wavelength L as a field term), rebuild, and measure this table's cheek row befor
 cheek goes from 3.8 to about 10 deg/mm with no change at any join. A at 0.35 mm and L at 5 mm gives a turn of roughly
 2*atan(2*pi*A/L)/L = 2*atan(0.44)/5 = 9.4 deg/mm, which is the number to aim at; at h 1.7 a 5 mm ripple is 2.9 cells,
 so it is representable and the test is honest on the existing path.
+
+## 03:58 THE CURVATURE TEST, ONE MASS (canary): the field carries it, the mesh does not
+
+The question the parent set at 03:51: take one mass, give it a curvature term, measure the turn rate across it before
+and after, and see whether the median goes from about 1 to about 10 deg/mm without touching any join. One build on
+tip 0b3e1c26, no tracer, no mesh change other than the rebuild. Env-gated (`MSC_CURV=1`, A `MSC_CURV_A` default
+0.35 mm, L `MSC_CURV_L` default 5.0 mm), default rebuild untouched.
+
+WHAT WAS BUILT. The buccal fill mass (the flat area under the cheekbone, the worst-shaped region at 3.8 deg/mm) had a
+sinusoid added to its own distance field: `_curv(f, cz, L, A)` returns `f(P) + A*sin(2*pi*(z-cz)/L)`, with bmin/bmax
+widened by A so the analytic box stays a bound. That is a curvature carried by the FIELD, inside one mass, with every
+join in the head untouched.
+
+MEASURED, same metric as the region table (per-vertex max over incident edges, deg/mm), h 1.7, 144,104 verts (+17
+against the committed 144,087), build 115.8 s against 108.8 s default:
+
+  region        before p50 / p90   after p50 / p90
+  buccal +1        2.1 / 7.1          4.4 / 11.1      <- the mass the term was applied to
+  cheek +1         3.8 / 14.0         4.2 / 14.0      <- the region the published table uses (front-lateral, mostly other masses)
+  whole head       1.2 / 6.6          1.2 / 7.2
+
+So: the mass's own median doubled, 2.1 -> 4.4. Not 10.
+
+WHY IT STOPPED AT 4.4, and this is the finding. The term itself is worth more than that: for A 0.35 mm, L 5 mm the
+slope-based turn is 2*atan(2*pi*A/L)/L = 9.5 deg/mm and the crest curvature A*(2*pi/L)^2 = 0.553 /mm = 31.7 deg/mm, so
+the FIELD asks for 9.5 to 31.7 and the MESH delivers 4.4. The amplitude is 0.35 mm against 1.7 mm cells: 0.2 cells.
+The mesher cannot hold a 0.7 mm peak-to-peak wave, and it smooths most of it away - the same wall as the lid fold,
+reached from a different direction. Only 17 verts were added in the whole head.
+
+WHAT THAT MEANS. A curvature term is a property of the field and can be applied to every mass by one rule. Whether the
+MESH can show it is a separate question with a separate answer: at h 1.7 the answer is no for anything smaller than
+about one cell of displacement. The whole-head p50 will not reach 14.4 deg/mm by adding terms at h 1.7, because a real
+head's median turn implies a curvature radius of about 4 mm and 1.7 mm cells cannot represent a 4 mm radius form
+reliably. That is evidence for the resolution decision, not a failure of the operator.
