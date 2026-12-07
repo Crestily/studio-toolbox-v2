@@ -665,3 +665,19 @@ The mouth's form goes on the field list with the ear, the brow, the zygomatic, t
 premaxilla, because the two are the same rebuild.
 
 Nothing from this section is committed. The tree stays at c4c2270c; the four builds are in the sheet and the diff is kept outside the repo.
+
+## THE LIP'S REQUIRED POSITION - a specification, not a build (01:00)
+
+These numbers are the spec for any lip, whatever it is built out of. They were hit by build T2 and T2 is retired because its FORM failed, not
+its position. Measured from c4c2270c, on the midline, 0.5 mm steps:
+
+  subnasale -> stomion        20.4 mm   (one third of the lower third)
+  stomion -> menton           40.8 mm   (two thirds of the lower third)
+  philtrum (subnasale -> upper vermilion border)   13-15 mm
+  upper lip (vermilion border -> stomion)           7-8 mm
+  the mouth complex moves DOWN 10.3 mm from c4c2270c (upper lip crest +2.8 mm on top of that, vertical sigma 4.2 mm)
+
+The swell is RETIRED as a way of making a lip. It can hit these numbers - T2 did, exactly - and the form it makes is a plate, because a
+displacement of the alveolar face inherits that face's border. A lip is a rolled body: a crest line, a vermilion border, and a corner that
+turns into the cheek. Its edge has to land on an anatomical boundary (the vermilion border, the corner, the nose-lip junction), never on a
+fade in the middle of the cheek - and any mass it sits on has the same obligation (T4's premaxilla died in the open and read as a panel).
