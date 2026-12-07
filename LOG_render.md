@@ -760,3 +760,28 @@ and put the two pictures together at that framing rather than waiting.
 The driver that produced today's frames: /tmp/meas.py (rig + tonemap + pinhole/dark census, MSC_VIEW and SS from the
 environment, SHADOW=0 for the shadow-off floor), /tmp/rig.py (the three-point rig alone), /tmp/pair2.py (plain scene
 frame through the scene's own LIGHTS).
+
+## 19:10 - per-part visibility test: measured, no effect, reverted
+
+Their tree applies cleanly on a worktree of e9c2dae9; my renderer copied over it; measured with NO dilation.
+
+| visibility test | pinholes | visible face triangles | demand |
+|---|---|---|---|
+| global cell depth (shipped) | 119 in 14 patches | 102,848 | 423,751 |
+| per-part cell depth | 119 in 14 patches | 102,848 | 423,751 |
+
+Frame difference between the two: 0 pixels. The scene has ONE part carrying faces (the face); the eyes are point clouds
+and never enter the visibility pass, so per-part and global are the same array by construction. The competition the
+hypothesis named does not exist in this scene.
+
+THE CAUSE THAT SURVIVES: within one part, an 8 SS px cell spans a range of depths, and at grazing incidence that range is
+tens of pixels because both ends of the cell are the same continuous surface seen edge-on. The test compares against the
+cell MINIMUM, so the far end of the cell fails and is dropped. That is why the defect is a patch, not a speckle, and why
+two rings closed a thin one and left a wide one with a rim.
+
+First repair attempt - allow the cell's own depth range for that part - did not finish inside 110 s: keeping the far end
+of every grazing cell adds a large number of triangles and the allocation follows. Needs a cap, and a cap needs a
+measurement. Reverted; only STUDIO_VIS_RINGS (19721795) remains.
+
+Practical: at 800x800 ss2 their geometry did not finish a front render inside 105 s here, where our tree takes 17 s.
+ss1 is 5 s. Worth understanding before anyone waits on a frame that never lands.
