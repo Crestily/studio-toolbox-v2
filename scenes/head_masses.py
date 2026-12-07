@@ -296,6 +296,19 @@ BUC_F  = float(os.environ.get('MSC_BUC_FILLET', '16')) / 1000   # mm: buccal + m
 NECK_HW = float(os.environ.get('MSC_NECK_HW', '56')) / 1000   # mm: neck half-width UNDER THE JAW (was 49 = 98 mm breadth at every band, a column)
 NECK_HD = float(os.environ.get('MSC_NECK_HD', '54')) / 1000   # mm: neck half-depth under the jaw
 NECK_F = float(os.environ.get('MSC_NECK_FILLET', '16')) / 1000  # mm: neck column into the head - 30 deleted the jaw-to-throat turn, 16 restores it
+EAR_ONE = int(os.environ.get('MSC_EAR_ONE', '0'))        # 1: the pinna as continuous swept bodies (one helix roll, one concha plate,
+# one antihelix fold, one tragus) instead of 3 masses + 3 carves + 4 posts. The shipped ear's rim alternates between the
+# helix's own surface and a concha carve's wall 6.2 mm inside it, and its bowl has no owner at all (4.4 to 10.1 mm inside
+# the nearest mass). Here nothing is carved: the bowl floor is one plate whose own surface IS the bowl, and the rim is one
+# swept roll. Measured on the shipped ear at 4ae84d98, 13:47.
+EAR_RIM_R = float(os.environ.get('MSC_EAR_RIM_R', '1.0'))   # mm: scale on the helix roll's radius table (1.0 = the table)
+EAR_ONE_F = float(os.environ.get('MSC_EAR_ONE_FILLET', '3')) / 1000.0
+EAR_REFINE = int(os.environ.get('MSC_EAR_REFINE', '2'))
+EAR_REFINE_R = float(os.environ.get('MSC_EAR_REFINE_R', '40')) / 1000.0
+# the pinna outline in the ear's own (y, z) plane, mm from the ear centre, and the roll's radius at each point
+EAR_RIM_PTS = [(-12, -12), (-11, -2), (-8, 10), (-3, 20), (5, 26), (14, 25), (21, 18), (25, 7), (25, -6),
+               (21, -18), (15, -27), (8, -32), (0, -33), (-7, -28), (-11, -20)]
+EAR_RIM_RAD = [2.2, 2.4, 2.6, 2.7, 2.6, 2.6, 2.8, 3.0, 3.0, 3.2, 3.4, 3.8, 4.0, 3.6, 2.6]
 ANTI_F = float(os.environ.get('MSC_ANTI_FILLET', '2.5')) / 1000   # mm: antihelix 3.2 mm - neither 3 nor 2.5 reads; the ear needs a field  # ear-to-head fillet radius, mm; the ear is a thin child on a thick parent      # millimetres: independent small offsets of eye line, nose bridge, mouth, ear height
 
 # --- HEAD WIDTH PROFILE (MSC_CRANIUM). Adult male norms, measured on the mesh by scripts/head_norms.py:
@@ -414,7 +427,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ALA_SCALE) + str(ALA_F) + str(ALA_ONE) + str(ALAR_GY) + str(ALAR_GY0) + str(ALAR_GW) + str(ALAR_SILL) + str(ALAR_SW) + str(ALAR_SD) + str(ALAR_A) + str(ALAR_Q0) + str(ALAR_W) + str(ZYG_F) + str(BUC_F) + str(CHEEK) + str(CHEEK_C) + str(CHEEK_R) + str(CHEEK_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LID_REFINE) + str(LID_REFINE_R) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(EYE_Y) + str(NOSE_WALL) + str(NOSE_TUBE) + str(LID_BALL) + str(LID_TUBE) + str(LID_TR) + str(LID_TRC) + str(LID_RINGS) + str(LID_SAMPLES) + str(LID_STEP) + str(LID_BSTEP) + str(LID_BU) + str(LID_BD) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(CORNER_REFINE) + str(CORNER_REFINE_R) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(M1_BT) + str(M1_AUP) + str(M1_ZUP) + str(M1_SZUP) + str(M1_ALO) + str(M1_ZLO) + str(M1_SZLO) + str(M1_PH) + str(M1_PHW) + str(M1_PZ0) + str(M1_PZ1) + str(CURV_A) + str(CURV_L) + str(os.environ.get('MSC_VAULT_BLEND','0')) + str(AUC) + str(AUC_CX) + str(AUC_CY) + str(AUC_CZ) + str(AUC_F) + str(AUC_ROT) + str(AUC_RX) + str(AUC_RY) + str(AUC_RZ) + str(LID_TUBE_R) + str(LID_TUBE_TAU) + str(LID_SHEET) + str(LID_SHEET_T) + str(LIPROLL) + str(MOUTH_DZ) + str(UP_DZ) + str(UP_SZ) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ALA_SCALE) + str(ALA_F) + str(ALA_ONE) + str(ALAR_GY) + str(ALAR_GY0) + str(ALAR_GW) + str(ALAR_SILL) + str(ALAR_SW) + str(ALAR_SD) + str(ALAR_A) + str(ALAR_Q0) + str(ALAR_W) + str(ZYG_F) + str(BUC_F) + str(CHEEK) + str(CHEEK_C) + str(CHEEK_R) + str(CHEEK_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LID_REFINE) + str(LID_REFINE_R) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(EYE_Y) + str(NOSE_WALL) + str(NOSE_TUBE) + str(LID_BALL) + str(LID_TUBE) + str(LID_TR) + str(LID_TRC) + str(LID_RINGS) + str(LID_SAMPLES) + str(LID_STEP) + str(LID_BSTEP) + str(LID_BU) + str(LID_BD) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(CORNER_REFINE) + str(CORNER_REFINE_R) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(M1_BT) + str(M1_AUP) + str(M1_ZUP) + str(M1_SZUP) + str(M1_ALO) + str(M1_ZLO) + str(M1_SZLO) + str(M1_PH) + str(M1_PHW) + str(M1_PZ0) + str(M1_PZ1) + str(CURV_A) + str(CURV_L) + str(os.environ.get('MSC_VAULT_BLEND','0')) + str(AUC) + str(AUC_CX) + str(AUC_CY) + str(AUC_CZ) + str(AUC_F) + str(AUC_ROT) + str(AUC_RX) + str(AUC_RY) + str(AUC_RZ) + str(LID_TUBE_R) + str(LID_TUBE_TAU) + str(LID_SHEET) + str(LID_SHEET_T) + str(LIPROLL) + str(EAR_ONE) + str(EAR_RIM_R) + str(EAR_ONE_F) + str(EAR_REFINE) + str(EAR_REFINE_R) + str(MOUTH_DZ) + str(UP_DZ) + str(UP_SZ) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -758,7 +771,7 @@ def _head(h, ears=True):
         # and OUT by MSC_EAR_X mm: moved back alone it would be swallowed by the skull, which at y +40 mm is 149.6 mm across and leaves only
         # 4 mm of a flap standing proud. The vertical placement was already right by the stated test (top at the brow z 28 vs brow centre 30,
         # bottom at the nose base z -45) and is not touched here. Shape (73 mm tall x 28 mm deep where a male ear is 60-65 x 30-35) is the bowl step.
-        for s in (1, -1):
+        for s in ([] if EAR_ONE else (1, -1)):
             ez = -0.002 + o['ear_z'][s]; ex = s * (0.0690 + EAR_X); ey = EAR_Y; yw = (0, 0, s * 12)
             add(E((ex, ey + 0.010, ez + 0.004), (0.0100, 0.0140, 0.0260), yw), EARF)                       # helix rim, upper part (35 mm front-to-back)
             add(E((ex, ey + 0.011, ez - 0.014), (0.0105, 0.0150, 0.0175), yw), EARF)                       # rim thickens going down
@@ -771,6 +784,19 @@ def _head(h, ears=True):
             post.append((E((s * (0.0710 + EAR_X), ey + 0.0100, ez + 0.0115), (0.0030, 0.0030, 0.0075), (35, 0, 0)), ANTI_F))        # superior crus (to front-up)
             post.append((E((s * (0.0710 + EAR_X), ey + 0.0185, ez + 0.0125), (0.0030, 0.0030, 0.0070), (-25, 0, 0)), ANTI_F))       # inferior crus (to rear-up)
             post.append((E((s * (0.0725 + EAR_X), ey - 0.0030, ez - 0.0040), (0.0034, 0.0042, 0.0058)), 0.0025))          # tragus
+        if EAR_ONE:
+            # FOUR CONTINUOUS BODIES. Nothing is carved and nothing is a chain of balls: the rim is one closed roll with a
+            # radius per point, the bowl floor is one plate, the antihelix is one fold standing on that plate (two tubes
+            # meeting inside the first), the tragus is one small mass.
+            for s in (1, -1):
+                ez = -0.002 + o['ear_z'][s]; ex = s * (0.0690 + EAR_X); ey = EAR_Y
+                P = np.array([[ex + s * 0.0010, ey + 1e-3 * yy, ez + 1e-3 * zz] for yy, zz in EAR_RIM_PTS])
+                add(mass1.tube(P, np.array(EAR_RIM_RAD) * 1e-3 * EAR_RIM_R, closed=True), EAR_ONE_F)
+                add(E((ex - s * 0.0080, ey + 0.0080, ez - 0.0040), (0.0050, 0.0110, 0.0130)), EAR_ONE_F)   # concha plate: the bowl floor is its own surface
+                for _C in ([(6, -14), (4, -2), (3, 8)], [(3, 8), (-3, 16)], [(3, 8), (12, 16)]):
+                    Q = np.array([[ex - s * 0.0015, ey + 1e-3 * yy, ez + 1e-3 * zz] for yy, zz in _C])
+                    add(mass1.tube(Q, np.full(len(Q), 1.6e-3)), 2.0e-3)                    # antihelix: one fold, not four balls
+                add(E((ex + s * 0.0010, ey - 0.0080, ez - 0.0060), (0.0040, 0.0050, 0.0060)), 2.0e-3)   # tragus
     if LIDROLL:
         for s in (1, -1):
             bc = np.array(eye_center(s), float); Rp = EYE_R + LID_CLR
@@ -805,6 +831,19 @@ def _head(h, ears=True):
         _sig = _hl.md5(_payload).hexdigest()[:8]
         _wd = os.path.join(_wd, _sig)
     V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post, slabs=int(os.environ.get('MSC_SLABS', '1')), term=(None if _DERIVING[0] else (_form if FORM else (_curv_all if CURV_ALL else None))), workdir=_wd)
+    if ears and EAR_ONE and EAR_REFINE > 0:
+        import refine1 as _RF
+        _feats = []
+        for _s in (1, -1):
+            _ez = -0.002 + o['ear_z'][_s]; _ex = _s * (0.0690 + EAR_X); _ey = EAR_Y
+            for _yy, _zz in EAR_RIM_PTS:
+                _feats.append([_ex, _ey + 1e-3 * _yy, _ez + 1e-3 * _zz])
+        _V2, _F2, _inf = _RF.refine(V, F, np.array(_feats), base_cell=h, target_cell=h / 2 ** EAR_REFINE,
+                                    radius=EAR_REFINE_R, max_level=EAR_REFINE + 1, allow_unsound=True)
+        V, F = _V2, _F2
+        print('ear refine: level %d, faces %d -> %d, verts %d -> %d, cell %.2f mm'
+              % (EAR_REFINE, _inf['faces_before'], _inf['faces_after'], _inf['verts_before'], _inf['verts_after'],
+                 1e3 * h / 2 ** EAR_REFINE), flush=True)
     if MOUTH1:
         V = _mouth_one(V, F, mx)
         if CORNER_REFINE > 0:
