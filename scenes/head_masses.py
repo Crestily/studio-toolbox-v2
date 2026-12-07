@@ -306,9 +306,27 @@ EAR_ONE_F = float(os.environ.get('MSC_EAR_ONE_FILLET', '3')) / 1000.0
 EAR_REFINE = int(os.environ.get('MSC_EAR_REFINE', '2'))
 EAR_REFINE_R = float(os.environ.get('MSC_EAR_REFINE_R', '40')) / 1000.0
 # the pinna outline in the ear's own (y, z) plane, mm from the ear centre, and the roll's radius at each point
-EAR_RIM_PTS = [(-12, -12), (-11, -2), (-8, 10), (-3, 20), (5, 26), (14, 25), (21, 18), (25, 7), (25, -6),
-               (21, -18), (15, -27), (8, -32), (0, -33), (-7, -28), (-11, -20)]
-EAR_RIM_RAD = [2.2, 2.4, 2.6, 2.7, 2.6, 2.6, 2.8, 3.0, 3.0, 3.2, 3.4, 3.8, 4.0, 3.6, 2.6]
+# (dx, dy, dz) mm from the ear centre. dx is OUTWARD. The first and last points sit 22 mm inboard, i.e. buried
+# inside the vault, so the roll has no free edge: it grows out of the head at the lobe and returns into it at the
+# helix root. The front of the ear stops at dy -3 (y 23.8 mm) so the width returns to the shipped 48.9.
+EAR_RIM_PTS = [(-22, 7, -40), (-6, 4, -39), (2.5, 2, -34), (3.5, 8, -30), (4.5, 15, -25), (5.5, 21, -16),
+               (6.9, 25, -5), (6.9, 25, 8), (5.5, 21, 18), (4.5, 14, 25), (3.5, 5, 27), (2.0, -3, 22),
+               (-8, -6, 14), (-22, -8, 8)]
+EAR_RIM_RAD = [3.2, 3.6, 3.8, 3.8, 3.6, 3.6, 3.4, 3.4, 3.4, 3.4, 3.4, 3.2, 3.2, 3.2]
+# scapha: one closed roll inset from the rim and at the rim's inner wall, so the rim sits on a surface instead of
+# standing off the head. This is the body the first one-surface ear was missing.
+EAR_SC = float(os.environ.get('MSC_EAR_SC', '4.0'))       # mm: how far inboard of the rim the scapha roll runs
+EAR_SC_R = float(os.environ.get('MSC_EAR_SC_R', '3.5'))
+EAR_SC_X = float(os.environ.get('MSC_EAR_SC_X', '0.5'))    # mm: its crest sits this far OUTSIDE the rim's inner wall
+EAR_SC_CY = float(os.environ.get('MSC_EAR_SC_CY', '8.0'))
+EAR_SC_CZ = float(os.environ.get('MSC_EAR_SC_CZ', '-6.0'))
+# concha plate: the bowl floor is its own surface
+EAR_PLATE_X = float(os.environ.get('MSC_EAR_PLATE_X', '3.0')) / 1000.0
+EAR_PLATE_RX = float(os.environ.get('MSC_EAR_PLATE_RX', '5.5')) / 1000.0
+EAR_PLATE_CY = float(os.environ.get('MSC_EAR_PLATE_CY', '8.0')) / 1000.0
+EAR_PLATE_RY = float(os.environ.get('MSC_EAR_PLATE_RY', '13.5')) / 1000.0
+EAR_PLATE_CZ = float(os.environ.get('MSC_EAR_PLATE_CZ', '-8.0')) / 1000.0
+EAR_PLATE_RZ = float(os.environ.get('MSC_EAR_PLATE_RZ', '21.0')) / 1000.0
 ANTI_F = float(os.environ.get('MSC_ANTI_FILLET', '2.5')) / 1000   # mm: antihelix 3.2 mm - neither 3 nor 2.5 reads; the ear needs a field  # ear-to-head fillet radius, mm; the ear is a thin child on a thick parent      # millimetres: independent small offsets of eye line, nose bridge, mouth, ear height
 
 # --- HEAD WIDTH PROFILE (MSC_CRANIUM). Adult male norms, measured on the mesh by scripts/head_norms.py:
@@ -790,13 +808,32 @@ def _head(h, ears=True):
             # meeting inside the first), the tragus is one small mass.
             for s in (1, -1):
                 ez = -0.002 + o['ear_z'][s]; ex = s * (0.0690 + EAR_X); ey = EAR_Y
-                P = np.array([[ex + s * 0.0010, ey + 1e-3 * yy, ez + 1e-3 * zz] for yy, zz in EAR_RIM_PTS])
-                add(mass1.tube(P, np.array(EAR_RIM_RAD) * 1e-3 * EAR_RIM_R, closed=True), EAR_ONE_F)
-                add(E((ex - s * 0.0080, ey + 0.0080, ez - 0.0040), (0.0050, 0.0110, 0.0130)), EAR_ONE_F)   # concha plate: the bowl floor is its own surface
-                for _C in ([(6, -14), (4, -2), (3, 8)], [(3, 8), (-3, 16)], [(3, 8), (12, 16)]):
-                    Q = np.array([[ex - s * 0.0015, ey + 1e-3 * yy, ez + 1e-3 * zz] for yy, zz in _C])
+                # A. the helix roll: OPEN, both ends 22 mm inboard and therefore buried in the vault
+                P = np.array([[ex + s * 1e-3 * dx, ey + 1e-3 * dy, ez + 1e-3 * dz] for dx, dy, dz in EAR_RIM_PTS])
+                add(mass1.tube(P, np.array(EAR_RIM_RAD) * 1e-3 * EAR_RIM_R, closed=False), EAR_ONE_F)
+                # B. the scapha: one closed roll inset from the rim, its crest at the rim's inner wall
+                _arc = np.array([[dy, dz] for dx, dy, dz in EAR_RIM_PTS[1:-1]], float)
+                _c = np.array([EAR_SC_CY, EAR_SC_CZ]); _ins = []
+                for _i in range(len(_arc)):
+                    _t = _arc[(_i + 1) % len(_arc)] - _arc[_i - 1]
+                    _n = np.array([-_t[1], _t[0]]); _n = _n / np.linalg.norm(_n)
+                    if np.dot(_n, _c - _arc[_i]) < 0: _n = -_n
+                    _ins.append(_arc[_i] + EAR_SC * _n)
+                Q = np.array([[ex + s * 1e-3 * EAR_SC_X, ey + 1e-3 * _p[0], ez + 1e-3 * _p[1]] for _p in _ins])
+                add(mass1.tube(Q, np.full(len(Q), EAR_SC_R * 1e-3), closed=True), EAR_ONE_F)
+                # C. concha plate: the bowl floor is its own surface
+                _px = abs(ex) - EAR_PLATE_X
+                add(E((s * _px, ey + EAR_PLATE_CY, ez + EAR_PLATE_CZ), (EAR_PLATE_RX, EAR_PLATE_RY, EAR_PLATE_RZ)), EAR_ONE_F)
+                # D. antihelix: three tubes lying ON the plate's own surface, half sunk into it
+                def _psx(yy, zz):
+                    u = (1e-3 * yy - EAR_PLATE_CY) / EAR_PLATE_RY; v = (1e-3 * zz - EAR_PLATE_CZ) / EAR_PLATE_RZ
+                    k = max(0.0, 1.0 - u * u - v * v)
+                    return s * (_px + EAR_PLATE_RX * np.sqrt(k) - 0.0008)
+                for _C in ([(6, -14), (4, -4), (3, 4)], [(3, 4), (-2, 11)], [(3, 4), (11, 11)]):
+                    Q = np.array([[_psx(yy, zz), ey + 1e-3 * yy, ez + 1e-3 * zz] for yy, zz in _C])
                     add(mass1.tube(Q, np.full(len(Q), 1.6e-3)), 2.0e-3)                    # antihelix: one fold, not four balls
-                add(E((ex + s * 0.0010, ey - 0.0080, ez - 0.0060), (0.0040, 0.0050, 0.0060)), 2.0e-3)   # tragus
+                add(E((s * (abs(ex) + 0.0005), ey - 0.0010, ez - 0.0060), (0.0040, 0.0045, 0.0055)), 2.0e-3)   # tragus
+                add(E((s * (abs(ex) - 0.0090), ey + 0.0030, ez - 0.0340), (0.0055, 0.0075, 0.0095)), EAR_ONE_F)  # lobule: fills behind the lower rim
     if LIDROLL:
         for s in (1, -1):
             bc = np.array(eye_center(s), float); Rp = EYE_R + LID_CLR
@@ -836,8 +873,8 @@ def _head(h, ears=True):
         _feats = []
         for _s in (1, -1):
             _ez = -0.002 + o['ear_z'][_s]; _ex = _s * (0.0690 + EAR_X); _ey = EAR_Y
-            for _yy, _zz in EAR_RIM_PTS:
-                _feats.append([_ex, _ey + 1e-3 * _yy, _ez + 1e-3 * _zz])
+            for _dx, _yy, _zz in EAR_RIM_PTS:
+                _feats.append([_ex + _s * 1e-3 * _dx, _ey + 1e-3 * _yy, _ez + 1e-3 * _zz])
         _V2, _F2, _inf = _RF.refine(V, F, np.array(_feats), base_cell=h, target_cell=h / 2 ** EAR_REFINE,
                                     radius=EAR_REFINE_R, max_level=EAR_REFINE + 1, allow_unsound=True)
         V, F = _V2, _F2

@@ -34,6 +34,46 @@ Next attempt must attach the helix to the vault instead of standing it off: exte
 the tube ends into the surface (or loft the rim onto the vault), and pull the rim's
 rear arc in by ~7 mm so the width returns to 48.9.
 
+## ATTEMPT 2 (the roll that grows out of the head)
+
+Rim points are now (dx, dy, dz): the roll is an OPEN sweep whose first and last points sit 22 mm
+inboard, i.e. buried in the vault, so it has no free edge. A second closed roll (the scapha) runs
+4 mm inboard of the rim at the rim's own inner wall, and a lobule fills behind the lower rim.
+
+SILHOUETTE, now matched to the shipped ear: y 21.7..71.8 (width 50.1), z -45.6..43.8 (height 89.4),
+max|x| 85.1, against shipped 48.9 / 88.6 / 85.3. Width +1.2, height +0.8, projection -0.2 mm.
+NOTE the width that had grown was at the FRONT of the ear (y 22.9 -> 15.7), not the rear (71.8 both
+builds), so the fix pulls the front arc back, not the rear.
+
+ATTACHMENT PROBE (the instrument the first attempt was missing): for each rim point, is there solid
+material within 0.15 mm of the roll's inner wall?
+  8 of 14 attached, 4 buried at the two ends, 2 OPEN at the top of the helix: (+5,+27) 3.14 mm and
+  (-3,+22) 4.76 mm. The profile frame shows those two as a dark hole at the top of the rim.
+BACKGROUND PIXELS inside the ear's screen box (the other form of the same question):
+  profile         shipped 8,001 / 59,428 (13.5%)   new 7,987 / 61,088 (13.1%)
+  three-quarter   shipped 2,954 / 28,785 (10.3%)   new 5,706 / 35,305 (16.2%)
+So the hoop is closed in profile and still open from three-quarter: the seam runs down the ear's
+front edge, and the top hole is the two open rim points above.
+BOWL unchanged and still a bowl: owner distance 0.00..0.73 mm (was 4.4..10.1), concha depth 7.8 mm
+(rim crest 85.3 minus bowl floor 77.5) against 7.9 mm on attempt 1. Attaching the rim did not
+shallow the concha.
+STILL WRONG: the two open rim points at the top; a dark seam along the front edge in the
+three-quarter; the lobule reads as a separate ball, not a lobe.
+
+## Refine cost
+
+DO NOT TAKE REFINE LEVEL 2 ON THIS BOX. Measured twice: `MSC_EAR_REFINE=2` with
+`MSC_EAR_REFINE_R=18` takes faces 318,856 -> 448,004 and verts 159,411 -> 223,985 and is then
+SIGKILLed (exit code 137) inside the lid refine. Memory, not time: `MSC_EAR_REFINE=0` finishes in
+14.6 s. Quote every ear number at the base cell, 0.80 mm, and say so.
+
+## Build trap: the slab cache is not in the head cache key
+
+`MSC_SLABDIR` chunks are reused by their own key. A build can print a fresh head-cache key, a real
+15.6 s build time and the same vertex count while serving SLABS BUILT FROM THE OLD EAR. Two
+attempts were measured as identical because of this. Use a fresh `MSC_SLABDIR` after any geometry
+edit, or the numbers describe the previous build.
+
 ## Refine cost
 
 Level 2 at `MSC_EAR_REFINE_R=18` (36 mm around the rim features): faces 318,856 ->
