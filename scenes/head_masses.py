@@ -285,6 +285,9 @@ ALA_SCALE = float(os.environ.get('MSC_ALA_SCALE', '0.80'))   # the wing's size r
 ALA_F = float(os.environ.get('MSC_ALA_FILLET', '7')) / 1000    # mm: the ala's blend into the sidewall. 7 on a mass whose smallest radius is 6.8 is a fillet wider than the form it blends - the mode that deletes a form; the wing/sidewall fold is at 156.7 deg
 BROW_F = float(os.environ.get('MSC_BROW_FILLET', '12')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height; 12 clean, 10 creases at the lateral end, 8 clearly
 CHEEK = os.environ.get('MSC_CHEEK', '0') == '1'   # 1: one cheek mass replaces the zygomatic+buccal pair (default 0, the shipped head)
+# THE SET IS SOLVED AND NOT YET BUILT: cx 30 cy -28 cz -10, rx 40 ry 48 rz 50.3, fillet 14.
+# rx 40 is measured (bizygomatic 142.9). rz 50.3 is arithmetic: rz 51 delivered bigonial 103.9 because
+# the union sits 1.75 mm proud of the mass at the mandible. Three built sets and what each proved: scenes/CHEEK.md
 CHEEK_C = (float(os.environ.get('MSC_CHEEK_CX', '30')) / 1000, float(os.environ.get('MSC_CHEEK_CY', '-28')) / 1000, float(os.environ.get('MSC_CHEEK_CZ', '-10')) / 1000)
 CHEEK_R = (float(os.environ.get('MSC_CHEEK_RX', '40')) / 1000, float(os.environ.get('MSC_CHEEK_RY', '48')) / 1000, float(os.environ.get('MSC_CHEEK_RZ', '51')) / 1000)
 CHEEK_F = float(os.environ.get('MSC_CHEEK_FILLET', '14')) / 1000
