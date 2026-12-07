@@ -130,3 +130,15 @@ do not, so they are geometry - a facet or sliver in the fused head surface. Ever
 a candidate mass, so the next suspects are the CARVES rather than the masses: the aperture carve's rim, or the
 mouth-corner hollow, leaving a sliver where the carve meets the surface. Bisect the carve list next, not the mass
 list. All five switches are in the tree now so that bisect is cheap.
+
+  6. aperture slot carve not applied  MSC_NO_EYE_CARVE=1    patches unchanged (eye closes to a mound, patches stay)
+
+Six negatives now: lid sheet, brow, temple, eyeball part, flat light, aperture carve. So it is not a carve either,
+at least not that one. The remaining suspects are the carves that run ACROSS the temple region - the vault width
+profile and the zygomatic region carves - or a genuine facet in the fused surface where three masses meet with
+fillet radii too small to blend at h 1.6 mm.
+
+The location is the clue that has not been used yet: the band runs outboard of each eye and stops around x 40-46.
+Bisect by the CARVE'S EXTENT next - change one carve's x range and see whether the band's outer end follows - or
+turn the rim light off and watch whether the patches flip hard (a carve wall facet would) or barely move (a
+surface sliver would not).
