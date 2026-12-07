@@ -70,7 +70,14 @@ if '--no-bloom' in sys.argv:                  # shape-only rule: no post-process
 PB = int(os.environ.get('STUDIO_POINT_BUDGET', '1300000'))
 if '--point-budget' in sys.argv:
     PB = int(sys.argv[sys.argv.index('--point-budget') + 1])
-lin, hitm = shade1.render_parts(PARTS, CAM, W, H, ss=SS, lights=LIGHTS, return_linear=True, point_budget=PB, **kw)
+# MAX RELAX is a separate flag on purpose: a budget that silently changes the pitch hides a decision, and the pitch is
+# the number that has cost this project most. 1.8 is measured - ss2 at 1.30M relaxes to 1.61 SS px and the frame holds
+# the lid margin. Calibrate it properly once ss2 is the routine path: find the pitch where the smallest form we care
+# about starts to go, and back off one step.
+MR = float(os.environ.get('STUDIO_MAX_RELAX', '1.8'))
+if '--max-relax' in sys.argv:
+    MR = float(sys.argv[sys.argv.index('--max-relax') + 1])
+lin, hitm = shade1.render_parts(PARTS, CAM, W, H, ss=SS, lights=LIGHTS, return_linear=True, point_budget=PB, max_relax=MR, **kw)
 print('new(linear) %.1f s' % (time.time() - t), flush=True)
 
 old = None
