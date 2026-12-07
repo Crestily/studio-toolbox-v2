@@ -1803,3 +1803,39 @@ overhangs the nostril sill. If the swell fills that in, the crease table reads e
 a soft nose instead of a defined one, and the probe cannot see it. So every frame of this build is read for the dark
 line under the wing, and if it is gone the answer is NOT more amplitude: it is keeping a groove under the wing as
 well as the crease in front of it.
+
+## 07:48 - the sweep fixes the left crease, costs the under-wing shadow, and moves the fold to the wing's rear boundary
+
+SWEEP (MSC_ALA_ONE=1, ala as a swell of the sidewall, 3 mm at q 0.55, width 0.55). Dihedral, alar band, both sides:
+
+| build | side | n | p50 | p90 | p99 | max | >45 | >60 | >90 |
+|---|---|---|---|---|---|---|---|---|---|
+| baseline | LEFT | 951 | 6.2 | 30.4 | 92.9 | 156.7 | 57 | 35 | 10 |
+| baseline | RIGHT | 917 | 6.6 | 22.5 | 71.8 | 93.0 | 41 | 21 | 3 |
+| sweep | LEFT | 543 | 5.2 | 16.1 | 30.8 | 41.1 | 0 | 0 | 0 |
+| sweep | RIGHT | 689 | 6.4 | 20.2 | 58.0 | 176.4 | 8 | 7 | 7 |
+
+The left is FIXED and inside the band a real alar crease lives in (41.1 max, nothing over 45). Alar breadth fell
+36.8 -> 32.7 mm and nose_over_ipd 0.593 -> 0.527, both OUT of band: the swell is too small, a shape loss.
+
+THE FRAME CONTRADICTS THE TABLE, and the frame wins. At 1:1 the under-wing shadow line is gone on both sides and
+the lower nose reads as a rounded pad with two dimple nostrils - the bulb failure an additive normal-direction
+swell produces. Left max 41.1 with the picture worse than the baseline is the standing proof that the dihedral
+table cannot be the acceptance test alone; every build from here gets a 1:1 read as well as a table.
+
+THE RIGHT FOLD HAS MOVED, so it is not the baseline junction and not a margin being crossed:
+
+    baseline RIGHT  93.0 deg 1.97 mm (16.2,-89.8,-28.2) | 92.8 2.01 mm (15.5,-88.7,-31.0)
+    sweep    RIGHT 176.4 deg 0.94 mm (14.0,-84.4,-29.5) | 176.3 0.90 mm (13.2,-84.7,-32.6)
+
+5 mm further back in y, 2 mm inboard, edges half the length. That is the ala ellipsoid's REAR boundary (back edge
+y -83.5): the swell's Gaussian tail meeting the surface behind the wing, i.e. two features colliding, not a
+junction. Fix is the TAIL (narrow ALAR_W), not the amplitude and not the peak.
+
+THE SILL GROOVE (MSC_ALAR_SILL, default off) WAS CUT IN THE WRONG PLACE - my error. Placed at y -91..-95 under the
+nostrils; the fold and the missing shadow are at y -84.6. Table identical to the sweep on the right (same 176.4 at
+the same vertex, the groove never reaches it) and the 1:1 frame unchanged. The groove idea is untested, not
+disproved: the definition line belongs at the wing's lower REAR boundary, y -85..-88, |x| 12..16.
+
+ORDER FROM HERE: narrow the tail, then cut the definition line at the rear boundary, then recover breadth to
+34-38 mm / 0.54-0.62. nose_x stays 0.45 mm throughout.
