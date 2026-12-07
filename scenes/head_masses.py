@@ -92,20 +92,26 @@ def _head(h, ears=True):
             add(E((px, py, pz), (r, r, r)), fillet)
     # lower lip: axis at z -63.5 mm (fullest just above the vermilion border), front at y -100.4 mm, tapering to
     # 0.9 mm radius at +-24 mm, corners rising 2.2 mm and pulling back 3.5 mm
+    # THE LOWER LIP IS A BODY, NOT A RIDGE. Three changes, all of them volume: r 3.4 -> 4.5 mm at the crest, so the lip
+    # stands 8 mm proud of the muzzle instead of 5 and has a round front across its whole width; the axis now FALLS at
+    # the ends (-0.0022 m at xn 1) instead of rising, so the corners tuck back and down and the mouth line is not an
+    # upturned bow; and the pull-back at the ends grew 8 -> 10 mm so the corner turns into the cheek instead of stopping.
     pts = []
-    for i in range(13):
-        xn = -1.0 + i / 6.0
-        pts.append((mx + xn * 0.0295, -0.0900 + 0.0080 * xn * xn, -0.0625 + 0.0022 * xn * xn, max(0.0005, 0.0034 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
-    lip_tube(pts, 0.004)
+    for i in range(15):
+        xn = -1.0 + i / 7.0
+        pts.append((mx + xn * 0.0295, -0.0904 + 0.0100 * xn * xn, -0.0612 - 0.0022 * xn * xn, max(0.0006, 0.0045 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
+    lip_tube(pts, 0.0025)
     # upper lip: two lobes meeting at the tubercle. Each lobe's axis rises to a peak at x 0.30 of the half-width and
     # falls to the corners, so the cupid's bow is two lobes with a dip between them, not a notch in a flat edge.
     for sg in (1, -1):
         pts = []
-        for i in range(9):
-            xn = 0.02 + 0.98 * i / 8.0
-            bow = 0.0016 * np.exp(-((xn - 0.30) / 0.22) ** 2)
-            pts.append((mx + sg * xn * 0.0290, -0.0892 + 0.0075 * xn * xn, -0.0525 + bow - 0.0012 * xn * xn, max(0.0005, 0.0032 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
-        lip_tube(pts, 0.004)
+        # the bow: peaks at xn 0.30, a 1.6 mm dip between them, and the whole lobe falls 2.4 mm into the corner so the
+        # two lips meet low and back rather than meeting at the middle of the mouth line
+        for i in range(10):
+            xn = 0.02 + 0.98 * i / 9.0
+            bow = 0.0018 * np.exp(-((xn - 0.30) / 0.20) ** 2)
+            pts.append((mx + sg * xn * 0.0292, -0.0896 + 0.0100 * xn * xn, -0.0530 + bow - 0.0024 * xn * xn, max(0.0006, 0.0039 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
+        lip_tube(pts, 0.0025)
     # PHILTRUM AS TWO FORMS. A groove carved between two columns cannot make a philtrum; the columns have to be
     # material standing proud with the valley being the floor between them. Two chains of spheres, 7.6 mm apart,
     # r 2.4 mm, from the subnasale floor down to the upper vermilion border (z -46 to -37.5). Front y -91.5 mm,
@@ -123,10 +129,10 @@ def _head(h, ears=True):
         for _i in range(15):
             _t = _i / 14.0
             _z = -0.0460 + 0.0080 * _t
-            _y = -0.0946 - 0.0104 * _t
-            _r = 0.0022 + 0.0010 * _t
-            add(E((mx * 0.5 + sg * 0.0040, _y, _z), (_r, _r, 0.0016 + 0.0009 * _t)), 0.0015)
-    add(E((mx, -0.0905, -0.0518), (0.0042, 0.0048, 0.0034), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud
+            _y = -0.0946 + 0.0046 * _t
+            _r = 0.0012 + 0.0010 * np.sin(np.pi * _t)
+            add(E((mx * 0.5 + sg * 0.0040, _y, _z), (_r, _r, 0.75 * _r)), 0.0015)
+    add(E((mx, -0.0908, -0.0516), (0.0040, 0.0046, 0.0032), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud, and the dip of the bow sits either side of it
     # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
     # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
     # LIDS SWEPT OVER THE GLOBE. The two thin ellipsoids above sat in front of the ball with nothing joining them to it,
@@ -194,7 +200,11 @@ def _head(h, ears=True):
     if 'nostril' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0078, -0.0955, -0.0385), (0.0028, 0.0085, 0.0060), (0, 0, s * 30)), 0.0035))     # nostrils: slits on the underside, long axis back and out about 30 deg
     if 'groove' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0125, -0.089, -0.0325), (0.0014, 0.0060, 0.0060), (0, 0, s * 25)), 0.0035))  # alar groove
     if 'crease' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0205, -0.0885, -0.0290), (0.0030, 0.0070, 0.0090), (0, 0, s * 12)), 0.0035))  # alar crease: wing meets cheek
-    for sg in (1, -1): carve.append((E((mx + sg * 0.0305, -0.0880, -0.0570), (0.0060, 0.0035, 0.0045)), 0.0035))   # mouth corners: a hollow 3-4 mm deep over 8-10 mm of run (it was 10 mm over 4, which read as a cliff), at +-25.5 mm so corner-to-corner is 51 mm, inside 1.4-1.6 x nose_breadth
+    for sg in (1, -1): carve.append((E((mx + sg * 0.0305, -0.0880, -0.0570), (0.0060, 0.0035, 0.0045)), 0.0035))
+    # MENTOLABIAL SULCUS: the hollow between the lower lip and the chin, and the reason the lower lip reads as a body with
+    # an underside instead of as a shelf. 26 mm wide, 8.4 mm tall, cut 7 mm into the chin at 3.8 mm of fillet - a trough,
+    # which is the one thing a carve CAN make, and the lip above it is a mass so the two do not fight.
+    carve.append((E((mx, -0.0825, -0.0735), (0.0130, 0.0070, 0.0042)), 0.0038))   # mouth corners: a hollow 3-4 mm deep over 8-10 mm of run (it was 10 mm over 4, which read as a cliff), at +-25.5 mm so corner-to-corner is 51 mm, inside 1.4-1.6 x nose_breadth
     if ears:
         # ear, 60 mm tall: helix rim (thicker toward the lobe), concha bowl deeper at the front, ear canal, antihelix Y, tragus, lobe
         for s in (1, -1):

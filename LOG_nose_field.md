@@ -197,3 +197,31 @@ reading has told you nothing about the thing you removed - only that you did not
 
 Corollary for caches: every switch that changes the result belongs in EVERY cache key on the path, and a switch
 missing from one key is invisible until someone compares two numbers that should have differed.
+
+## Lips as masses (17:38)
+
+Four features, each a volume, none of them a carve except the sulcus:
+
+  lower lip crest          3.4 -> 4.5 mm radius (front 8 mm proud of the muzzle)
+  lower lip corners        z +2.2 mm -> -2.2 mm (down), pull-back 8 -> 10 mm
+  upper lip crest          3.2 -> 3.9 mm, lobes fall 2.4 mm into the corner, bow peaks 1.8 mm with a 1.6 mm dip
+  lip tube fillet          4.0 -> 2.5 mm, so the seam where the two crests meet (upper bottom -56.9, lower top
+                           -56.7 mm) is the union's own concave crease - the wet line - instead of a 4 mm blend
+                           that is wider than the seam and fills it
+  philtrum columns         front y now runs BACK as the column rises (-0.0946 + 0.0046 t, was -0.0946 - 0.0104 t)
+                           and r tapers to nothing at both ends (1.2 + 1.0 sin pi t). The two beads on the lip were
+                           the column tops standing 16 mm proud of the subnasale floor
+  mentolabial sulcus       carve at z -73.5 mm, 26 x 8.4 mm, 3.8 mm fillet: a trough, which is the one thing a
+                           carve can make, with the lip above it a mass so the two do not fight
+
+Gates unchanged: mouth_over_nose 1.41, all nine PASS.
+
+WHAT IS STILL WRONG, from the shaded frames:
+  1. The upper lip is only 5 mm proud of the subnasale plane (front -93.5 against a floor at -88.5), so it reads as
+     one continuous plane from the nose down to the wet line. No vermilion border, no bow. It needs to stand about
+     8.5 mm proud, i.e. front -97 mm.
+  2. The lower lip's border reads as a bright rim all the way round - a pad stuck on - because the tube's edge is a
+     convex fillet everywhere. A border needs the surface to turn concave at the edge, which means the sulcus has to
+     meet the lip's underside directly instead of standing 3 mm below it.
+  3. The wet line is straight and runs the full width of the mouth. It should curve down at the corners.
+  4. Three-quarter: the mouth reads as a plate, for the same reason as 1 - the upper lip has no depth of its own.
