@@ -1288,3 +1288,28 @@ not a rectangle drawn by hand. It covers 14-15% of the surface.
 So the face mask ranks them the way the frames do: v1 +33% over committed, v3 +3%. It is one number, it is a whole-face
 claim, and it does not ask Crets to read a table of body parts. This is the headline from now on, with the four
 whole-head numbers underneath as the check that nothing outside the face was wrecked.
+
+## 05:15 PRIMITIVE v4 (min(4 mm, 25%)): THE SCALAR IS SATURATED. IT BUYS NOTHING AND BREAKS NOTHING.
+
+Two builds on the scalar, as limited. v4 = 144,110 verts, cache 6e90fb44, slab dir /tmp/slab_prim4.
+
+  measure                  committed   v1 (35% uncapped)   v3 (min 3mm,18%)   v4 (min 4mm,25%)
+  FACE p50 (headline)        3.3            4.4                3.4                3.4
+  FACE p90                  17.9           21.9               19.0               19.0
+  whole-head p50             1.2            1.2                1.2                1.2
+  turn share at joins       10.7%          15.8%              11.5%              11.7%
+  join band share            2.2%           4.0%               2.7%               2.7%
+  corr length              0.64@11mm      0.70@4-6mm         0.67@5-6mm         0.659 still rising at 11 mm
+  step across join (median)  2.00           2.23               2.12               2.02
+  cheek +1 p50               3.5 (v1)       -                  3.9                3.5
+  upper lip p50              -              -                  13.7               13.7
+  nose p50                   -              -                   6.9                7.1
+
+Doubling the cap from 18%/3 mm to 25%/4 mm moved the face p50 by 0.0, the join band by 0.0, and the nose 0.2 the wrong
+way. The cheek improved 3.9 -> 3.5 and nothing else did. So the primitive's displacement is no longer what sets the
+surface's turn anywhere it matters: the cap is inert in both directions - no gain, no damage - and the ear survived it,
+which settles the parent's test (the cap is not what was breaking the ear; v1's uncapped 35% was).
+
+The eye agrees: v4's three-quarter is the best of the night and the vault is not boxy. What is still wrong is not a
+number the cap can reach - the cheek mass still ends on a visible plate edge, and that edge is set by where the
+primitive's border lands relative to the surface's own turn, not by how far it displaces.
