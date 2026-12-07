@@ -491,3 +491,8 @@ At zygomatic 20 with the buccal at 16 the three-quarter is right and the front i
 rather than a broad slope. A form that reads correct from the three-quarter and hollow from the front is in the wrong place, not
 the wrong radius: too far forward or too far lateral. The field version has to answer where the zygomatic sits on the maxilla
 before it answers how wide the falloff is.
+
+## The same rule, sixth hat (19:00)
+
+A falloff that dies inside the form it is shaping is a mass with a softer edge - the chin's lateral death at 19.5 mm inside a 40 mm
+chin made a bright pad with a rim, not a chin. The border of a displacement must land where the surface already turns.
