@@ -31,6 +31,8 @@ JAW_F = float(os.environ.get('MSC_JAW_FILLET', '6')) / 1000    # mm: the mandibl
 BROW_F = float(os.environ.get('MSC_BROW_FILLET', '12')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height; 12 clean, 10 creases at the lateral end, 8 clearly
 ZYG_F  = float(os.environ.get('MSC_ZYG_FILLET', '20')) / 1000   # mm: zygomatic 22 mm wide - 32 was 1.5x; 20 with the buccal at 16 gives a plane with a turn, 16 alone a lump
 BUC_F  = float(os.environ.get('MSC_BUC_FILLET', '16')) / 1000   # mm: buccal + masseter fills, 11-24 mm wide - 30 was up to 2.7x; 16 shows its own lower edge
+NECK_HW = float(os.environ.get('MSC_NECK_HW', '56')) / 1000   # mm: neck half-width UNDER THE JAW (was 49 = 98 mm breadth at every band, a column)
+NECK_HD = float(os.environ.get('MSC_NECK_HD', '54')) / 1000   # mm: neck half-depth under the jaw
 NECK_F = float(os.environ.get('MSC_NECK_FILLET', '16')) / 1000  # mm: neck column into the head - 30 deleted the jaw-to-throat turn, 16 restores it
 ANTI_F = float(os.environ.get('MSC_ANTI_FILLET', '2.5')) / 1000   # mm: antihelix 3.2 mm - neither 3 nor 2.5 reads; the ear needs a field  # ear-to-head fillet radius, mm; the ear is a thin child on a thick parent      # millimetres: independent small offsets of eye line, nose bridge, mouth, ear height
 
@@ -61,7 +63,7 @@ def head(h=0.0016, ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(CHIN) + str(CHIN_F)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(CHIN) + str(CHIN_F) + str(NECK_HW) + str(NECK_HD)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -201,7 +203,12 @@ def _head(h, ears=True):
     zn, zf = NECK_Z, NECK_Z - 0.076; zb = zf - 0.060
     zz = np.concatenate([[0.0, zn], zn - 0.076 * np.linspace(0, 1, 9)[1:], [zf - 0.035, zb + 0.015, zb]])
     t = np.clip((zn - zz) / 0.076, 0, 1); sh = ss(t) ** 0.8
-    hw = 0.049 + (SHOULDER_HW - 0.049) * sh; hd = 0.050 + 0.024 * sh; yc = 0.026 + 0.006 * sh
+    # THE NECK'S SECTION HAS TO CHANGE ALONG ITS LENGTH. It was 97.98 mm at every band from z -70 to z -190: a column, not a neck. A neck is
+    # narrowest just under the jaw, widens down the sternocleidomastoids, and then flares into the trapezius. So the half-width and half-depth
+    # now run as a table: NECK_HW under the jaw -> +6 mm at the base of the visible neck -> the shoulder flare.
+    tn = np.clip((NECK_Z + 0.079 - zz) / 0.079, 0, 1)   # 0 under the jaw, 1 at the base of the visible neck: t above is the SHOULDER blend, not the neck
+    hw = NECK_HW + 0.006 * tn + (SHOULDER_HW - NECK_HW - 0.006) * sh
+    hd = NECK_HD + 0.004 * tn + 0.024 * sh; yc = 0.026 + 0.006 * sh
     hw[-2:] *= (0.8, 0.45); hd[-2:] *= (0.9, 0.6)
     add(mass1.column(zz, hw, hd, yc), NECK_F)                                              # neck + shoulders
     carve = []; post = []
