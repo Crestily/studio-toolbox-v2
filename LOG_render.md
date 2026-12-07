@@ -729,3 +729,19 @@ SCLERA (same commit): darkening is now the distance from each sclera point to th
 (KD-tree over skin within 35 mm of the globe centre), smoothstepped over 6 mm, with the old axis ramp as the fallback
 when no lid geometry is present. The white is no longer trimmed by an angle that knows nothing about the lid; the canthi
 follow from the same fact. Front dark census 363 -> 355.
+
+## RULE: a measure whose floor is made of the subject is not a quality instrument
+
+The dark-pixel census counts pixels below their own 5x5 median by 0.06. On this face its floor is about 340 pixels on
+the front view at 800x800 ss2, and the floor is the face itself: nostril edges, the lid crease, the mouth corners, the
+ear folds are all legitimately darker than their neighbourhood. Proof: with shadows off entirely the front view is 337
+dark, with shadows on 363, and only 99 pixels differ between the two frames. The whole shadow term is worth 26 net dark
+pixels against a floor of 337.
+
+So a count of 350 and a count of 500 are not "nearly clean" and "dirty": they are 10 and 160 above a floor nobody had
+measured. Every number quoted from this census before 17:42 - including the ones shown to Crets - was measuring the
+distance above an unknown floor. Use it as a DIFFERENCE between two frames that differ in one thing, never as an
+absolute quality score, and always report the shadow-off floor beside it.
+
+This is the eighth instrument on this job to return a plausible number for an adjacent quantity. The shape is the same
+each time: the number is real, it is just answering a slightly different question than the one being asked.
