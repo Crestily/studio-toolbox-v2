@@ -2277,3 +2277,20 @@ reduces it; it does not remove the lid's own overhang.
 Second fault in the same box, unfixed and not yet attributed: the 8 x 12 mm box at x 40, z 20 carries 949 edges over 35
 deg, most of them at 172 to 179 deg, centred on x 41 to 44 at the lateral canthus. That is a near-folded lid margin,
 not a soft turn, and it may be what reads as the ledge.
+
+## The lateral-canthus fold is a junction between the lid-margin balls and the brow's 14 mm fillet (Dec 7, 12:37)
+
+All 60 highest-dihedral edges in the x 40, z 20 box were attributed by evaluating every field at each edge midpoint.
+The nearest pair, counted over those 60: fields 82 and 83, 32 times; the brow (field 6) with 82, 10 times; the brow with
+15, 7 times; 82 with 89, 4 times. The two most folded edges:
+
+  178.9 deg at (41.4, -72.6, 24.5)   brow #6 +0.91 mm   #82 +1.43 mm   #83 +1.97 mm
+  176.5 deg at (43.1, -72.6, 16.8)   #82 -0.35 mm      #83 +1.68 mm   #89 +2.70 mm
+
+Fields 80, 81 and 82 are 2 mm-radius masses whose own minima sit at the lid margin, (41.9, -80.0, 18.1) and (20.0,
+-75.0, 13.8): they are the lid-margin ball chain. The fold is where that chain meets the brow's 14 mm blend, and the
+midpoints sit 0.9 to 1.4 mm OUTSIDE every field's own surface - the surface there is the fillet's, not any mass's. So
+the fold is made by the blend, the same way the vault blend added surface at the rim rather than removing the turn: a
+14 mm blend radius meeting a 2 mm ball has no form to blend and doubles the surface back.
+
+That is a junction fault, and it is the same rule as the fillet that deleted the form it was wider than.
