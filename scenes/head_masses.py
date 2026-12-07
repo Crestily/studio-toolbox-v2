@@ -494,21 +494,35 @@ def _head(h, ears=True):
             # (15.5, -90.5, -25), the alar crease, so the last thing the chain does is disappear into the cheek. The ala
             # radius drops 6.8 -> 5.8 mm because the measured alar breadth went 34.8 -> 36.8 mm, which is in band but
             # moved, and the widest point of the wing is 11.8 + r.
+            # THE WING THINS TO ITS RIM. A constant radius along the alar leg is a tube, and a tube has to end in a cap:
+            # the 13:16 crop shows that cap as a spherical knob at the wing's lower outer corner, the third time this
+            # build has put a ball where a surface should thin out. The radius now falls 6.2 -> 5.0 -> 2.6 mm through
+            # the leg, so the wing meets the cheek as a fold with almost nothing left to cap, and the alar crease
+            # appears on its own as the surface turns under. The ala moves out to 12.6 + 5.0 = 17.6 mm a side to hold
+            # the measured alar breadth at 35.2 mm while its radius falls.
             for _x, _y, _z, _r in ((0.0, -0.1115, -0.0165, 0.0082),
-                                   (0.0, -0.1060, -0.0205, 0.0080),
+                                   (0.0, -0.1060, -0.0205, 0.0075),
                                    (0.0, -0.0977, -0.0300, 0.0075),
-                                   (0.0118, -0.0977, -0.0310, 0.0058),
-                                   (0.0155, -0.0905, -0.0250, 0.0035),
-                                   (0.0118, -0.0977, -0.0310, 0.0058),
+                                   (0.0080, -0.0985, -0.0300, 0.0062),
+                                   (0.0126, -0.0977, -0.0310, 0.0050),
+                                   (0.0155, -0.0905, -0.0250, 0.0026),
+                                   (0.0126, -0.0977, -0.0310, 0.0050),
+                                   (0.0080, -0.0985, -0.0300, 0.0062),
                                    (0.0, -0.0977, -0.0300, 0.0075),
-                                   (-0.0118, -0.0977, -0.0310, 0.0058),
-                                   (-0.0155, -0.0905, -0.0250, 0.0035)):
+                                   (-0.0080, -0.0985, -0.0300, 0.0062),
+                                   (-0.0126, -0.0977, -0.0310, 0.0050),
+                                   (-0.0155, -0.0905, -0.0250, 0.0026)):
                 _pts.append((nx + _x, _y, _z)); _rad.append(_r)
         add(mass1.tube(np.array(_pts), np.array(_rad)), 0.006)
     elif not ({'bridges', 'masses'} & NOSE_OFF):
         for _i in range(13):
             _t = _i / 12.0
-            _r = 0.0040 + 0.0050 * _t + 0.0022 * np.sin(np.pi * _t)   # +2.2 mm across the middle: the ridge was a blade there
+            # THE ROLL GROWS TO THE TIP. The radius used to rise to a mid-run swell and fall away to the tip, so the
+            # widest part of the nose was the bridge and the tip was a taper: a ramp in profile. Measured 13:16, the
+            # frontmost point of the whole nose sat at z -10 in every build and the tip at z -5 was 1.8 mm behind it.
+            # Under MSC_NOSE_ONE the wedge goes the other way: narrowest at the nasion, widest at the tip, then the
+            # chain turns under to the base.
+            _r = (0.0040 + 0.0060 * _t ** 0.85) if NOSE_ONE else (0.0040 + 0.0050 * _t + 0.0022 * np.sin(np.pi * _t))
             _fy = -0.0905 - 0.0235 * _t              # the chord: nasion y -90.5 mm at z 30, tip y -114.0 mm at z -12
             _cz = 0.0300 - 0.0420 * _t
             add(E((nx, _fy + _r, _cz), (_r, _r, _r)), 0.006)
