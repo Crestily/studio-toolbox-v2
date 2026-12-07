@@ -61,3 +61,16 @@ Reverted in 6fe39742.
 ## Ear numbers, for the run that builds it (16:08)
 
 55-65 mm tall, 30-35 mm wide, ear plane about 20 degrees off the skull. Two runs: forms (helix rim, antihelix with crura, concha bowl, tragus, lobe), then the root blend and the angle. After the cranium, before the orbital rim sweep.
+
+## The lid sheet: how to build it from mass primitives (plan, not yet built)
+
+The lid has to be a curtain over the globe, not a ring round a hole. `head_masses` builds from ellipsoid fields fused by `mass1.fillet_fuse`, so the sheet is a set of concentric rings of small spheres at a constant distance from the globe CENTRE, one ring per angular step out from the margin:
+
+- innermost ring = the margin. Stand-off 0.5 mm (centre at R + 2.3 with r 1.8 mm), so the margin is a near-sharp edge where the surface rolls under, not a tube.
+- each ring further out steps the stand-off up (R + 0.5 -> R + 2.5 mm) and the sphere radius up, so the lid thickens from the margin back toward the orbital rim. That thickness gradient is what makes the margin read as an edge.
+- the rings are not concentric circles. The margin curve is the existing one (canthus, caruncle, plica); the almond asymmetry comes from offsetting the rings' centre: the upper lid's high point sits about a third of the way from the inner corner, the outer corner is higher than the inner, the inner corner is sharper.
+- the aperture is what is LEFT when the carve is applied, not the thing that is carved. Nothing inside the margin curve gets rings.
+- the outermost ring has to tuck UNDER the brow mass and the cheek mass so the sheet has no terminating edge anywhere except at the margin. If a ring's outer boundary is visible, that is a new crease.
+- the whole thing must sit BEHIND the brow ridge in y. The brow front is at y -84; anything on the lid in front of that reads as a goggle.
+
+Judge every iteration on a shaded 400x400 frame, never clay. The 12.5 mm push looked like progress in clay and read as goggles in shade.

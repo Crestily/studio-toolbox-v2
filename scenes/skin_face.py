@@ -50,11 +50,7 @@ def meso_regions():
         c = CurveRegion([S(sx * 0.020, 0.002), S(sx * 0.031, -0.002), S(sx * 0.046, 0.003)], 0.010, up=(0, 0, 1), end_fade=0.25)
         R.append((c, A.fold(0.0020 * _a, 0.6, 0.0032 * _soft)))
         # upper lid fold above eye
-        # upper lid crease: starts above the margin, arcs up and out over the lid, and dies into the orbital rim about
-        # 5 mm past the outer canthus. It used to run from x 18 to x 46 mm at z 30-39 mm, which is above the lid and
-        # straight out onto the cheek, and that is what read as a scar in every frame.
-        c = CurveRegion([S(sx * 0.019, 0.0305), S(sx * 0.030, 0.0355), S(sx * 0.043, 0.0325), S(sx * 0.049, 0.0265)],
-                        0.007, up=(0, 0, -1), end_fade=0.35)
+        c = CurveRegion([S(sx * 0.018, 0.036), S(sx * 0.031, 0.039), S(sx * 0.046, 0.030)], 0.008, up=(0, 0, -1), end_fade=0.2)
         R.append((c, A.fold(0.0018 * _a, 0.5, 0.0026 * _soft)))
         # lip lines on both lips, vertical ridges
     R.append((Region(S(0, -0.056), EX, (0.020, 0.02, 0.013), 'cos'), A.ridge(0.0003 * _a, 0.0045, sharp=1.2, axis=0)))
@@ -97,7 +93,7 @@ import hashlib, json
 # nothing. core/scenecache.code_stamp() hashes EVERY core/*.py plus the commit and the boolean's repair flag; a hand-kept list
 # of dependencies is a list of the dependencies someone remembered.
 import scenecache as _SC
-_k = hashlib.md5((str(AGE) + str(DETAIL) + HM.CRANIUM + str(HM.ASYM) + str(HM.EARF) + str(sorted(HM.NOSE_OFF)) + str(sorted(HM.HEAD_OFF))).encode() + b''.join(open(os.path.join(ROOT, p), 'rb').read() for p in ('scenes/skin_face.py', 'scenes/head_masses.py'))
+_k = hashlib.md5((str(AGE) + str(DETAIL) + HM.CRANIUM + str(HM.ASYM) + str(HM.EARF)).encode() + b''.join(open(os.path.join(ROOT, p), 'rb').read() for p in ('scenes/skin_face.py', 'scenes/head_masses.py'))
                  + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + ','.join(keep).encode()).hexdigest()[:10]
 _cf = '/tmp/skinface_%s.npz' % _k
 if os.path.exists(_cf):
@@ -105,12 +101,13 @@ if os.path.exists(_cf):
     class R: V, F, stats = _d['V'], _d['F'], _d['stats'].item()
 else:
     R = make(keep); np.savez(_cf, V=R.V, F=R.F, stats=np.array(R.stats, dtype=object))
-# PIXEL RULE, not a fixed spacing. A 0.5 mm cloud is denser than the frame needs at full face and far too sparse at 2x;
-# the renderer resamples a part that carries faces at the projected pixel footprint (0.9 ss px), so splat spacing
-# follows the camera by construction and the zoomed view gets the density it needs. Measured at 800x800 ss2, shadow on:
-# 2x dark pixels 24196 -> 298 (shadow-off floor 1032), full face 631 -> 703, wall clock unchanged. Normals are derived
-# from the faces by shade1._vertex_normals, so verts+faces is the whole contract here.
-_P = dict(verts=R.V, faces=R.F, colors=(0.72, 0.60, 0.52), rough=0.55)
+# THE MESH, NOT A 0.5 mm POINT CLOUD. The renderer re-samples to the pixel grid from faces; handed points at a fixed
+# 0.5 mm it cannot, and at 2x zoom the points are sparser than the pixels, so the depth buffer has holes. That was the
+# speckle, not the shadow code: 24,196 dark pixels in the close-up, 298 with faces, at the same wall clock.
+# No normals and no spacing here: shade1 derives area-weighted vertex normals from the faces, and a metre spacing is
+# meaningless for a part the pixel rule resamples (declaring one only triggers a warning).
+_V = np.asarray(R.V, float); _F = np.asarray(R.F, np.int64)
+_P = dict(verts=_V, faces=_F, colors=(0.72, 0.60, 0.52), rough=0.55)
 PARTS = [_P]
 import eyes as _EY
 from scipy.spatial import cKDTree as _KD

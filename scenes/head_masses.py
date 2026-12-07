@@ -5,8 +5,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]
 import core41 as C
 from mass1 import ellipsoid as E
 
-HEAD_OFF = {t.strip() for t in os.environ.get('MSC_HEAD_OFF', '').split(',') if t.strip()}   # bisection switch: zygomatic / buccal
-NOSE_OFF = {t.strip() for t in os.environ.get('MSC_NOSE_OFF', '').split(',') if t.strip()}   # bisection switch: nostril / groove / crease / bridges / all
 BROW_Z, NOSE_BASE_Z = 0.032, -0.040
 EYE_R = 0.0125
 NECK_Z = -0.095 - 0.079 + 0.0   # shoulder line: visible neck 0.079 m below the chin (chin z about -0.095)
@@ -44,7 +42,7 @@ def head(h=0.0016, ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF))).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -59,83 +57,25 @@ def _head(h, ears=True):
     add(E((0, -0.038, -0.028), (0.044, 0.046, 0.044), (0, -10, 0)), 0.030)                 # maxilla / midface
     add(E((0, -0.036, -0.066), (0.036 if TAPER else 0.043, 0.050, 0.041), (0, -16, 0), power=2.6), 0.026)      # mandible body, chin is its front
     for f in sym(lambda s: E((s * (0.031 if TAPER else 0.040), -0.004, -0.056), (0.011 if TAPER else 0.014, 0.034, 0.022), (s * 10, -8, s * 10))): add(f, 0.020)   # jaw angles
-    add(E((0, -0.070, 0.030), (0.046, 0.014, 0.013)), 0.022)                               # brow ridge: protrudes, so the nasion can be a dip. ry 22 -> 14 mm: at 22 its front reached y -92 against the lid mass front at -80, which is the shelf it stepped down onto the lid from
-    if 'zygomatic' not in HEAD_OFF:
-        for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, 0.032)       # zygomatics (broad, blended)
-    if 'buccal' not in HEAD_OFF:
-        for f in sym(lambda s: E((s * (0.027 if TAPER else 0.034), -0.040, -0.034), (0.020 if TAPER else 0.024, 0.032, 0.030), (0, 0, s * 15))): add(f, 0.030)     # buccal fat + masseter: convex mass under the cheekbone
+    add(E((0, -0.070, 0.030), (0.046, 0.022, 0.013)), 0.022)                               # brow ridge: protrudes, so the nasion can be a dip
+    for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, 0.032)       # zygomatics (broad, blended)
+    for f in sym(lambda s: E((s * (0.027 if TAPER else 0.034), -0.040, -0.034), (0.020 if TAPER else 0.024, 0.032, 0.030), (0, 0, s * 15))): add(f, 0.030)     # buccal fat + masseter: convex mass under the cheekbone
     for f in sym(lambda s: E((eye_center(s)[0], -0.073, 0.0055 + o["eye_z"][s]), (0.0200, 0.0135, 0.0085))): add(f, 0.010)   # infraorbital rise: the cheek meets the lower lid margin (surround, not a rim on a recess)
     for f in sym(lambda s: E((s * (0.034 if TAPER else 0.044), 0.000, -0.026), (0.011 if TAPER else 0.014, 0.030, 0.030))): add(f, 0.030)
     for f in sym(lambda s: E((s * 0.060, -0.0375, 0.020), (0.014, 0.030, 0.034))): add(f, 0.012)   # temple: front at y -71.5 mm, holds the surface behind the lateral orbital rim     # masseter / parotid fill between the cheekbone and the ear (the hollow behind the zygomatic)
     nx = o['nose_x']
-    if not ({'bridges', 'masses'} & NOSE_OFF): add(E((nx, -0.0705, 0.002), (0.0075, 0.016, 0.018), (-12, 0, 0), power=3.2), 0.008)    # upper bridge: a crested wedge, root pulled back for the nasion dip
-    if not ({'bridges', 'masses'} & NOSE_OFF): add(E((nx, -0.091, -0.012), (0.010, 0.016, 0.020), (-14, 0, 0), power=3.2), 0.012)     # lower bridge: crested, the line stands proud
-    if 'masses' not in NOSE_OFF: add(E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)), 0.010)                           # tip ball, above the alae
-    if 'masses' not in NOSE_OFF:
-        for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068, 0.0105, 0.0092), (0, 0, s * 15))): add(f, 0.007)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
-    if 'masses' not in NOSE_OFF: add(E((nx, -0.0895, -0.0390), (0.0030, 0.0070, 0.0060)), 0.003)                        # columella: ends AT the subnasale (z -45). It used to reach z -47.5 with its front at -98.5, which ran down the middle of the philtrum and was the single central ridge the profile showed
+    add(E((nx, -0.0705, 0.002), (0.0075, 0.016, 0.018), (-12, 0, 0), power=3.2), 0.008)    # upper bridge: a crested wedge, root pulled back for the nasion dip
+    add(E((nx, -0.091, -0.012), (0.010, 0.016, 0.020), (-14, 0, 0), power=3.2), 0.012)     # lower bridge: crested, the line stands proud
+    add(E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)), 0.010)                           # tip ball, above the alae
+    for f in sym(lambda s: E((nx + s * 0.0170, -0.094, -0.031), (0.0085, 0.011, 0.0095), (0, 0, s * 15))): add(f, 0.007)   # alae: lateral to and below the tip
+    add(E((nx, -0.0910, -0.0400), (0.0032, 0.0075, 0.0075)), 0.003)                        # columella: ridge from tip back to philtrum
     mx, mr = o['mouth_x'], o['mouth_roll']
-    add(E((mx * 0.5, -0.0820, -0.0455), (0.0085, 0.0080, 0.0085)), 0.008)                  # subnasale floor: front y -88.5, so it is the valley floor between the two philtrum columns and 3 mm behind them
-    # LIPS AS VOLUMES, NOT CARVES. A carve into the muzzle can only make a trough and a rim: it cannot make a roll,
-    # because a roll needs material in FRONT of the surface that the surface does not have. So each lip is a chain of
-    # spheres along its own arc, the radius falling to nothing at both ends so the lip tapers into the corner hollow.
-    # The fullness is in the roll, not in the width.
-    def lip_tube(pts, fillet):
-        for px, py, pz, r in pts:
-            add(E((px, py, pz), (r, r, r)), fillet)
-    # lower lip: axis at z -63.5 mm (fullest just above the vermilion border), front at y -100.4 mm, tapering to
-    # 0.9 mm radius at +-24 mm, corners rising 2.2 mm and pulling back 3.5 mm
-    pts = []
-    for i in range(13):
-        xn = -1.0 + i / 6.0
-        pts.append((mx + xn * 0.0295, -0.0900 + 0.0080 * xn * xn, -0.0625 + 0.0022 * xn * xn, max(0.0005, 0.0034 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
-    lip_tube(pts, 0.004)
-    # upper lip: two lobes meeting at the tubercle. Each lobe's axis rises to a peak at x 0.30 of the half-width and
-    # falls to the corners, so the cupid's bow is two lobes with a dip between them, not a notch in a flat edge.
-    for sg in (1, -1):
-        pts = []
-        for i in range(9):
-            xn = 0.02 + 0.98 * i / 8.0
-            bow = 0.0016 * np.exp(-((xn - 0.30) / 0.22) ** 2)
-            pts.append((mx + sg * xn * 0.0290, -0.0892 + 0.0075 * xn * xn, -0.0525 + bow - 0.0012 * xn * xn, max(0.0005, 0.0032 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
-        lip_tube(pts, 0.004)
-    # PHILTRUM AS TWO FORMS. A groove carved between two columns cannot make a philtrum; the columns have to be
-    # material standing proud with the valley being the floor between them. Two chains of spheres, 7.6 mm apart,
-    # r 2.4 mm, from the subnasale floor down to the upper vermilion border (z -46 to -37.5). Front y -91.5 mm,
-    # 3 mm proud of the floor. The floor had to rise to -93.5 and the columns to -97.5: at -91.5 the columns sat
-    # behind the upper lip's own top edge (-95.2 at z -44) and the profile showed no ridges at all
-    # point of the lower face. At r 3.4 the two columns merged into one pad (7.6 mm centres with 6.8 mm width).
-    # The columns have to follow the upper lip down: the lip's own surface runs from -95.2 at z -44 to -98.4 at
-    # z -42, so a column at constant y stood proud only at its bottom end and read as two beads on the lip. Each
-    # sphere's y is now the lip surface at that z plus 2 mm of stand-off.
-    for sg in (1, -1):
-        for _i in range(7):
-            _t = _i / 6.0
-            _z = -0.0460 + 0.0060 * _t
-            _y = -0.0946 - 0.0040 * _t
-            add(E((mx * 0.5 + sg * 0.0040, _y, _z), (0.0024, 0.0024, 0.0018)), 0.002)
-    add(E((mx, -0.0905, -0.0518), (0.0042, 0.0048, 0.0034), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud
-    for f in sym(lambda s: E((eye_center(s)[0], -0.0705, 0.0283 + o['eye_z'][s]), (0.0165, 0.0095, 0.0042))): add(f, 0.004)   # upper lid bulk: pulled back 5 mm in y so its front sits BEHIND the swept margin ring. It used to reach y -85 mm against the ring's -79.9, so the bulk covered the margin and its own lower edge - which is 1.5 mm above the eye axis, not 3.7 - became the visible top of the opening, which is what made the iris sit high in the fissure
-    for f in sym(lambda s: E((eye_center(s)[0], -0.0710, 0.0131 + o['eye_z'][s]), (0.0175, 0.0090, 0.0038))): add(f, 0.004)  # lower lid bulk: same pull-back, so the ring is the margin on both sides
-    # LIDS SWEPT OVER THE GLOBE. The two thin ellipsoids above sat in front of the ball with nothing joining them to it,
-    # so the aperture showed the socket wall between the lid edge and the globe - the marble-in-a-socket read. The margin
-    # is now a ring of spheres at a constant distance from the globe centre: centre R + 2.4 mm, radius 2.0 mm, so the
-    # lid's inner surface sits 0.4 mm clear of the ball all the way round instead of 2-6 mm off it in places.
-    AP_A, AP_B = 0.0135, 0.0057          # ring centre half-width / half-height = the aperture plus the roll radius, so the
-    #                                      roll's INNER edge is the aperture and the aperture carve clears it instead of cutting it
-    for _s in (1, -1):
-        _ec = np.array(eye_center(_s), float)
-        for _k in range(24):
-            _t = 2 * np.pi * _k / 24.0
-            _d = np.array([AP_A * np.cos(_t), -0.0035, AP_B * np.sin(_t)])
-            _d /= np.linalg.norm(_d)
-            add(E(tuple(_ec + _d * (EYE_R + 0.0024)), (0.0020, 0.0020, 0.0020)), 0.002)
-        # CANTHAL TISSUE. The fissure is wider than the globe at both corners - 26 mm against a 25 mm ball - and the
-        # corners are closed by tissue, not by shrinking the opening. Inner: caruncle and plica. Outer: the two lid
-        # rolls meet, so there is no gap between them at all.
-        add(E((_ec[0] - _s * 0.0128, _ec[1] - 0.0035, _ec[2]), (0.0022, 0.0022, 0.0022)), 0.002)      # caruncle
-        add(E((_ec[0] - _s * 0.0114, _ec[1] - 0.0062, _ec[2] + 0.0010), (0.0016, 0.0016, 0.0020)), 0.002)  # plica semilunaris, in front of the caruncle
-        add(E((_ec[0] + _s * 0.0134, _ec[1] - 0.0030, _ec[2]), (0.0028, 0.0028, 0.0030)), 0.002)      # outer canthus: the lids meet here
+    add(E((mx * 0.5, -0.0835, -0.044), (0.016, 0.0100, 0.012)), 0.010)                     # philtrum / upper lip base
+    add(E((mx, -0.0900, -0.0500), (0.020, 0.0100, 0.0052), (0, mr, 0)), 0.006)              # upper lip body: stands 4.5 mm proud of the muzzle, rolls under at the slit
+    add(E((mx, -0.0860, -0.0640), (0.018, 0.0105, 0.0088), (0, mr, 0)), 0.006)              # lower lip body: fuller and proud of the chin
+    for sg in (1, -1): add(E((mx * 0.5 + sg * 0.0072, -0.0875, -0.0425), (0.0034, 0.0065, 0.0072)), 0.003)     # philtrum columns: the groove is the gap between them
+    for f in sym(lambda s: E((eye_center(s)[0], -0.0755, 0.0262 + o['eye_z'][s]), (0.0165, 0.0095, 0.0042))): add(f, 0.004)   # upper lid: a thin roll above the slit margin (z 24.5 mm)
+    for f in sym(lambda s: E((eye_center(s)[0], -0.0760, 0.0135 + o['eye_z'][s]), (0.0175, 0.0090, 0.0038))): add(f, 0.004)  # lower lid: thin margin below the slit (z 14.5 mm)
     # neck into shoulders: one swept section. Neck 0.079 m visible below the chin (0.35 head height), then a quick flare to 2x head width over 1/3 head height
     ss = lambda t: t * t * (3 - 2 * t)
     zn, zf = NECK_Z, NECK_Z - 0.076; zb = zf - 0.060
@@ -152,18 +92,15 @@ def _head(h, ears=True):
         carve.append((E((0, 0.140, -0.045), (0.115, 0.070, 0.075)), 0.025))
     if PLANE:                                              # forehead meets crown: a shallow lens that breaks the dome above the brow
         carve.append((E((0, -0.135, 0.108), (0.090, 0.060, 0.055)), 0.030))
-    # the +-6 deg is a rotation about Y, so the fissure tilts in the image plane (outer canthus up, the canthal tilt).
-    # It used to be about Z, which swung the 32 mm-deep tube sideways and displaced the visible opening laterally by
-    # about 3 mm at the far end - that is what put both irises out toward the outer corners and made him look away.
-    carve += sym(lambda s: (E((eye_center(s)[0], -0.088, 0.0205 + o['eye_z'][s]), (0.0130, 0.032, 0.0050), (0, s * 6, 0)), 0.0))   # SHARP: the lid margin is a CREASE, not a rim   # eye slot: a tube through the lid along y, 25.6 x 8.0 mm at the surface, opening past the cornea apex so the ball fills the aperture.
+    carve += sym(lambda s: (E((eye_center(s)[0], -0.086, 0.0205 + o['eye_z'][s]), (0.0142, 0.032, 0.0037), (0, 0, s * 6)), 0.0))   # SHARP: the lid margin is a CREASE, not a rim   # eye slot: a tube through the lid along y, 25.6 x 8.0 mm at the surface, opening past the cornea apex so the ball fills the aperture.
     # y half-axis 20 -> 32 mm: at 20 the socket floor sat at y -66.0 mm and the 12.5 mm globe's rear pole is at y -60.5, so the ball's rear 5.5 mm
     # was buried in the head's solid (scripts/eye_interpenetration.py, h 0.4: 6,130 verts of 24,933 inside the ball). At 32 the floor is at y -55.6,
     # an orbit 39 mm deep against a real 40, and clears the rear pole by 4.9 mm, about 3 cells at h 1.6. The globe does not shrink: R 12.5 is anatomical and the lids,
     # the aperture and the corneal apex are all built off it.
-    if 'nostril' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0078, -0.0955, -0.0385), (0.0028, 0.0085, 0.0060), (0, 0, s * 30)), 0.0035))     # nostrils: slits on the underside, long axis back and out about 30 deg
-    if 'groove' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0125, -0.089, -0.0325), (0.0014, 0.0060, 0.0060), (0, 0, s * 25)), 0.0035))  # alar groove
-    if 'crease' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0205, -0.0885, -0.0290), (0.0030, 0.0070, 0.0090), (0, 0, s * 12)), 0.0035))  # alar crease: wing meets cheek
-    for sg in (1, -1): carve.append((E((mx + sg * 0.0305, -0.0880, -0.0570), (0.0060, 0.0035, 0.0045)), 0.0035))   # mouth corners: a hollow 3-4 mm deep over 8-10 mm of run (it was 10 mm over 4, which read as a cliff), at +-25.5 mm so corner-to-corner is 51 mm, inside 1.4-1.6 x nose_breadth
+    carve += sym(lambda s: (E((nx + s * 0.0095, -0.0955, -0.0385), (0.0028, 0.0085, 0.0060), (0, 0, s * 30)), 0.0035))     # nostrils: slits on the underside, long axis back and out about 30 deg
+    carve += sym(lambda s: (E((nx + s * 0.0235, -0.089, -0.0325), (0.0025, 0.007, 0.007), (0, 0, s * 25)), 0.0035))  # alar groove
+    carve += sym(lambda s: (E((nx + s * 0.0268, -0.0885, -0.0285), (0.0022, 0.0058, 0.0078), (0, 0, s * 12)), 0.0032))  # alar crease: wing meets cheek
+    carve.append((E((mx, -0.0995, -0.0565), (0.019, 0.0025, 0.0034), (0, mr, 0)), 0.0032))                # mouth slit: cut into the space between the two rolled edges
     if ears:
         # ear, 60 mm tall: helix rim (thicker toward the lobe), concha bowl deeper at the front, ear canal, antihelix Y, tragus, lobe
         for s in (1, -1):
