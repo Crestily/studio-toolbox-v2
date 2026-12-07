@@ -1089,3 +1089,14 @@ y -111.5, z -71.2, which is the LOWER LIP, because on this head the lip stands f
 cheekbone, because the widest point of the front 40 mm is the temporal region, not the malar. Both are fixable by
 measuring the chin from the mandible's own surface and the malar from a narrower depth band; both are left as they are
 until the next run, because a term placed on the lip would be a term placed by accident.
+
+## 04:29 A FOURTH ATTEMPT THAT FAILED, AND WHY IT IS RECORDED
+
+The cleanest possible rule would need no offsets at all: the midline profile y(z) of the face has forward peaks and
+recesses in anatomical order - menton, chin, lower lip, upper lip, subnasale, nose tip, nasion, brow ridge - so the
+landmarks could be read off its extrema. Tried it: peak detection with a 1.5 mm prominence on a 1 mm midline grid
+returned every landmark between z -8 and -25 mm at y -114 mm, which is the nose tip four times over. The profile over
+this head is not clean enough at 1 mm for prominence-based detection (the lips are the most forward feature and the chin
+sits behind them), so the extrema approach needs a profile taken along the surface's own arc length rather than a z
+grid before it can work. Reverted to the eye-line-anchored version (e8bf33b5), which produced a table with six of eight
+landmarks anatomically plausible. Recorded so the next run does not spend the same fifteen minutes on it.
