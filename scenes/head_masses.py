@@ -24,6 +24,10 @@ ASYM = 0.0      # millimetres: independent small offsets of eye line, nose bridg
 EARF = float(os.environ.get('MSC_EAR_FILLET', '4')) / 1000
 CHIN = os.environ.get('MSC_CHIN', '1') == '1'
 CHIN_F = float(os.environ.get('MSC_CHIN_FILLET', '14')) / 1000
+MOUTH_DZ = float(os.environ.get('MSC_MOUTH_DZ', '10.3')) / 1000   # mm: the mouth complex moves DOWN by this much - the spec in LOG_nose_field.md
+UP_DZ = float(os.environ.get('MSC_UP_DZ', '2.8')) / 1000       # mm: the upper lip's crest sits this much higher than the shift puts it
+UP_SZ = float(os.environ.get('MSC_UP_SZ', '4.2')) / 1000       # mm: the upper lip's vertical sigma - 2.9 gave a 4 mm lip, a real one is 7-8
+LIPROLL = os.environ.get('MSC_LIPROLL', '1') == '1'
 JAW_P = float(os.environ.get('MSC_JAW_POWER', '2.6'))   # superellipse exponent of the mandible body: 2.6 is a rounded box, and its edge is the chin's hard border
 EAR_Y = float(os.environ.get('MSC_EAR_Y', '30')) / 1000   # mm: ear group translation BACK (see the ear block)
 EAR_X = float(os.environ.get('MSC_EAR_X', '6')) / 1000    # mm: ear group translation OUT
@@ -113,6 +117,16 @@ def _head(h, ears=True):
         for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068, 0.0105, 0.0092), (0, 0, s * 15))): add(f, 0.007)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
     if 'masses' not in NOSE_OFF: add(E((nx, -0.0895, -0.0390), (0.0030, 0.0070, 0.0060)), 0.003)                        # columella: ends AT the subnasale (z -45). It used to reach z -47.5 with its front at -98.5, which ran down the middle of the philtrum and was the single central ridge the profile showed
     mx, mr = o['mouth_x'], o['mouth_roll']
+    if LIPROLL:
+        # THE LIP AS A ROLLED BODY. A chain of spheres dense enough to fuse into a roll along the crest line, radius tapering to nothing
+        # at the corners, so the lip ENDS at the corner (an anatomical boundary) instead of fading on the cheek. Position is the spec in
+        # LOG_nose_field.md: crest at z -60 upper and -72 lower, which are T2's numbers.
+        for _zc, _rr, _yy, _zw in ((-0.0600, 0.0016, -0.1016, -0.0018), (-0.0720, 0.0019, -0.1034, -0.0022)):
+            for _i in range(-11, 12):
+                _t = _i / 11.0
+                _r = _rr * (1.0 - _t * _t) ** 0.7
+                if _r < 0.0004: continue
+                add(E((mx + 0.0215 * _t, _yy + 0.0026 * _t * _t, _zc + _zw * _t * _t), (_r, _r, _r)), 0.0030)
     add(E((mx * 0.5, -0.0820, -0.0455), (0.0085, 0.0080, 0.0085)), 0.008)                  # subnasale floor: front y -88.5, so it is the valley floor between the two philtrum columns and 3 mm behind them
     # LIPS AS VOLUMES, NOT CARVES. A carve into the muzzle can only make a trough and a rim: it cannot make a roll,
     # because a roll needs material in FRONT of the surface that the surface does not have. So each lip is a chain of
@@ -259,13 +273,14 @@ def _head(h, ears=True):
             post.append((E((s * (0.0710 + EAR_X), ey + 0.0185, ez + 0.0125), (0.0030, 0.0030, 0.0070), (-25, 0, 0)), ANTI_F))       # inferior crus (to rear-up)
             post.append((E((s * (0.0725 + EAR_X), ey - 0.0030, ez - 0.0040), (0.0034, 0.0042, 0.0058)), 0.0025))          # tragus
     V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post)
-    V = _lower_lip_swelling(V, F, mx)
-    V = _upper_lip_swelling(V, F, mx)
-    V = _philtrum_swelling(V, F, mx)
+    V = _lower_lip_swelling(V, F, mx, zc=-0.0612 - MOUTH_DZ)
+    V = _upper_lip_swelling(V, F, mx, zc=-0.0530 - MOUTH_DZ + UP_DZ, sz=UP_SZ)
+    V = _philtrum_swelling(V, F, mx, z0=-0.0495 - MOUTH_DZ, z1=-0.0380 - MOUTH_DZ)
     import multiscale1; return multiscale1.weld_short(V, F, 0.15 * h)
 
 
-def _lower_lip_swelling(V, F, mx, A0=0.0055, xc=0.0314, zc=-0.0612, sz=0.0033):
+def _lower_lip_swelling(V, F, mx, A0=0.0055, xc=0.0314, zc=None, sz=0.0033):
+    zc = -0.0612 - MOUTH_DZ if zc is None else zc
     """The lower lip as a displacement of the muzzle's own surface. Peak 5.5 mm on the crest, zero at the border above,
     the sulcus below and the commissures, and the crest line falls 2.2 mm at the corners the way the tube's axis did.
     Displaced along the vertex normal, so the swelling follows the surface it belongs to."""
@@ -283,7 +298,9 @@ def _lower_lip_swelling(V, F, mx, A0=0.0055, xc=0.0314, zc=-0.0612, sz=0.0033):
     return V + n * d[:, None]
 
 
-def _philtrum_swelling(V, F, mx, A0=0.0016, sep=0.0040, z0=-0.0495, z1=-0.0380, sx=0.0017):
+def _philtrum_swelling(V, F, mx, A0=0.0016, sep=0.0040, z0=None, z1=None, sx=0.0017):
+    z0 = -0.0495 - MOUTH_DZ if z0 is None else z0
+    z1 = -0.0380 - MOUTH_DZ if z1 is None else z1
     """The philtrum as two ridges in the surface itself: 1.6 mm proud, 8 mm apart, dying to zero at the nose base, at the
     vermilion border and sideways. No mass, so no end for the eye to find."""
     n = np.zeros_like(V)
@@ -298,7 +315,8 @@ def _philtrum_swelling(V, F, mx, A0=0.0016, sep=0.0040, z0=-0.0495, z1=-0.0380, 
     return V + n * (A0 * taper * lateral * front)[:, None]
 
 
-def _upper_lip_swelling(V, F, mx, A0=0.0048, xc=0.0311, zc=-0.0530, sz=0.0029):
+def _upper_lip_swelling(V, F, mx, A0=0.0048, xc=0.0311, zc=None, sz=0.0029):
+    zc = -0.0530 - MOUTH_DZ + UP_DZ if zc is None else zc
     """The upper lip, same primitive: a swelling of the muzzle. Its crest carries the bow - two peaks 1.8 mm above the
     dip at the centre - and falls at the corners, and its falloff is tighter than the lower lip's so the two swells do not
     merge across the mouth line."""
