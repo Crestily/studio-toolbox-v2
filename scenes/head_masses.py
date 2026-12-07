@@ -257,7 +257,7 @@ ALA_ONE = os.environ.get('MSC_ALA_ONE', '0') == '1'   # the wing built as a swel
 ALAR_A = float(os.environ.get('MSC_ALAR_A', '3.0')) / 1000     # mm: how far the wing stands out
 ALAR_Q0 = float(os.environ.get('MSC_ALAR_Q0', '0.55'))          # normalised radius where the swell peaks
 ALAR_W = float(os.environ.get('MSC_ALAR_W', '0.55'))            # width of the swell in the same units; its border is a Gaussian tail, so it lands on smooth surface
-AUC = os.environ.get('MSC_AUC', '0') == '1'    # the alar UNDERCUT: the groove re-cut at the junction the mesh reports (y -85..-89, |x| 14..16, z -28..-32) instead of 7 mm forward of it. A mesh-space carve displaces along normals and can only ADD a discontinuity; an SDF carve removes material in three dimensions, which is the only way to get a surface that turns back under itself
+AUC = os.environ.get('MSC_AUC', '1') == '1'    # the alar UNDERCUT, ON BY DEFAULT from 5ace05cf: the groove re-cut at the junction the mesh reports (y -85..-89, |x| 14..16, z -28..-32) instead of 7 mm forward of it. A mesh-space carve displaces along normals and can only ADD a discontinuity; an SDF carve removes material in three dimensions, which is the only way to get a surface that turns back under itself
 AUC_CX = float(os.environ.get('MSC_AUC_CX', '14.5')) / 1000   # mm outboard from the nose axis
 AUC_CY = float(os.environ.get('MSC_AUC_CY', '-86.5')) / 1000
 AUC_CZ = float(os.environ.get('MSC_AUC_CZ', '-30.5')) / 1000
@@ -266,7 +266,7 @@ AUC_RY = float(os.environ.get('MSC_AUC_RY', '4.0')) / 1000    # mm: along the ju
 AUC_RZ = float(os.environ.get('MSC_AUC_RZ', '3.0')) / 1000    # mm: up the sidewall
 AUC_F = float(os.environ.get('MSC_AUC_FILLET', '1.0')) / 1000  # mm: small on purpose - a rim is meant to be crisp; 3.5 on the old groove is what made it a dish
 AUC_ROT = float(os.environ.get('MSC_AUC_ROT', '25'))           # deg about x, both sides the same sign: the junction runs back and up, so the carve tilts with it
-ALA_SCALE = float(os.environ.get('MSC_ALA_SCALE', '1.0'))   # the wing's size relative to the ellipsoid that folds into the sidewall
+ALA_SCALE = float(os.environ.get('MSC_ALA_SCALE', '0.80'))   # the wing's size relative to the ellipsoid that folds into the sidewall. 0.80 is the pair the undercut was measured with: at 1.00 the mass sets breadth 36.8 but folds at 156.7, at 0.65 the junction is sharper still (169.4) AND out of band
 ALA_F = float(os.environ.get('MSC_ALA_FILLET', '7')) / 1000    # mm: the ala's blend into the sidewall. 7 on a mass whose smallest radius is 6.8 is a fillet wider than the form it blends - the mode that deletes a form; the wing/sidewall fold is at 156.7 deg
 BROW_F = float(os.environ.get('MSC_BROW_FILLET', '12')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height; 12 clean, 10 creases at the lateral end, 8 clearly
 ZYG_F  = float(os.environ.get('MSC_ZYG_FILLET', '20')) / 1000   # mm: zygomatic 22 mm wide - 32 was 1.5x; 20 with the buccal at 16 gives a plane with a turn, 16 alone a lump
