@@ -109,7 +109,8 @@ LID_N = int(os.environ.get('MSC_LID_N', '28'))                  # samples around
 # So the margin is a tube of radius LID_RR whose centreline is that lens at radius R + LID_CLR, fused to the skin;
 # the eye slot then cuts its inner half and the edge that survives is on the sphere, gap = the clearance.
 LIDROLL = os.environ.get('MSC_LIDROLL', '0') == '1'
-LID_REFINE = int(os.environ.get('MSC_LID_REFINE', '0'))   # 2: refine the eye band two 1-to-4 passes (cell 1.7 -> 0.43 mm) around the true rim before the margin crease is cut. The crease is sub-cell at h 1.7 and averages into a wash without this
+LID_REFINE_R = float(os.environ.get('MSC_LID_REFINE_R', '10')) / 1000   # mm: how far around the rim the refinement reaches. The stipple band sits above the lid, so 10 mm may be short of it
+LID_REFINE = int(os.environ.get('MSC_LID_REFINE', '2'))   # 2: refine the eye band two 1-to-4 passes (cell 1.7 -> 0.43 mm) around the true rim before the margin crease is cut. The crease is sub-cell at h 1.7 and averages into a wash without this
 LID_RR = float(os.environ.get('MSC_LID_RR', '1.2'))            # mm: the roll's radius
 LID_CLR = float(os.environ.get('MSC_LID_CLR', '0.2')) / 1000   # mm: clearance between the roll's centreline and the ball
 LID_FA = float(os.environ.get('MSC_LID_FA', '12.78'))          # mm: fissure half-width
@@ -794,7 +795,7 @@ def _head(h, ears=True):
                 _P, _Nn, _rim, _u = lid_loop(J, [r for _, r in J], _s, off=LID_OFF)
                 _feats.append(_P[::max(1, len(_P) // 32)])
             _V2, _F2, _inf = _RF.refine(V, F, np.vstack(_feats), base_cell=h, target_cell=h / 2 ** LID_REFINE,
-                                        radius=0.010, max_level=LID_REFINE + 1, allow_unsound=True)
+                                        radius=LID_REFINE_R, max_level=LID_REFINE + 1, allow_unsound=True)
             V, F = _V2, _F2
             print('lid refine: level %d, faces %d -> %d, verts %d -> %d'
                   % (LID_REFINE, _inf['faces_before'], _inf['faces_after'], _inf['verts_before'], _inf['verts_after']), flush=True)
