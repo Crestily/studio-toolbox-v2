@@ -1150,3 +1150,34 @@ Fixed by putting `_DERIVING` in the cache key, so the derivation build has its o
 which is the point). Both poisoned caches were deleted rather than trusted. This is the third fault tonight that would
 have failed silently rather than loudly, and all three came from the same shape: a cache key that names what you changed
 and not how the thing was made.
+
+## 04:41 THE FORM TERM MEASURED: IT IS REAL IN THE FIELD AND INVISIBLE IN THE FRAME, AND THAT IS THE ANSWER
+
+Built through the resumable path (10 slabs, four calls), 144,193 verts against 144,087. Cache
+/tmp/head_cache_5bd55f4f.npz. The term is the measured eight-landmark table, amplitudes 1.2% of the chin-to-crown
+height (2.6 mm), widths 9% of the face width (10.4 mm).
+
+THE THREE NUMBERS, quoted together as agreed:
+                     committed      corduroy      form term
+  whole-head p50        1.2           6.4            1.2
+  turn share at joins   10.7%         3.9%          11.0%
+  correlation           0.64 @11mm    0.31 @4mm      0.66 @5mm
+  max turn rate         170.6         474.9          338.9
+
+So the form term behaves like FORM and not like a texture: the join share holds (11.0% against 10.7%, where the corduroy
+collapsed to 3.9%) and the correlation stays anatomical (0.66 at 5 mm, where the corduroy fell to 0.31 at 4 mm). The tail
+of the distribution doubles, 170.6 to 338.9: the swells create real local turning. The median does not move at all.
+
+WHAT IT ACTUALLY DISPLACED, measured by the front surface's y at eight points, before -> after, mm:
+  zygomatic +x  -3.31    temple +x  +2.82 (inward)    menton  -3.17
+  brow midline  -0.93    nasion     -0.25             symphysis +0.02
+  cheek mid      0.00    cranium     0.00
+The symphysis term moved nothing: it is placed at y -105.6, which is the LIP's front, so it pushes the lip and not the
+chin, even though its z (-76.6) is the chin's height. The landmark rule needs the chin measured in y as well as z.
+
+AND THE FRAME IS VISUALLY UNCHANGED at 800 px three-quarter. That is the finding, and it answers the parent's binary
+question: form at anatomical scale does NOT show at h 1.7 - but not because the cells are too coarse. The displacement is
+there (3.3 mm at the malar) and the mesh carries it; it is invisible because the surface it is added to is wrong by an
+order of magnitude more. A 3 mm swell on a flat cheek plate whose own boundary is 10-20 mm off cannot read as a
+cheekbone. The base form is the binding constraint, not the resolution, and the primitive is the thing that changes the
+base form.
