@@ -285,9 +285,9 @@ ALA_SCALE = float(os.environ.get('MSC_ALA_SCALE', '0.80'))   # the wing's size r
 ALA_F = float(os.environ.get('MSC_ALA_FILLET', '7')) / 1000    # mm: the ala's blend into the sidewall. 7 on a mass whose smallest radius is 6.8 is a fillet wider than the form it blends - the mode that deletes a form; the wing/sidewall fold is at 156.7 deg
 BROW_F = float(os.environ.get('MSC_BROW_FILLET', '12')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height; 12 clean, 10 creases at the lateral end, 8 clearly
 CHEEK = os.environ.get('MSC_CHEEK', '0') == '1'   # 1: one cheek mass replaces the zygomatic+buccal pair (default 0, the shipped head)
-CHEEK_C = (float(os.environ.get('MSC_CHEEK_CX', '40')) / 1000, float(os.environ.get('MSC_CHEEK_CY', '-45')) / 1000, float(os.environ.get('MSC_CHEEK_CZ', '-12')) / 1000)
-CHEEK_R = (float(os.environ.get('MSC_CHEEK_RX', '32')) / 1000, float(os.environ.get('MSC_CHEEK_RY', '29')) / 1000, float(os.environ.get('MSC_CHEEK_RZ', '32')) / 1000)
-CHEEK_F = float(os.environ.get('MSC_CHEEK_FILLET', '10')) / 1000
+CHEEK_C = (float(os.environ.get('MSC_CHEEK_CX', '30')) / 1000, float(os.environ.get('MSC_CHEEK_CY', '-28')) / 1000, float(os.environ.get('MSC_CHEEK_CZ', '-32')) / 1000)
+CHEEK_R = (float(os.environ.get('MSC_CHEEK_RX', '42')) / 1000, float(os.environ.get('MSC_CHEEK_RY', '48')) / 1000, float(os.environ.get('MSC_CHEEK_RZ', '55')) / 1000)
+CHEEK_F = float(os.environ.get('MSC_CHEEK_FILLET', '14')) / 1000
 ZYG_F  = float(os.environ.get('MSC_ZYG_FILLET', '20')) / 1000   # mm: zygomatic 22 mm wide - 32 was 1.5x; 20 with the buccal at 16 gives a plane with a turn, 16 alone a lump
 BUC_F  = float(os.environ.get('MSC_BUC_FILLET', '16')) / 1000   # mm: buccal + masseter fills, 11-24 mm wide - 30 was up to 2.7x; 16 shows its own lower edge
 NECK_HW = float(os.environ.get('MSC_NECK_HW', '56')) / 1000   # mm: neck half-width UNDER THE JAW (was 49 = 98 mm breadth at every band, a column)
