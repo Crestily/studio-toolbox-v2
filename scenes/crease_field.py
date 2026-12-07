@@ -27,8 +27,13 @@ def smoothstep(a, b, x):
     t = np.clip((np.asarray(x, float) - a) / (b - a), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 
-def catmull_rom(ctrl, sub=12):
+def catmull_rom(ctrl, sub=12, closed=False):
     P = np.asarray(ctrl, float)
+    if closed:
+        # A CLOSED BORDER HAS NO ENDS. The lid margin is a closed loop (measured on the real head: the sharpest
+        # border on the whole head at 50.1 deg, 60 verts a side), so the curve is wrapped instead of duplicated
+        # and the seam is just another sample - there is nothing there to taper.
+        P = np.vstack([P[-1], P, P[0], P[1]])
     if len(P) < 3: return P.copy()
     Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
     out = []
@@ -40,9 +45,10 @@ def catmull_rom(ctrl, sub=12):
     out.append(Q[-2])
     return np.array(out)
 
-def resample(pts, spacing=0.010):
+def resample(pts, spacing=0.010, closed=False):
     d = np.asarray(pts, float)
     if len(d) < 2: return d
+    if closed: d = np.vstack([d, d[:1]])
     seg = np.linalg.norm(np.diff(d, axis=0), axis=1)
     n = max(3, int(np.ceil(seg.sum() / max(spacing, 1e-4))) + 1)
     u = np.concatenate([[0.0], np.cumsum(seg)]); u /= max(u[-1], 1e-12)
@@ -85,16 +91,16 @@ def _axis(S, N, r, prof, outward):
     return S + (N * e[:, None] if outward else -N * e[:, None])
 
 def crease(V, N, ctrl, width=0.004, depth=0.0, ridge=0.0, ridge_ctrl=None, ridge_width=None,
-           spacing=0.010, taper=0.25, sub=12, seat_pts=True):
+           spacing=0.010, taper=0.25, sub=12, seat_pts=True, closed=False):
     """One call: a path, a width, a depth, a strength. depth > 0 cuts a groove, ridge > 0 raises a roll, both
     together give the pair (a groove with a ridge beside it). Returns the displaced vertices."""
     V = np.asarray(V, float)
     out = V.copy()
     if depth and depth > 0:
-        P = resample(catmull_rom(ctrl, sub), spacing)
+        P = resample(catmull_rom(ctrl, sub, closed), spacing, closed)
         S, Nn = seat(V, N, P) if seat_pts else (P, np.tile(N[np.argmin(np.linalg.norm(V - P[0], axis=1))], (len(P), 1)))
         u = np.linspace(0.0, 1.0, len(S))
-        tp = smoothstep(0.0, taper, u) * smoothstep(0.0, taper, 1.0 - u)
+        tp = np.ones(len(S)) if closed else smoothstep(0.0, taper, u) * smoothstep(0.0, taper, 1.0 - u)
         D0 = float(depth); r, _ = tube_geom(D0, width)
         ax = _axis(S, Nn, r, D0 * tp, outward=True)
         A, B = ax[:-1], ax[1:]; AB = B - A; L2 = np.maximum((AB * AB).sum(1), 1e-18)
@@ -102,10 +108,10 @@ def crease(V, N, ctrl, width=0.004, depth=0.0, ridge=0.0, ridge_ctrl=None, ridge
         cut = np.maximum(0.0, r - rho)
         out = out - N * cut[:, None]
     if ridge and ridge > 0:
-        P = resample(catmull_rom(ridge_ctrl if ridge_ctrl is not None else ctrl, sub), spacing)
+        P = resample(catmull_rom(ridge_ctrl if ridge_ctrl is not None else ctrl, sub, closed), spacing, closed)
         S, Nn = seat(V, N, P) if seat_pts else (P, N[:len(P)])
         u = np.linspace(0.0, 1.0, len(S))
-        tp = smoothstep(0.0, taper, u) * smoothstep(0.0, taper, 1.0 - u)
+        tp = np.ones(len(S)) if closed else smoothstep(0.0, taper, u) * smoothstep(0.0, taper, 1.0 - u)
         H0 = float(ridge); Wr = ridge_width if ridge_width else width
         r, _ = tube_geom(H0, Wr)
         ax = _axis(S, Nn, r, H0 * tp, outward=False)
