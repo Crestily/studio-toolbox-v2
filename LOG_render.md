@@ -614,3 +614,33 @@ Unseparated: the mesh splat is 1 px while a cloud splat follows the measured pit
 Shipping it is a scene change, not a renderer change: `scenes/skin_face.py` must pass `verts=m.R.V, faces=m.R.F` for the
 face instead of the sampled cloud. `_vertex_normals` in `shade1` now derives normals from the faces, so those two keys
 are the whole edit. Frames: `ad_lid2x_pair.png` (2x, cloud | mesh), `ad_face_pair.png`, `ad_cheek_pair.png`.
+
+## 16:32 - memory headroom, ss, and a refusal that names the way out
+
+The mesh face part (168k verts instead of a 1.27M cloud) drops the 800x800 ss2 estimate from 1,900 MB to 1,397 MB.
+Memory model: 200 MB base + 480 B/point + 150 MB per megapixel of framebuffer (x ss^2). Box MemAvailable has swung
+1.41-1.78 GB today; at 1,616 MB the allowance (85%) is 1,373 MB.
+
+| frame | ss | points | estimate | verdict |
+|---|---|---|---|---|
+| 800x800 | 2 | 1.5M | 1,397 MB | passes, 24 MB inside the allowance |
+| 800x800 | 3 | ~0.9M (demand) | 1,602 MB | over by 230 MB |
+| 800x800 | 3 | 1.5M | 1,877 MB | over by 500 MB |
+| 1200x1200 | 2 | 1.5M | ~1,900 MB | does not fit |
+| 1600x1600 | 1 | 1.5M | 1,397 MB | fits |
+| 1600x1600 | 2 | 1.5M | 2,549 MB | framebuffer alone 1,736 MB: never fits |
+
+Decision: ss stays at 2 for shipped frames. ss3 spends the new headroom on pixels before a point exists (864 MB of
+framebuffer against 384 MB at ss2). 1600 at ss1 is available whenever a big frame is needed; 1600 at ss2 never was.
+
+`_check_memory` (ab24612e) now separates the frame term from the point term, names which is the limit, and prints the
+largest square side that fits at this ss and the largest ss that fits at this frame. The side figure holds the point
+count fixed, so it is a floor rather than the true maximum.
+
+Harness trap worth remembering: render2.py drops `faces` under --no-densify, so a --no-densify run silently tests the
+old point-cloud path. The render-path line ("N parts, K with faces") is the tell; check it before believing a
+before-and-after on the face part.
+
+Next: curvature-driven roughness (per-point curvature carried through `_pixel_resample`), then the key's inverse-square
+falloff. If the face still reads as clay after both, the lever is the light - three-point with a warm bounce off the
+chest - not another material term.
