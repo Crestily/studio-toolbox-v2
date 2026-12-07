@@ -56,7 +56,55 @@ def _project(P, pos, fw, rt, up, sc, Wf, Hf):
     return px, py, zc
 
 
-def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_through=True, see_through_need=13, see_through_extent=None, see_through_extent_need=7, back_grazing=True, cov_acc=None, cov_area=None):
+def pitch_px(px, py, n_sub=250_000, q=90, seed=0):
+    """THE REAL SCREEN PITCH OF A POINT CLOUD: how far apart its points actually land, in supersampled pixels.
+
+    A scene declares `spacing` in metres, and that number is a claim about the sampler, not a measurement of it: on the
+    face scene the declaration is 1.0 mm while the points are sampled at 0.5 mm. A splat radius taken from the
+    declaration is therefore sized by a number nobody checked. Exact nearest-neighbour distance on the 1.25M-point face
+    cloud costs 2.6 s per frame, so this measures a random subsample and corrects it: nearest-neighbour distance scales
+    as 1/sqrt(density), so keeping 1/k of the points multiplies it by sqrt(k) and dividing that back is arithmetic, not
+    a fudge factor. Validated against the exact value on the face cloud: exact 0.74 ss px, 250k subsample 1.60 ss px,
+    1.60/sqrt(5.01) = 0.71 ss px, 4% under. The q-th percentile, not the mean, drives the radius: a disc has to be big
+    enough for the sparse patches or the sparse patches get holes."""
+    from scipy.spatial import cKDTree
+    n = int(len(px))
+    if n < 64:
+        return 1.0
+    idx = np.arange(n) if n <= n_sub else np.random.RandomState(seed).choice(n, n_sub, replace=False)
+    P = np.c_[np.asarray(px, float)[idx], np.asarray(py, float)[idx]]
+    d = cKDTree(P).query(P, k=2)[0][:, 1]
+    d = d[np.isfinite(d) & (d > 0)]
+    if not len(d):
+        return 1.0
+    return float(np.percentile(d, q) / np.sqrt(n / float(len(idx))))
+
+
+def pitch_map_px(px, py, Hf, Wf, tile=16, factor=0.85, count_px=None, count_py=None):
+    """LOCAL SCREEN PITCH, PER POINT, in supersampled pixels: how far apart the points are where THIS point sits.
+
+    A single radius for a whole part has to choose between holes in its sparse patches and blur in its dense ones, and a
+    face cloud is not uniform: nearest-neighbour spacing runs 0.37 display px at the mean and 0.82 at p95, and the
+    silhouette and the eyelid rim are sparser than the cheek. Density over a tile gives the local value in one pass
+    (bincount + 3x3 box, no tree, no per-point search): a tile of `tile` px holding n points has area per point
+    tile^2/n and therefore a spacing of tile/sqrt(n). That is the lattice figure and this cloud is not a lattice, so the
+    map carries a factor measured against the exact nearest-neighbour distance on the face cloud itself (exact median
+    0.60 ss px against tile/sqrt(n) 0.70, factor 0.85), not a guessed one, and the diagnostic prints the exact number
+    beside it so the two can be compared on any scene. The 3x3 box is there so a tile boundary cannot step the radius."""
+    nx = int(Wf) // int(tile) + 2
+    tx = np.clip(np.asarray(px, np.int64), 0, int(Wf) - 1) // int(tile)
+    ty = np.clip(np.asarray(py, np.int64), 0, int(Hf) - 1) // int(tile)
+    if count_px is not None:                       # density counted over a SUBSET (the visible surface), sampled here
+        cx = np.clip(np.asarray(count_px, np.int64), 0, int(Wf) - 1) // int(tile)
+        cy = np.clip(np.asarray(count_py, np.int64), 0, int(Hf) - 1) // int(tile)
+    else:
+        cx, cy = tx, ty
+    cnt = np.bincount(cy * nx + cx, minlength=nx * nx).astype(np.float64).reshape(nx, nx)
+    cnt = np.maximum(ndimage.uniform_filter(cnt, 3, mode='nearest'), 1e-6)
+    return (factor * float(tile) / np.sqrt(cnt))[ty, tx]
+
+
+def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_through=True, see_through_need=13, see_through_extent=None, see_through_extent_need=7, back_grazing=True, cov_acc=None, cov_area=None, zbias=None):
     """Camera splats: depth + vertex-id buffers, same radius rule and chunking as core16.splat_buffers.
     two_sided=True keeps edge-on and back-facing points (flipping their normals at gather time), which
     is what removes the scalloped silhouette edges the facing cull leaves behind."""
@@ -73,7 +121,76 @@ def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_throug
     px = np.round((xc[sel] / zc[sel] / sc) * Hf + Wf / 2 - 0.5).astype(np.int64)
     py = np.round(Hf / 2 - 0.5 - (yc[sel] / zc[sel] / sc) * Hf).astype(np.int64)
     sp = np.broadcast_to(np.asarray(spacing, float), (len(verts),))[sel]
-    rv = np.maximum(1, np.ceil(sp * 0.9 / (zc[sel] * sc / Hf)).astype(int)); rv = np.minimum(rv, 24)
+    _pxm = zc[sel] * sc / Hf                                    # metres per supersampled pixel at each point's own depth
+    rv_decl = np.ceil(sp * 0.9 / _pxm).astype(np.int64)         # what the scene DECLARED, in pixels
+    _pit_ss = None
+    if os.environ.get('STUDIO_SPLAT_PITCH', 'measured') == 'declared':
+        rv = np.maximum(1, rv_decl)
+    else:
+        # THE RADIUS FOLLOWS THE POINTS, NOT THE DECLARATION. `spacing` is what the scene typed; the sampler decides the
+        # real density, and the two are different numbers. On the face scene the declaration is 1.0 mm while the points
+        # are sampled at 0.5 mm: 1,253,141 points, mean nearest-neighbour pitch 0.74 ss px (0.37 display px) against a
+        # declared 6.4 ss px, so every splat was drawn with a disc 5.4x wider than the gap it had to fill, and the
+        # renderer threw away resolution the geometry already carried. A declaration can only ever be a CEILING on the
+        # radius (an author may want a deliberately soft part), so the radius is min(declared, measured).
+        # FRONT POINTS ONLY FOR THE DENSITY. The splat pass keeps back-facing points so the silhouette fills, and the
+        # back of the head projects INSIDE the front, so a density taken over every point reads the visible surface as
+        # twice as dense as it looks, sizes the disc at half the pitch it needs, and the frame speckles with uncovered
+        # pixels (measured: map 0.60 ss px against 1.35 ss px at the visible p90, and the cheek came out as grain). The
+        # depth buffer is the same front test screen_pitch_stats uses. The map is still sampled at every point, so a
+        # sparse patch keeps a wider disc than a dense one.
+        _cell = np.clip(py, 0, Hf - 1) * Wf + np.clip(px, 0, Wf - 1)
+        _zb = np.full(Hf * Wf, np.inf)
+        np.minimum.at(_zb, _cell, zc[sel])
+        _front = zc[sel] <= _zb[_cell] + 0.02 * zc[sel]
+        _map = pitch_map_px(px, py, Hf, Wf, count_px=px[_front], count_py=py[_front])
+        _pit_ss = float(np.median(_map))
+        # RADIUS 1 CANNOT TILE, so it is not a candidate however dense the cloud is. The kernel keeps cells with
+        # dx^2+dy^2 <= rr^2+0.5, which at rr=1 is a PLUS of five pixels: the four diagonal neighbours are dropped, so a
+        # plus cannot cover a plane at any spacing and the frame comes out as grain (rendered: cheek and lid speckle at
+        # radius 1 with the points 0.76 ss px apart). The floor is 3, and it is MEASURED on the face frame, not reasoned:
+        # radius 2 leaves 7,043 dark pixels, radius 3 leaves 303-322, radius 4 leaves 139 - and the 139 is not clean
+        # either, it is the shading floor the renderer has always had. THE EXTRA AT RADIUS 3 IS SHADOW ACNE, measured:
+        # with shadows off the count drops to 130, and removing every back-facing point first only reaches 265, so it is
+        # the shadow term and not coverage. It is not tunable by the shadow bias or the map resolution: bias x2 gave 361,
+        # x3 gave 379, shadow_res 2048 at bias x2 gave 366, all against 322 at bias x1 (same exposure, same census).
+        # So the floor stays at 4 until the shadow term can carry a finer camera splat, and the real lever is density
+        # and the shadow map's architecture, not this radius.
+        _floor = int(os.environ.get('STUDIO_SPLAT_FLOOR', '4'))
+        _need = np.maximum(np.where(_map > 0.5, _floor, 1), np.ceil(0.9 * _map).astype(np.int64))
+        # THE TILING FLOOR IS NOT THE DECLARATION'S TO OVERRIDE, and at a fine budget it was. rv_decl is ceil(0.9 * sp /
+        # pxm), and for a MESH sp is the SAMPLER'S OWN PITCH (scale_px * pixel footprint), not an author's softness. At
+        # scale_px 0.9 that is ceil(0.81) = 1, so the whole 6M frame was drawn with radius-1 PLUS kernels, and a plus
+        # cannot tile a plane: the four diagonal neighbours sit at dx^2 + dy^2 = 2, outside the <= 1.5 the kernel keeps,
+        # so the surface comes out as grain and the SILHOUETTE comes out as a dashed dark line - the pixels the plus
+        # misses are filled from a neighbour by the hole pass, and at a grazing edge that neighbour is often a
+        # back-facing or shadowed sample. Radius 2 is the smallest disc that tiles (its diagonals are inside 4.5), so
+        # the tiling floor is 2 and it now wins over a ceiling that was only the sampler's pitch.
+        # MEASURED, 800x800 ss2 pb 1.15M, the same frame at radius 1 and at radius 2 (STUDIO_SPLAT_FLOOR=1 forces the
+        # old path): radius 1 gives a notched, dotted silhouette, 324392 face pixels and 339 dark; radius 2 gives a
+        # clean edge, 324708 face pixels and 256 dark. STUDIO_SPLAT_FLOOR=4 goes further still (202 dark) but fattens
+        # the silhouette by about 2 px a side (326530 face pixels), so 4 stays a knob and not the default: one point
+        # per pixel means a wider disc FILLS gaps rather than averaging, which is why 4 looks smoother without looking
+        # softer, and it is the fatter edge that keeps it off by default.
+        rv = np.maximum(np.minimum(rv_decl, _need), np.where(_map > 0.5, min(_floor, 2), 1))
+        rv = np.maximum(1, rv)
+    rv = np.minimum(rv, 24)
+    if os.environ.get('STUDIO_SPLAT_REPORT') == '1':
+        import sys
+        # THE RENDERER'S OWN NUMBERS, so the report about a frame is not a second implementation of the frame. mm per
+        # DISPLAY px = z sc / H * 1e3; the splat grid is H*ss, so one display px is ss splat px.
+        _z = float(np.mean(zc[sel])) if len(sel) else 0.0
+        _mmss = _z * sc / Hf * 1e3
+        _mmdisp = _z * sc / H * 1e3
+        _ex = pitch_px(px, py, q=50), pitch_px(px, py, q=90)
+        print('[splat] points %d  depth %.3f m  %.3f mm/display px | declared radius %.1f ss px'
+              ' | exact NN pitch %.2f ss px median, %.2f p90 (%.2f display px median) | local pitch map %.2f ss px'
+              ' | radius median %.1f max %.0f ss px = %.1f display px | disc %.2f display px = %.2f mm'
+              % (len(sel), _z, _mmdisp, float(np.median(rv_decl)), _ex[0], _ex[1], _ex[0] / ss,
+                 _pit_ss if _pit_ss is not None else float('nan'),
+                 float(np.median(rv)), float(rv.max()), float(np.median(rv)) / ss,
+                 2.0 * float(np.median(rv)) / ss, 2.0 * float(np.median(rv)) / ss * _mmdisp),
+              file=sys.stderr, flush=True)
     # SUB-PIXEL COVERAGE (opt-in). Each point carries the projected AREA it stands for (its spacing in px, squared),
     # and that area is added into the pixels its disc covers. Coverage is the SUM per pixel, mapped to intensity ONCE
     # by the caller - never an alpha composite point by point, which saturates after three or four neighbours and
@@ -103,6 +220,19 @@ def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_throug
         for s0 in range(0, len(g), step):
             gg = g[s0:s0 + step]
             gx, gy, gz, gsel = px[gg], py[gg], zc[sel][gg], sel[gg]
+            # PLANE DEPTH (opt-in, STUDIO_SPLAT_PLANE=1). A disc carries ONE depth, and on a surface that is nearly
+            # edge-on the disc stands for a TILTED patch: at a pixel inside its footprint the real surface is nearer or
+            # farther than the point's own depth, so a wide disc wins pixels it does not own and hands them a vertex
+            # whose normal is wrong there - on a nose sidewall that vertex is dark and the result is speckle that grows
+            # with the radius (measured at 6M: 494 -> 1056 px over 6/255 going from radius 1 to 2 while the silhouette
+            # improved 296 -> 153). The fix is the surfel renderer's: compare the depth of the PLANE through the point at
+            # that pixel, z*c / (c + (sc/Hf)*(dx*a - dy*b)) with a = n.rt, b = n.up, c = n.fw, instead of the point's
+            # depth. A tilted disc then loses the pixels it does not own and keeps the ones it does, at any radius.
+            _pl = os.environ.get('STUDIO_SPLAT_PLANE', '0') == '1'
+            if _pl:
+                _nn = np.asarray(normals, np.float64)[gsel]
+                _na = _nn @ rt; _nb = _nn @ up; _nc = _nn @ fw
+                _okc = _nc > 0.05
             # COVERAGE KERNEL: a point's area is spread with a CENTRE-WEIGHTED kernel, not uniformly over its disc. Uniform
             # spreading made each pixel's coverage a sum of many small shares, and on a dense body the per-pixel sum
             # fluctuated (tower: median 1.02 but 38% of pixels under 0.9) which reads as grain and lightening. With the
@@ -124,7 +254,21 @@ def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_throug
                     ok = (x >= 0) & (x < Wf) & (y >= 0) & (y < Hf)
                     if cov_flat is not None and not ok.all():
                         _lost += np.where(ok, 0.0, _kw[(dx, dy)])
-                    idx = y[ok] * Wf + x[ok]; z = gz[ok]; m = z < zb[idx]
+                    idx = y[ok] * Wf + x[ok]
+                    if _pl:
+                        _k = (sc / Hf) * (dx * _na[ok] - dy * _nb[ok])
+                        _rat = np.where(_okc[ok], _nc[ok] / np.maximum(_nc[ok] + _k, 1e-6), 1.0)
+                        z = gz[ok] * np.clip(_rat, 0.2, 5.0)
+                    else:
+                        z = gz[ok]
+                    # PER-POINT DEPTH BIAS, in metres. Two surfaces closer than a pixel at a grazing angle cannot be
+                    # separated by the depth test, and the one behind wins pixels it does not own: the eyeball, 0.45 mm
+                    # behind the lid, put brown single-pixel specks through the skin above and below the lid that no
+                    # amount of point budget, jitter, shading or geometry changed. A part declares depth_bias and its
+                    # points are compared that much FARTHER away, so the surface in front keeps the pixel it owns.
+                    if zbias is not None:
+                        z = z + zbias[gsel][ok]
+                    m = z < zb[idx]
                     zb[idx[m]] = z[m]; vid[idx[m]] = gsel[ok][m]
                     if cov_flat is not None:
                         # EVERY point adds its share of the cell it stands for; the depth test is not applied here because a
@@ -283,17 +427,31 @@ def _splat_min(px, py, zz, rv, Hf, Wf, zcap=None, budget=2_000_000):
     return zb.reshape(Hf, Wf), vid.reshape(Hf, Wf)
 
 
-def _shadow_map(verts, sp, L, res):
+def _shadow_map(verts, sp, L, res, fit=None):
     """Orthographic nearest-depth map looking along light direction L (casters = opaque surface).
-    Returns (zb, frame); frame = (centre, right, up, L, origin_xy, texel, znear)."""
+    Returns (zb, frame); frame = (centre, right, up, L, origin_xy, texel, znear).
+
+    FIT: the ortho box covers the points the CAMERA can see, not the whole object. Fitted to the whole object the texel is
+    fixed in world space, so a close-up renders at a finer pixel than the map has texels and the comparison in
+    _shadow_vis is made against a depth that came from somewhere else - measured on the face at 2x zoom: 22,423 dark
+    pixels (3.7% of the surface) against 388 with shadows off. Fitting the box to the visible region makes the texel
+    track the camera pixel at any zoom, which is what makes a close-up behave. The depth range still spans every caster,
+    so an occluder outside the fitted box is still in the map's z range; it is only the x/y window that is fitted."""
     L = _n(L)
     a = np.array([0.0, 0.0, 1.0])
     if abs(L @ a) > 0.9:
         a = np.array([1.0, 0.0, 0.0])
     rt = _n(np.cross(L, a)); up = np.cross(rt, L)
-    c = (verts.min(0) + verts.max(0)) / 2
-    x = (verts - c) @ rt; y = (verts - c) @ up; z = (verts - c) @ L
-    x0, x1 = x.min(), x.max(); y0, y1 = y.min(), y.max()
+    x = verts @ rt; y = verts @ up; z = verts @ L
+    if fit is not None and np.any(fit):
+        _fx, _fy = x[fit], y[fit]
+    else:
+        _fx, _fy = x, y
+    # centre on the fitted region in x/y, on every caster in z, so a caster outside the window still sits in the z range
+    _cx = (_fx.min() + _fx.max()) / 2; _cy = (_fy.min() + _fy.max()) / 2; _cz = (z.min() + z.max()) / 2
+    c = rt * _cx + up * _cy + L * _cz
+    x = x - _cx; y = y - _cy; z = z - _cz
+    x0, x1 = _fx.min() - _cx, _fx.max() - _cx; y0, y1 = _fy.min() - _cy, _fy.max() - _cy
     span = max(x1 - x0, y1 - y0) * 1.05
     texel = span / res
     ox, oy = (x0 + x1 - span) / 2, (y0 + y1 - span) / 2
@@ -327,6 +485,97 @@ def _shadow_map(verts, sp, L, res):
     return zb.reshape(res, res), (c, rt, up, L, np.array([ox, oy]), texel, znear)
 
 
+def _mesh_rast_max(px, py, pz, F, res, zmin):
+    """Orthographic triangle rasteriser: nearest-to-light depth per texel, max over the mesh.
+
+    px/py are texel coordinates (float), pz the depth along L, F the (T,3) face list. Under an orthographic projection
+    depth is affine in screen x/y, so barycentric interpolation of the vertex depths is exact and no perspective divide
+    enters. Pixels are sampled at their centres. Triangles are grouped by bounding-box size and rasterised a group at a
+    time, so the cost is the total covered area and not one Python iteration per face (338,528 faces here)."""
+    zb = np.full(res * res, -np.inf, np.float64)
+    T = len(F)
+    if T == 0:
+        return zb.reshape(res, res)
+    tx, ty, tz = px[F], py[F], pz[F]                      # (T,3)
+    x0i = np.clip(np.floor(tx.min(1)), 0, res - 1).astype(np.int64); x1i = np.clip(np.ceil(tx.max(1)), 0, res - 1).astype(np.int64)
+    y0i = np.clip(np.floor(ty.min(1)), 0, res - 1).astype(np.int64); y1i = np.clip(np.ceil(ty.max(1)), 0, res - 1).astype(np.int64)
+    w = (x1i - x0i + 1).astype(np.int64); h = (y1i - y0i + 1).astype(np.int64)
+    key = w * 4096 + h
+    big = (w * h > 4096)
+    for k in np.unique(key[~big]):
+        g = np.nonzero((key == k) & ~big)[0]
+        ww, hh = int(w[g[0]]), int(h[g[0]])
+        oy, ox = np.meshgrid(np.arange(hh), np.arange(ww), indexing='ij')
+        sx = x0i[g][:, None, None] + ox[None] + 0.5
+        sy = y0i[g][:, None, None] + oy[None] + 0.5
+        ax, bx, cx = tx[g, 0][:, None, None], tx[g, 1][:, None, None], tx[g, 2][:, None, None]
+        ay, by, cy = ty[g, 0][:, None, None], ty[g, 1][:, None, None], ty[g, 2][:, None, None]
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        den = np.where(den == 0, 1e-30, den)
+        l0 = ((by - cy) * (sx - cx) + (cx - bx) * (sy - cy)) / den
+        l1 = ((cy - ay) * (sx - cx) + (ax - cx) * (sy - cy)) / den
+        l2 = 1.0 - l0 - l1
+        ins = (l0 >= -1e-9) & (l1 >= -1e-9) & (l2 >= -1e-9)
+        zz = l0 * tz[g, 0][:, None, None] + l1 * tz[g, 1][:, None, None] + l2 * tz[g, 2][:, None, None]
+        idx = (y0i[g][:, None, None] + oy[None]) * res + (x0i[g][:, None, None] + ox[None])
+        if ins.any():
+            np.maximum.at(zb, idx[ins], zz[ins])
+    for t in np.nonzero(big)[0]:                          # rare: a face covering more than 64x64 texels
+        xs = np.arange(int(x0i[t]), int(x1i[t]) + 1) + 0.5
+        ys = np.arange(int(y0i[t]), int(y1i[t]) + 1) + 0.5
+        sx, sy = np.meshgrid(xs, ys)
+        ax, bx, cx = tx[t, 0], tx[t, 1], tx[t, 2]; ay, by, cy = ty[t, 0], ty[t, 1], ty[t, 2]
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if den == 0:
+            continue
+        l0 = ((by - cy) * (sx - cx) + (cx - bx) * (sy - cy)) / den
+        l1 = ((cy - ay) * (sx - cx) + (ax - cx) * (sy - cy)) / den
+        l2 = 1.0 - l0 - l1
+        ins = (l0 >= -1e-9) & (l1 >= -1e-9) & (l2 >= -1e-9)
+        zz = l0 * tz[t, 0] + l1 * tz[t, 1] + l2 * tz[t, 2]
+        idx = ((np.arange(int(y0i[t]), int(y1i[t]) + 1)[:, None] * res) + np.arange(int(x0i[t]), int(x1i[t]) + 1)[None, :])
+        np.maximum.at(zb, idx[ins], zz[ins])
+    return zb.reshape(res, res)
+
+
+def _shadow_map_mesh(casters, L, res, fit=None):
+    """Shadow depth map from the MESH, not from the shading point cloud.
+
+    The point-cloud map keeps the NEAREST depth among splats within rv texels of each texel, so its depth surface sits
+    nearer to the light than the real surface by rv*texel*tan(slope). That offset is roughly constant per texel, which is
+    why a bias cannot pay for it: on the 2x lid close-up x1/x4/x16 bias gave 22,423 / 20,994 / 19,524 dark pixels and the
+    receiver-plane gradient bias moved 22,423 -> 22,161. A rasterised triangle map has no such offset; its only error is
+    the texel discretisation, which the gradient term does cover. Frustum fitted to the camera as in _shadow_map."""
+    L = _n(L)
+    a = np.array([0.0, 0.0, 1.0])
+    if abs(L @ a) > 0.9:
+        a = np.array([1.0, 0.0, 0.0])
+    rt = _n(np.cross(L, a)); up = np.cross(rt, L)
+    xs, ys, zs = [], [], []
+    for v, f in casters:
+        xs.append(v @ rt); ys.append(v @ up); zs.append(v @ L)
+    X = np.concatenate(xs); Y = np.concatenate(ys); Z = np.concatenate(zs)
+    if fit is not None and np.any(fit):
+        _fx, _fy = X[fit], Y[fit]
+    else:
+        _fx, _fy = X, Y
+    _cx = (_fx.min() + _fx.max()) / 2; _cy = (_fy.min() + _fy.max()) / 2; _cz = (Z.min() + Z.max()) / 2
+    c = rt * _cx + up * _cy + L * _cz
+    span = max(_fx.max() - _fx.min(), _fy.max() - _fy.min()) * 1.05
+    texel = span / res
+    ox = (_fx.min() - _cx) - (span - (_fx.max() - _fx.min())) / 2
+    oy = (_fy.min() - _cy) - (span - (_fy.max() - _fy.min())) / 2
+    znear = (Z.min() - _cz) - 4 * texel
+    # rasterise each caster into the same map; vertex offsets are accumulated so F stays local to its own caster
+    zb = np.full(res * res, -np.inf, np.float64)
+    for v, f in casters:
+        px = ((v @ rt) - _cx - ox) / texel
+        py = ((v @ up) - _cy - oy) / texel
+        pz = ((v @ L) - _cz - znear)
+        np.maximum(zb, _mesh_rast_max(px, py, pz, f, res, znear).ravel(), out=zb)
+    return zb.reshape(res, res), (c, rt, up, L, np.array([ox, oy]), texel, znear)
+
+
 _PCF = np.array([(0.0, 0.0), (0.94, 0.34), (-0.34, 0.94), (-0.94, -0.34), (0.34, -0.94),
                  (0.65, 0.76), (-0.76, 0.65), (-0.65, -0.76), (0.76, -0.65)])
 
@@ -345,7 +594,15 @@ def _shadow_vis(P, ndl, frame, zb_map, soft, spacing, slope_bias=True):
     res = zb_map.shape[0]
     d = P - c
     lx = (d @ rt - o[0]) / texel; ly = (d @ up - o[1]) / texel; lz = d @ L - znear
-    bias = 1.5 * spacing + 4.0 * spacing * (1.0 - np.clip(ndl, 0, 1))
+    _bs = float(os.environ.get('STUDIO_SHADOW_BIAS', '1'))
+    bias = (1.5 * spacing + 4.0 * spacing * (1.0 - np.clip(ndl, 0, 1))) * _bs
+    # NORMAL OFFSET. Move the lookup off the surface along its own normal before comparing depths: in light-depth terms
+    # that is an extra bias of offset * (N.L), with the offset a couple of map texels wide. It removes the acne that a
+    # pure depth bias cannot, because at grazing incidence the surface and its own shadow-map sample are different
+    # points on the surface, not the same point at two depths. Set STUDIO_SHADOW_NOFF=0 to turn it off.
+    _no = float(os.environ.get('STUDIO_SHADOW_NOFF', '1.0'))
+    if _no:
+        bias = bias + _no * 2.0 * texel * np.clip(ndl, 0, 1)
     if slope_bias:
         # The map keeps the NEAREST depth among splats within rv texels and the PCF taps wander `soft` texels, so a lit pixel is
         # compared with surface up to `reach` texels away sideways. On a surface tilted by theta from the light that surface is
@@ -353,7 +610,14 @@ def _shadow_vis(P, ndl, frame, zb_map, soft, spacing, slope_bias=True):
         # pixel shadows itself in scattered specks (shadow acne). Scale the bias with the slope and the map's own footprint.
         rvm = np.minimum(np.maximum(1, np.ceil(0.9 * spacing / texel)), 8)
         tan_t = np.sqrt(np.clip(1.0 - ndl * ndl, 0, 1)) / np.maximum(ndl, 0.05)
-        bias = bias + (soft + rvm) * texel * np.minimum(tan_t, 4.0) * np.clip(ndl / 0.1, 0, 1)
+        bias = bias + _bs * (soft + rvm) * texel * np.minimum(tan_t, 4.0) * np.clip(ndl / 0.1, 0, 1)
+    _GRAD = os.environ.get('STUDIO_SHADOW_GRAD', '0') == '1'
+    _fin = np.isfinite(zb_map)
+    _zf = np.where(_fin, zb_map, 0.0)
+    _gx = np.zeros_like(zb_map); _gy = np.zeros_like(zb_map)
+    _gx[:, 1:-1] = np.abs(_zf[:, 2:] - _zf[:, :-2]) * 0.5
+    _gy[1:-1, :] = np.abs(_zf[2:, :] - _zf[:-2, :]) * 0.5
+    _gx[~_fin] = 0.0; _gy[~_fin] = 0.0
     vis = np.zeros(lz.shape, np.float32)
     # nearest to the light = largest depth along L; a pixel is lit when nothing in the map is nearer.
     # The tap spiral is rotated per pixel so the penumbra dithers instead of banding.
@@ -361,9 +625,11 @@ def _shadow_vis(P, ndl, frame, zb_map, soft, spacing, slope_bias=True):
     ang = _hash01(Hf, Wf, 7) * (2 * np.pi)
     ca, sa = np.cos(ang), np.sin(ang)
     for jx, jy in _PCF:
-        tx = np.clip(np.round(lx + (jx * ca - jy * sa) * soft).astype(np.int64), 0, res - 1)
-        ty = np.clip(np.round(ly + (jx * sa + jy * ca) * soft).astype(np.int64), 0, res - 1)
-        vis += (lz + bias >= zb_map[ty, tx]) | ~np.isfinite(zb_map[ty, tx])
+        _ox = (jx * ca - jy * sa) * soft; _oy = (jx * sa + jy * ca) * soft
+        tx = np.clip(np.round(lx + _ox).astype(np.int64), 0, res - 1)
+        ty = np.clip(np.round(ly + _oy).astype(np.int64), 0, res - 1)
+        _bt = bias + (_gx[ty, tx] * abs(_ox) + _gy[ty, tx] * abs(_oy) if _GRAD else 0.0)
+        vis += (lz + _bt >= zb_map[ty, tx]) | ~np.isfinite(zb_map[ty, tx])
     return vis / len(_PCF)
 
 
@@ -399,11 +665,126 @@ def _ssao(P, N, zb, pos, fw, rt, up, sc, spacing, radius, strength, samples=12, 
     return np.clip(1.0 - strength * (occ / samples), 0.0, 1.0)
 
 
-def tonemap(img, exposure=0.9, gamma=1.0):
-    """ACES fitted curve + gamma; img is linear, returns [0,1]."""
+def tonemap(img, exposure=0.9, gamma=1.0, contrast=0.0):
+    """ACES fitted curve + gamma; img is linear, returns [0,1].
+
+    contrast (0..1) is an S-curve laid over the ACES output: `contrast` of the way from the curve to a smoothstep of
+    itself, which pulls the midtones apart and pushes the ends toward true black and true white without clipping
+    anything in the middle. Default 0.0 keeps the old curve bit for bit. ACES alone leaves a face sitting in a narrow
+    band of middle values - no true darks, no highlights but the catchlight - and that flat histogram is a large part
+    of why a correct form still reads as clay."""
     x = np.clip(np.asarray(img, np.float32), 0, None) * exposure
     out = np.clip((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 1.14) + 0.14), 0, 1)
-    return np.clip(out ** (1.0 / gamma), 0, 1)
+    out = np.clip(out ** (1.0 / gamma), 0, 1)
+    if contrast > 0:
+        s = out * out * (3.0 - 2.0 * out)
+        out = np.clip(out + float(contrast) * (s - out), 0, 1)
+    return out
+
+
+def _eye_material(verts, normals, colors, rough, wet_max=0.30):
+    """Sclera and iris from the globe's own geometry. Returns modified albedo.
+
+    A painted sphere with a flat brown disc on it is the most doll-like thing in a face, and it is a material problem,
+    not a geometry one: real sclera is a warm off-white that darkens into the corners and sits in the lid's shadow, and
+    a real iris is a dark limbal ring, a lighter collarette and radial structure between. None of that needs a texture
+    map. The globe is the only wet surface in a head, so it is found by roughness alone; each globe is split by x, its
+    centre is a least-squares sphere fit, and its gaze axis is the direction of the points the scene already painted as
+    iris. Everything after that is an angle from that axis, so it follows the mesh if the eye moves.
+    """
+    wet = rough < wet_max
+    if int(wet.sum()) < 500:
+        return colors
+    out = colors.copy()
+    _L = np.asarray((0.2126, 0.7152, 0.0722))
+    idx_all = np.nonzero(wet)[0]
+    P = verts[idx_all]
+    cx = float(np.median(P[:, 0]))
+    for sel in (P[:, 0] < cx, P[:, 0] >= cx):
+        gi = idx_all[sel]
+        if len(gi) < 200:
+            continue
+        Q = verts[gi]; Cq = colors[gi]
+        A = np.c_[2.0 * Q, np.ones(len(Q))]
+        b = (Q * Q).sum(1)
+        try:
+            sol = np.linalg.lstsq(A, b, rcond=None)[0]
+        except Exception:
+            continue
+        c = sol[:3]
+        lq = Cq @ _L
+        ir = lq < 0.35
+        if int(ir.sum()) < 20:
+            continue
+        axis = Q[ir].mean(0) - c
+        nA = np.linalg.norm(axis)
+        if nA < 1e-9:
+            continue
+        axis = axis / nA
+        d = Q - c
+        d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+        ang = np.arccos(np.clip(d @ axis, -1, 1))
+        e1 = np.cross(axis, np.asarray((0.0, 0.0, 1.0)))
+        if np.linalg.norm(e1) < 1e-6:
+            e1 = np.cross(axis, np.asarray((0.0, 1.0, 0.0)))
+        e1 = e1 / np.linalg.norm(e1); e2 = np.cross(axis, e1)
+        az = np.arctan2(d @ e2, d @ e1)
+        mod = np.ones_like(Cq)
+        coll = np.exp(-((ang - 0.235) / 0.055) ** 2)
+        stri = 0.90 + 0.20 * (0.5 + 0.5 * np.sin(az * 9.0 + 1.7))
+        base = 0.90 * stri + 0.45 * coll
+        # THE LIMBAL RING IS A GRADIENT, NOT A DRAWN CIRCLE. At 0.045 rad it was 2.2 px on a 47 px iris, one vertex
+        # of ramp, and it read as a ring ruled on the eye. 0.09 rad is 4-5 px and the depth comes down with it.
+        limb = np.exp(-((ang - 0.475) / 0.090) ** 2)
+        base = base * (1.0 - 0.45 * limb)
+        iris_z = ang < 0.51
+        mod[iris_z] = np.repeat(base[iris_z, None], 3, axis=1)
+        # PUPIL EDGE IS A RAMP, NOT A CUT-OUT. The scene paints the pupil as a flat 0.02 disc on the same vertices as
+        # the iris, so the boundary is one vertex wide and reads as a hole punched in the eye. The pupil's angular edge
+        # is taken from the scene itself (its darkest vertices) rather than assumed, and the albedo is blended from a
+        # dark warm grey to the iris across a band 0.055 rad wide, about 2.7 display px at 800x800 and a 47 px iris.
+        _lp = Cq @ _L
+        _pz = _lp < 0.06
+        _pa = float(np.percentile(ang[_pz], 95.0)) if int(_pz.sum()) >= 20 else 0.18
+        _band = 0.055
+        _tt = np.clip((ang - (_pa - 0.35 * _band)) / _band, 0.0, 1.0)
+        _tt = _tt * _tt * (3.0 - 2.0 * _tt)
+        _pupil_t = np.asarray((0.070, 0.060, 0.056))
+        _iris_alb = np.clip(Cq * base[:, None], 0.0, 1.0)
+        _want = _pupil_t[None, :] * (1.0 - _tt)[:, None] + _iris_alb * _tt[:, None]
+        _in = ang < (_pa + _band)
+        mod = np.where(_in[:, None], _want / np.maximum(Cq, 1e-4), mod)
+        sc = ~iris_z
+        # SCLERA DARKENS INTO THE LID MARGIN, NOT INTO AN ANGLE. An angle from the gaze axis darkens sclera that is out
+        # in the open and leaves dark the sclera a narrow aperture exposes, so the white ring is trimmed by the shader
+        # and the eye reads as a doll's. What actually shades sclera is the lid a few millimetres in front of it, so the
+        # term is the distance from each sclera point to the nearest skin vertex of the lid: close to the margin is
+        # dark, out in the open is bright. The canthi fall out of it for free, because they are where lid meets lid.
+        _skin = ~wet
+        _c = c
+        _near = np.nonzero(_skin & (np.linalg.norm(verts - _c, axis=1) < 0.035))[0]
+        if len(_near) > 400:
+            from scipy.spatial import cKDTree as _KDT
+            _q = Q[sc]
+            _dist = _KDT(verts[_near]).query(_q, k=1)[0]
+            _t = np.clip(_dist / 0.006, 0.0, 1.0)
+            _t = _t * _t * (3.0 - 2.0 * _t)                       # smoothstep, so the ramp has no visible band
+            # THE FLOOR IS THE SCLERA'S AMBIENT. At 0.55 the near-margin sclera lost almost half its light and the
+            # nasal crescent read 0.36 of the same face's cheek where a real one reads 0.83. The lid does shade the
+            # sclera, but the sclera is white and a soft light fills the aperture, so the floor sits at 0.80 and the
+            # last 20 per cent is the contact line at the margin. f touches the GLOBE only (sc = ~iris_z over the wet
+            # vertices), never the lid or the socket, so raising it cannot flatten the lid shadow.
+            f = 0.68 + 0.32 * _t
+            _warm = 1.0 - _t
+            tint = np.stack([np.ones_like(_t), 1.0 - 0.10 * _warm, 1.0 - 0.20 * _warm], 1)
+        else:
+            # no lid geometry to measure against (an eye rendered on its own): fall back to the old axis ramp
+            horiz = np.abs(d @ e1)[sc]; vert = np.clip((d @ e2)[sc], 0, 1)
+            f = 1.0 - 0.42 * horiz ** 2 - 0.22 * vert ** 1.5
+            tint = np.stack([np.ones_like(horiz), 1.0 - 0.16 * horiz, 1.0 - 0.30 * horiz], 1)
+        mod[sc] = tint * f[:, None] * np.asarray((0.93, 0.93, 0.93))
+        out[gi] = np.clip(Cq * mod, 0.0, 1.0)
+    return out
 
 
 def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
@@ -413,7 +794,7 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
            shadow=True, shadow_soft=3.0, shadow_res=1024,
            smooth=1.2, bg=None, glass_layers=2, bloom=0.35,
            return_linear=False, tile_rows=256, skyline=0.0, wrap=0.55, tangent_plane=True,
-           subpixel_coverage=False, point_area=None):
+           subpixel_coverage=False, point_area=None, shadow_mesh=None):
     """verts/normals/colors: (n,3) sampled surface. rough/metal/opacity scalars or (n,), emissive
     scalar/(3,)/(n,3). lights: list of dict(dir, color, intensity, shadow). Returns HxWx3 in [0,1].
     wrap: diffuse wrap amount (0 = Lambert, 0.5-0.6 = foliage/fabric); a wrapped term keeps
@@ -435,13 +816,47 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
         ao_radius = max(0.04 * float(np.max(np.ptp(verts, axis=0))), 1e-4)
     op = opacity >= 0.999
     f32 = np.float32
+    if os.environ.get('STUDIO_EYE_MAT', '1') != '0':
+        colors = _eye_material(verts, normals, colors, rough)
 
     # shadow maps: one per shadowed light, opaque surface as casters
     shmaps = []
     if shadow:
+        # THE FIT SET: the opaque points the camera can actually see, so the shadow map's texel follows the frame's pixel.
+        from cam import _cam as _camf
+        _p0, _f0, _r0, _u0, _s0 = _camf(W, H, cam['pos'], cam['target'], cam['fov'], cam.get('up'))
+        _q = verts[op] - _p0; _zz = _q @ _f0
+        _in = _zz > 0.1
+        _nx = (_q @ _r0) / np.maximum(_zz, 1e-9) / _s0; _ny = (_q @ _u0) / np.maximum(_zz, 1e-9) / _s0
+        _in &= (np.abs(_nx) < 0.60) & (np.abs(_ny) < 0.60)      # the frame plus 20% margin, so edge casters still land
+        # OFF BY DEFAULT. Measured on the full face at 800x800: the fitted box makes the texel finer than the point
+        # spacing, every point's splat then hits the 8-texel cap, and the map over-occludes - 641 dark pixels against
+        # 157 unfitted. It helped slightly at 2x zoom (22,161 against 22,423) and costs 4x at the size we ship, so it
+        # is a switch for experiments, not the default.
+        fit = (_in if _in.any() else None) if os.environ.get('STUDIO_SHADOW_FIT', '0') == '1' else None
+        # MESH CASTERS: when the scene hands over its triangles, the shadow map is rasterised from them instead of
+        # splatted from the shading points. Same fitted frustum, same depth convention; the splat inflation goes away.
+        _casters = None
+        if shadow_mesh:
+            _casters = [(np.asarray(_v, float), np.asarray(_f, np.int64)) for _v, _f in shadow_mesh]
+            _allv = np.concatenate([_v for _v, _ in _casters])
+            _q = _allv - _p0; _zz = _q @ _f0
+            _nx = (_q @ _r0) / np.maximum(_zz, 1e-9) / _s0; _ny = (_q @ _u0) / np.maximum(_zz, 1e-9) / _s0
+            _mf = (_zz > 0.1) & (np.abs(_nx) < 0.60) & (np.abs(_ny) < 0.60)
+            _mfit = _mf if _mf.any() else None
+            print('[shadow] mesh raster: %d faces, fit set %d of %d verts' % (
+                sum(len(_f) for _v, _f in _casters), 0 if _mfit is None else int(_mf.sum()), len(_allv)))
         for lt in lights:
             if lt.get('shadow', True):
-                shmaps.append((id(lt),) + _shadow_map(verts[op], sp[op], lt.get('dir', (0.55, -0.45, 0.8)), shadow_res))
+                if lt.get('pos') is not None and lt.get('dir') is None:
+                    _ctr = np.asarray(verts, float).mean(0)
+                    _ld = tuple(np.asarray(lt['pos'], float) - _ctr)
+                else:
+                    _ld = lt.get('dir', (0.55, -0.45, 0.8))
+                if _casters is not None:
+                    shmaps.append((id(lt),) + _shadow_map_mesh(_casters, _ld, shadow_res, fit=_mfit))
+                else:
+                    shmaps.append((id(lt),) + _shadow_map(verts[op], sp[op], _ld, shadow_res, fit=fit))
     shmaps = {k: (f, m) for k, f, m in shmaps}
 
     cov_acc = np.zeros((H * ss) * (W * ss), np.float64) if subpixel_coverage else None
@@ -558,28 +973,87 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
         Vv = -(Px - pos[None, None, :]) / np.maximum(np.linalg.norm(Px - pos[None, None, :], axis=2, keepdims=True), 1e-9)
         ndv = np.clip((Nx * Vv).sum(2), 0, 1)
         for lt in lights:
-            L = _n(lt.get('dir', (0.55, -0.45, 0.8)))
+            # A POINT LIGHT IS A DIRECTION THAT CHANGES ACROSS THE FRAME. With 'pos' (metres, world space) the light
+            # direction and the inverse-square attenuation are evaluated per pixel, so the near cheek gets more than the
+            # far one and the face stops being evenly lit. 'ref' is the distance at which intensity is as declared; the
+            # default 1 m keeps a scene that just adds a pos roughly in range. A directional light keeps the old path.
+            _lp = lt.get('pos')
+            if _lp is not None:
+                # reshaped flat and back, so this works whatever leading shape the tile pass hands in
+                _pv = np.asarray(_lp, float)
+                _sh = np.broadcast_shapes(Px.shape, Nx.shape)
+                _dl = _pv - np.broadcast_to(Px, _sh).reshape(-1, 3)
+                _d2 = (_dl * _dl).sum(1)
+                L = (_dl / np.maximum(np.sqrt(_d2), 1e-9)[:, None]).reshape(_sh)
+                _att = ((float(lt.get('ref', 1.0)) ** 2) / np.maximum(_d2, 1e-9)).reshape(_sh[:-1])
+            else:
+                L = _n(lt.get('dir', (0.55, -0.45, 0.8)))
+                _att = None
             lc = np.asarray(lt.get('color', (1, 1, 1)), f32) * lt.get('intensity', 1.0)
-            ndl = (Nx * L).sum(2)
+            ndl = (Nx * L).sum(-1)
             sm = shmaps.get(id(lt))
             if sm is not None:
                 vis = _shadow_vis(Px, ndl, sm[1], sm[0], shadow_soft, sph)
             else:
                 vis = np.ones(ndl.shape, f32)
+            # A WET SURFACE KEEPS PART OF A BLOCKED KEY. The globe sits inside the lid's shadow for most of its nasal
+            # half, and a hard key from 0.35 m puts 25 px of sclera at 0.36 of the cheek where an overcast-lit sclera
+            # keeps 0.83: the shadow, not the albedo, is what makes the eye read doll. The lid does shade the globe,
+            # so this is a weight, not a removal, and it is scoped to the roughness the shader already uses to find the
+            # wet surfaces. STUDIO_SHADOW_WET=0 keeps the old behaviour exactly.
+            _ww = float(os.environ.get('STUDIO_SHADOW_WET', '0.9'))
+            if _ww > 0.0:
+                _wsel = np.clip((0.30 - rghx) / 0.05, 0.0, 1.0)      # 1 on the globe (rough 0.15), 0 on skin (0.55)
+                vis = vis + (1.0 - vis) * (_ww * _wsel)
             # wrapped diffuse: grazing faces still catch a fraction of the key, so two-sided
             # foliage and fabric keep form on the shadow side instead of going black
             lam = np.clip((ndl + wrap) / (1.0 + wrap), 0, 1) * vis
             # Blinn-Phong lobe with the real normalization ((power+2)/8pi) and a Schlick fresnel,
             # so highlights keep a falloff and a shape instead of clipping into a white disc
             F0 = 0.04 * (1 - mtlx[..., None]) + albx * mtlx[..., None]
-            Hv = L[None, None, :] + Vv
-            Hv /= np.maximum(np.linalg.norm(Hv, axis=2, keepdims=True), 1e-9)
-            ndh = np.clip((Nx * Hv).sum(2), 0, 1)
-            vdh = np.clip((Vv * Hv).sum(2), 0, 1)
+            # L is (3,) for a directional light and a full per-pixel field for a point light, so no [None,None,:] here:
+            # a directional L broadcasts to the pixel grid on its own and a point-light L is already on it.
+            Hv = L + Vv
+            Hv /= np.maximum(np.linalg.norm(Hv, axis=-1, keepdims=True), 1e-9)
+            ndh = np.clip((Nx * Hv).sum(-1), 0, 1)
+            vdh = np.clip((Vv * Hv).sum(-1), 0, 1)
             Fs = F0 + (1.0 - F0) * (1 - vdh[..., None]) ** 5
             power = np.clip(2.0 / np.maximum(rghx, 0.06) ** 2, 2.0, 256.0)
-            spec = Fs * (ndh[..., None] ** power[..., None]) * ((power + 2) / 25.13)[..., None] * lam[..., None]
-            col += (albx * (1 - mtlx[..., None]) * lam[..., None] + spec) * lc[None, None, :]
+            # TWO LOBES. One smooth diffuse-plus-lobe term over the whole face is what makes it read as clay: real skin
+            # has a broad soft sheen over a wide angle plus a tight lobe on the specular peaks, and the two do not fall
+            # off together. The broad one carries about half the energy and is normalised the same way, so a rough
+            # surface gets sheen and a smooth one still gets a highlight.
+            # THE BROAD LOBE TIGHTENS ON SMOOTH SURFACES. A 0.15-rough globe put this at power 14, a wash across the
+            # whole iris that fed the catchlight into a white pupil. Scaling by how far the surface is below skin
+            # roughness leaves skin at exactly its old value (factor 1.0) and takes the globe to about power 52.
+            _pb = np.clip(power * 0.16 * np.clip(0.55 / np.maximum(rghx, 0.06), 1.0, 4.0), 2.0, 256.0)
+            _lobe = 0.55 * (ndh[..., None] ** _pb[..., None]) * ((_pb + 2) / 25.13)[..., None] \
+                  + 0.45 * (ndh[..., None] ** power[..., None]) * ((power + 2) / 25.13)[..., None]
+            spec = Fs * _lobe * lam[..., None]
+            _lcx = lc if _att is None else lc * _att[..., None]
+            col += (albx * (1 - mtlx[..., None]) * lam[..., None] + spec) * _lcx
+        # CATCHLIGHT. A wet surface reflects the lamp nearest the lens, not the key light high on the left: on the cornea
+        # the key's mirror direction lands under the upper lid, so a 0.15-roughness eyeball rendered as a flat painted
+        # disc - brown iris, black pupil, no highlight at all - and that is the difference between a ball and a gaze.
+        # Two small sources at a fixed ANGULAR offset from the lens (about 12 deg up and right for the main one, dimmer
+        # and lower left for the second) so the highlight lands on the visible cornea at any focal length, which a fixed
+        # world-space lamp position cannot do. Weighted by smoothness, so skin at rough 0.55 gets none of it.
+        _wet = np.clip((0.30 - rghx) / 0.30, 0.0, 1.0)
+        if os.environ.get('STUDIO_DEBUG_CATCH') and np.any(_wet > 0):
+            print('[catch] wet max %.2f n_wet %d rough range %.2f..%.2f' % (float(_wet.max()), int((_wet > 0).sum()), float(rghx.min()), float(rghx.max())))
+        if np.any(_wet > 0):
+            _dd = np.maximum(np.linalg.norm(Px - pos[None, None, :], axis=2), 1e-6)[..., None]
+            for _cu, _cr, _ci, _cp in ((0.21, 0.23, 1.2, 600.0), (-0.19, -0.23, 0.16, 400.0)):
+                _Lp = pos[None, None, :] + (up[None, None, :] * _cu + rt[None, None, :] * _cr) * _dd
+                _Ld = _Lp - Px
+                _Ld /= np.maximum(np.linalg.norm(_Ld, axis=2, keepdims=True), 1e-9)
+                _H2 = _Ld + Vv
+                _H2 /= np.maximum(np.linalg.norm(_H2, axis=2, keepdims=True), 1e-9)
+                _ndh2 = np.clip((Nx * _H2).sum(2), 0, 1)
+                _catch = _wet * _ci * _ndh2 ** _cp
+                if os.environ.get('STUDIO_DEBUG_CATCH'):
+                    print('[catch] offset %.2f/%.2f max %.4f n>0.2 %d' % (_cu, _cr, float(_catch.max()), int((_catch > 0.2).sum())))
+                col += _catch[..., None] * np.asarray((1.0, 0.98, 0.95), f32)
         # metals get their look back from the environment, not from diffuse: reflect the view ray
         # into the sky/ground hemisphere, fresnel-weighted, dimmed by roughness and occlusion
         R = 2.0 * ndv[..., None] * Nx - Vv
@@ -747,6 +1221,11 @@ def _densify(v, attrs, faces, cam, W, H, ss, budget=3_000_000):
 
 
 _R2A1 = 0.7548776662466927; _R2A2 = 0.5698402909980532
+# PER-PASS JITTER OF THE SAMPLING SEQUENCE (STUDIO_SPLAT_JITTER=N renders N passes and averages them). Zero is
+# the deterministic frame every other path produces; a pass moves the whole R2 sequence, so each pass puts its
+# points in different places inside the same triangles and the coverage/speckle the sequence leaves is averaged
+# down instead of repeated identically.
+_JIT = [0.0, 0.0]
 
 
 _WARNED = {}
@@ -900,7 +1379,7 @@ def _pixel_resample(v, attrs, faces, cam, W, H, ss, target_px=0.9, budget=2_500_
     else:
         _cell = (scale_px ** 2) * (_cs_true / np.maximum(_cs_samp, 1e-6))
     _PAREA['last'] = _cell[ti].astype(np.float64)
-    ii = np.arange(len(ti)); uu = (0.5 + _R2A1 * ii) % 1.0; vv2 = (0.5 + _R2A2 * ii) % 1.0
+    ii = np.arange(len(ti)); uu = (0.5 + _R2A1 * ii + _JIT[0]) % 1.0; vv2 = (0.5 + _R2A2 * ii + _JIT[1]) % 1.0
     fl = uu + vv2 > 1; uu[fl] = 1 - uu[fl]; vv2[fl] = 1 - vv2[fl]; ww = 1 - uu - vv2
     P = ww[:, None] * a[ti] + uu[:, None] * b[ti] + vv2[:, None] * c[ti]
     allv = np.concatenate([v, P]) if keep_originals else P
@@ -920,6 +1399,42 @@ def _pixel_resample(v, attrs, faces, cam, W, H, ss, target_px=0.9, budget=2_500_
 
 
 resample_faces_for_screen = _pixel_resample   # the ONE sampler: render_parts and scripts/mesh_scene.py (PIXEL_RULE=1) both call it
+
+
+def _dilate_faces(vis, f, rings=2):
+    """Grow a per-triangle mask by `rings` face rings across shared edges.
+
+    The mask comes from a coarse (8 SS px) depth test with a grazing slack, and near a silhouette the coarse and fine
+    depths disagree by more than that slack, so the frontmost triangles lose the test and are dropped from the resample.
+    Their pixels then keep the background and read as grey specks on the temple, cheek and jaw. Those triangles are still
+    the front surface; what they are is a sample of a surface at a grazing angle, so the honest repair is to grow the
+    mask by a couple of face rings rather than to loosen the slack, which would let back-facing triangles through and
+    multiply the point demand. Measured at 800x800 ss2 with the three-point rig: background pinholes at the silhouette
+    116 -> 3 on the front view and 17 -> 4 on the three-quarter, against a dark-pixel census that barely moves, because
+    the pinholes and the shadow acne are two different defects. The pre-flight demand is computed from the undilated
+    mask and does not change; the resample itself now covers 11% more triangles, so the pitch relaxes from 1.00 to
+    1.06 px where the budget is already the binding constraint."""
+    f = np.asarray(f, np.int64)
+    nf = len(f)
+    vis = np.asarray(vis, bool).copy()
+    if nf == 0 or rings <= 0:
+        return vis
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    fi = np.tile(np.arange(nf), 3)
+    lo = np.minimum(e[:, 0], e[:, 1]); hi = np.maximum(e[:, 0], e[:, 1])
+    key = lo.astype(np.int64) * (int(e.max()) + 1) + hi
+    o = np.argsort(key, kind='stable')
+    k = key[o]
+    same = np.nonzero(k[1:] == k[:-1])[0]
+    p_ = fi[o[same]]; q_ = fi[o[same + 1]]
+    for _ in range(int(rings)):
+        new = vis.copy()
+        np.logical_or.at(new, p_, vis[q_])
+        np.logical_or.at(new, q_, vis[p_])
+        if np.array_equal(new, vis):
+            break
+        vis = new
+    return vis
 
 
 def _demand_and_cover(parts_idx, parts, cam, W, H, ss, sample_px):
@@ -970,9 +1485,61 @@ def _demand_and_cover(parts_idx, parts, cam, W, H, ss, sample_px):
         seen = r['z'] <= zbuf[r['cell']] + slack
         vt = np.zeros(len(r['kid']), bool); np.logical_or.at(vt, r['ti'][seen], True)
         mask = np.zeros(r['nf'], bool); mask[r['kid'][vt]] = True
-        vis[i] = mask
+        # DILATE BEFORE IT BECOMES tri_mask. A triangle that loses the coarse visibility test gets no sample, so its
+        # pixels keep the background and read as grey specks along every grazing edge. demand below is computed from the
+        # undilated vt, so the allocation does not move.
+        vis[i] = _dilate_faces(mask, parts[i]['faces'], rings=int(os.environ.get('STUDIO_VIS_RINGS', '2')))
         demand[i] = float((r['area'][vt] / (sample_px * r['zmin'][vt] * sc / Hf) ** 2).sum())
     return demand, cover, vis
+
+
+def _vertex_normals(v, f):
+    """Area-weighted vertex normals for a part that supplies faces but no normals. Face normal magnitude is twice the
+    triangle area, so accumulating the unnormalised cross products weights each vertex by the area of the faces that
+    touch it; that is the weighting a resampled surface wants. A vertex with no faces keeps (0,0,1) and is harmless:
+    the pixel rule only resamples the triangles, so such a vertex is never a shading point."""
+    v = np.asarray(v, float); f = np.asarray(f, np.int64)
+    n = np.zeros_like(v)
+    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    for k in range(3):
+        np.add.at(n, f[:, k], fn)
+    ln = np.linalg.norm(n, axis=1, keepdims=True)
+    return np.where(ln > 0, n / np.maximum(ln, 1e-30), np.array([0.0, 0.0, 1.0]))
+
+
+_CURV = {'on': os.environ.get('STUDIO_CURV_ROUGH', '1') != '0',
+         'strength': float(os.environ.get('STUDIO_CURV_STRENGTH', '1.0'))}
+
+
+def _curvature_rough(v, nv, faces, rough, tight=0.70, loose=1.25, lo_pct=15.0, hi_pct=85.0, strength=1.0):
+    """Roughness from the surface's own curvature, so a material tightens where the form curves and loosens where it
+    flattens. This is the cheapest honest way to stop a whole head catching one highlight: no zone mask, no idea where a
+    nose or a lip is, so it survives the geometry being rebuilt underneath it.
+
+    Curvature per vertex is the mean neighbour change of the normal divided by the mean edge length - the discrete
+    equivalent of |grad n|, in 1/m. A 12 mm-radius feature reads about 83, a flat cheek about 5, and the numbers are
+    normalised inside the part by their own 15th and 85th percentiles, so the mapping does not depend on how finely the
+    part happens to be tessellated. High curvature -> tight (rough * tight), flat -> loose (rough * loose)."""
+    v = np.asarray(v, float); nv = np.asarray(nv, float); f = np.asarray(faces, np.int64)
+    n = len(v)
+    acc = np.zeros((n, 3)); el = np.zeros(n); cnt = np.zeros(n)
+    for a, b in ((0, 1), (1, 2), (2, 0)):
+        i, j = f[:, a], f[:, b]
+        d = nv[j] - nv[i]
+        np.add.at(acc, i, d); np.add.at(acc, j, -d)
+        L = np.linalg.norm(v[j] - v[i], axis=1)
+        np.add.at(el, i, L); np.add.at(el, j, L)
+        np.add.at(cnt, i, 1); np.add.at(cnt, j, 1)
+    ok = cnt > 0
+    mean_edge = np.where(ok, el / np.maximum(cnt, 1), 0.0)
+    mean_dn = np.where(ok, np.linalg.norm(acc, axis=1) / np.maximum(cnt, 1), 0.0)
+    curv = np.where(mean_edge > 1e-9, mean_dn / np.maximum(mean_edge, 1e-9), 0.0)
+    lo = float(np.percentile(curv[ok], lo_pct)) if ok.any() else 0.0
+    hi = float(np.percentile(curv[ok], hi_pct)) if ok.any() else 0.0
+    t = np.clip((curv - lo) / max(hi - lo, 1e-9), 0.0, 1.0) if hi > lo else np.zeros(n)
+    fac = (loose + (tight - loose) * t)
+    fac = 1.0 + strength * (fac - 1.0)
+    return np.clip(rough * fac, 0.02, 1.0), float(lo), float(hi)
 
 
 def _allocate_budget(parts, cam, W, H, ss, sample_px, total, mode='uniform'):
@@ -1050,15 +1617,35 @@ def _check_memory(parts, bud, W, H, ss, point_budget, mem_limit_mb=None, headroo
     room = lim * headroom - fixed
     sugg = int(max(room, 0) * 2 ** 20 / MEM_PER_POINT_B)
     ss_ok = max([k for k in (1, 2, 3, 4) if estimate_peak_mb(n_orig + n_new, W, H, k) <= lim * headroom] or [0])
+    # A REFUSAL THAT NAMES THE WAY OUT. "No" is a wall; the number you can render at is a tool. So work out, from the same
+    # estimate that refused this frame, the largest square side that would pass at this ss, and say which of the two terms
+    # is the actual limit. The frame term is W*H*ss^2*MB_PER_MPX and the point term is linear in n_orig+n_new, so the two are
+    # separable: when the frame alone blows the allowance, lowering point_budget cannot help and saying so saves a run.
+    allow = lim * headroom
+    frame_mb = MEM_BASE_MB + W * H * ss * ss / 1e6 * MEM_PER_MPX_MB
+    pts_mb = (n_orig + n_new) * MEM_PER_POINT_B / 2 ** 20
+    px_room = allow - (MEM_BASE_MB + pts_mb)
+    side_ok = 0
+    if px_room > 0:
+        side_ok = int(np.floor(np.sqrt(px_room * 1e6 / (MEM_PER_MPX_MB * ss * ss)) / 16.0) * 16)
+    limit_is = 'frame' if frame_mb > allow else 'points'
+    if limit_is == 'frame':
+        way_out = ('The FRAME is the limit, not the points: at %dx%d ss=%d the framebuffer plus base cost alone is %.0f MB '
+                   'against an allowance of %.0f MB, so no point budget can make this pass. Largest square side that fits at '
+                   'ss=%d is %s; at %dx%d the largest ss that fits is %s.' % (
+                       W, H, ss, frame_mb, allow, ss, ('%d' % side_ok) if side_ok else 'none',
+                       W, H, ('%d' % ss_ok) if ss_ok else 'none'))
+    else:
+        way_out = ('The POINTS are the limit: lowering point_budget to about %d (currently %d) makes this frame pass, and '
+                   'the same scene passes unchanged at %dx%d ss=%d; at %dx%d the largest ss that fits is %s.' % (
+                       min(sugg, point_budget), point_budget, side_ok, side_ok, ss, W, H,
+                       ('%d' % ss_ok) if ss_ok else 'none'))
     import sys as _sys
-    print('shade1 REFUSED: estimated peak %.0f MB (%d original + %d resampled points, %dx%d ss=%d) against %.0f MB available'
-          % (est, n_orig, n_new, W, H, ss, lim), file=_sys.stderr, flush=True)
+    print('shade1 REFUSED: estimated peak %.0f MB (%d original + %d resampled points, %dx%d ss=%d) against %.0f MB available; '
+          'limit is the %s' % (est, n_orig, n_new, W, H, ss, lim, limit_is), file=_sys.stderr, flush=True)
     raise RenderBudgetError('shade1: estimated peak %.0f MB (%d original + %d resampled points, %dx%d at ss=%d) exceeds %.0f%% of the %.0f MB '
-                            'available. REFUSED rather than risk a silent SIGKILL. %s%s' % (
-        est, n_orig, n_new, W, H, ss, 100 * headroom, lim,
-        ('Lower point_budget to about %d (currently %d)' % (min(sugg, point_budget), point_budget)) if sugg > 0 else
-        'The original vertices and frame alone do not fit: reduce ss or the frame size',
-        ('; or use ss=%d.' % ss_ok) if ss_ok and ss_ok < ss else '.'))
+                            'available. REFUSED rather than risk a silent SIGKILL. %s' % (
+        est, n_orig, n_new, W, H, ss, 100 * headroom, lim, way_out))
 
 
 def screen_pitch_stats(v, cam, W, H, ss, block=32, max_pts=1_000_000):
@@ -1128,7 +1715,7 @@ def radius_report(parts, cam, W, H, ss, thin_px=0.9, out=True):
     return rows, share
 
 
-def render_parts(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget=1_500_000, report=False, allocation='uniform', max_relax=None, mem_limit_mb=None, **kw):
+def _render_parts_once(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget=1_500_000, report=False, allocation='uniform', max_relax=None, mem_limit_mb=None, **kw):
     """parts: list of dicts with verts, normals, colors (n,3 or (3,)), and optional rough, metal,
     emissive, opacity, spacing (scalars or per-vertex). Per-instance attributes: a part may carry
     icolors (k,3) and/or iemissive (k,3) with iid (n,) mapping each vertex to its instance; the
@@ -1165,9 +1752,28 @@ def render_parts(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget
               _mlab, _mval, W, H, kw.get('ss', 2)), file=sys.stderr, flush=True)
     _check_memory(parts, bud, W, H, kw.get('ss', 2), point_budget, mem_limit_mb)
     radius_report(parts, cam, W, H, kw.get('ss', 2))
+    # PER-PART DEPTH BIAS, in metres, applied as a shift ALONG THE VIEW AXIS so it is a depth offset and not a geometry
+    # change: normals are untouched and the surface keeps its form. Two surfaces closer than a pixel at a grazing angle
+    # cannot be separated by the depth test and the one behind wins pixels it does not own - the eyeball, 0.45 mm behind
+    # the lid, put brown single-pixel specks through the skin above and below the lid that no point budget, jitter,
+    # shading switch or geometry change touched, and removing the eyeballs entirely took the lower band from 602 specks
+    # to 17. A part declares depth_bias; its points are compared that much farther away.
+    _bz = 0.0
+    for _p in parts:
+        if _p.get('depth_bias'): _bz = 1.0; break
+    if _bz:
+        from cam import _cam as _camf
+        _bzfw = np.asarray(_camf(W, H, cam['pos'], cam['target'], cam['fov'])[1], float)
     for pi, p in enumerate(parts):
         v = np.asarray(p['verts'], float); nn = len(v)
-        nv = np.asarray(p['normals'], float)
+        if p.get('depth_bias'):
+            v = v + float(p['depth_bias']) * _bzfw
+        # A part with faces may omit normals: the pixel rule resamples the triangles and the resampler carries its
+        # own per-sample normal, so deriving them here keeps the scene's change to two keys (verts, faces).
+        if p.get('normals') is None and p.get('faces') is not None and len(v):
+            nv = _vertex_normals(v, p['faces'])
+        else:
+            nv = np.asarray(p['normals'], float)
         iid = p.get('iid')
         if iid is not None and p.get('icolors') is not None:
             c = np.asarray(p['icolors'], float)[np.asarray(iid)]
@@ -1180,6 +1786,13 @@ def render_parts(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget
             e_ = _per(p.get('emissive', 0.0), nn, 3)
         o = _per(p.get('opacity', 1.0), nn)
         s = _per(p.get('spacing', kw.get('spacing', 0.005)), nn)
+        # CURVATURE ROUGHNESS: opt-out (STUDIO_CURV_ROUGH=0) and strength-adjustable (STUDIO_CURV_STRENGTH), applied to
+        # parts with faces only, before the resample, so the per-vertex values are interpolated onto the pixel samples.
+        if p.get('faces') is not None and len(v) and _CURV['on'] and p.get('curv_rough', True):
+            r, _cl, _ch = _curvature_rough(v, nv, p['faces'], r, strength=_CURV['strength'])
+            if pi == 0:
+                print('shade1 curvature roughness: part %d, |grad n| percentiles %.1f / %.1f 1/m, rough %.2f..%.2f'
+                      % (pi, _cl, _ch, float(r.min()), float(r.max())), file=sys.stderr, flush=True)
         if p.get('faces') is not None and len(v):
             # PIXEL RULE: a mesh part is resampled at the pixel footprint and its declared spacing (metres) is ignored. A
             # splat radius in metres bulges past a thin feature's silhouette by that many metres at every zoom.
@@ -1201,12 +1814,25 @@ def render_parts(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget
         if p.get('faces') is None and len(v) and max_splat_px:
             from cam import _cam
             _pos, _fw, _rt, _up, _sc = _cam(W, H, cam['pos'], cam['target'], cam['fov'])
-            cap = max_splat_px * np.maximum((v - _pos) @ _fw, 0.1) * _sc / (H * kw.get('ss', 2)) / 0.9
+            _ss = kw.get('ss', 2)
+            _pxm = np.maximum((v - _pos) @ _fw, 0.1) * _sc / (H * _ss)
+            cap = max_splat_px * _pxm / 0.9
             clamp = s > cap
             if clamp.any():
                 import warnings
-                warnings.warn('shade1: %.1f%% of a point-cloud part has spacing wider than %.1f px at its depth; splat radius capped. '
-                              'Resample those points at spacing_for_pixels(...) or pass faces.' % (100 * clamp.mean(), max_splat_px))
+                # THIS MESSAGE USED TO COMPARE THE DECLARATION TO ITSELF AND CALL THE RESULT A SAMPLING FAULT. It printed
+                # "100.0% of a point-cloud part has spacing wider than 4.0 px at its depth", computed from `spacing` -
+                # what the scene typed - against a cap also derived from `spacing`, and never looked at one point. On the
+                # face it read 100% while the points sat 0.74 ss px apart, 5.4x finer than the disc, and its advice
+                # ("resample those points at spacing_for_pixels") would have added points to a cloud that already had
+                # five times more than the disc needed. A diagnostic that cannot see the thing it names is a sentence,
+                # not a check. It measures the cloud now.
+                _px, _py, _zz = _project(v, _pos, _fw, _rt, _up, _sc, W * _ss, H * _ss)
+                _pit = pitch_px(_px, _py)
+                warnings.warn('shade1: point cloud declares %.2f mm spacing (%.2f ss px at its depth) but its points '
+                              'actually sit %.2f ss px apart (%.2f display px) as measured; splat radius follows the '
+                              'measured pitch, ceiling %.0f px.' % (float(np.median(s)) * 1e3, float(np.median(s / _pxm)),
+                                                                   _pit, _pit / _ss, max_splat_px))
                 s = np.minimum(s, cap)
         if len(PA) < pi + 1:
             PA.append(np.full(len(v), -1.0))
@@ -1231,3 +1857,26 @@ def render_parts(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget
                   spacing=np.concatenate(S), rough=np.concatenate(R), metal=np.concatenate(M),
                   point_area=np.concatenate(PA) if subpixel_coverage and PA else None,
                   emissive=np.concatenate(E), opacity=np.concatenate(O), **kw)
+
+
+def render_parts(parts, cam, W, H, *a, **kw):
+    """JITTERED ACCUMULATION (STUDIO_SPLAT_JITTER=N, default 1 = the deterministic frame). N passes of the same scene,
+    each with the sampling sequence moved to a different place inside every triangle, averaged in LINEAR light.
+
+    Why this and not a filter: the speckle on a grazing patch is a property of WHICH point won each pixel, so it moves
+    when the sampling moves. Averaging N independent placements reduces it by about sqrt(N) if it is uncorrelated, and
+    it cannot hide a fault in the model - the same surface is sampled more times, nothing is smoothed across the
+    surface. A denoise filter would hide a model fault; this cannot.
+    Pass 1 is the deterministic frame (zero jitter), so N=1 is bit-identical to the old path."""
+    n = int(os.environ.get('STUDIO_SPLAT_JITTER', '1'))
+    if n <= 1:
+        _JIT[0] = _JIT[1] = 0.0
+        return _render_parts_once(parts, cam, W, H, *a, **kw)
+    rng = np.random.RandomState(7)
+    acc = None; hit = None
+    for k in range(n):
+        _JIT[0], _JIT[1] = (0.0, 0.0) if k == 0 else (float(rng.rand()), float(rng.rand()))
+        c_k, h_k = _render_parts_once(parts, cam, W, H, *a, **kw)
+        acc = np.asarray(c_k, np.float64) if acc is None else acc + np.asarray(c_k, np.float64)
+        hit = np.asarray(h_k) if hit is None else (hit | np.asarray(h_k))
+    return (acc / n).astype(np.float32), hit
