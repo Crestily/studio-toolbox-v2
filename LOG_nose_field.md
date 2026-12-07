@@ -346,3 +346,25 @@ The second half of the lesson: with the tube in place the lip had TWO independen
 met the muzzle and a convex rim from the sulcus carve - and removing either one alone left the other visible. That is why
 six passes looked like one stubborn fault. When a fault survives a fix that should have killed it, the next question is
 not "why did the fix fail" but "is there a second fault".
+
+## Dorsum: the curve is the input now (18:19)
+
+First attempt was to move the two crested wedges onto the nasion-tip chord. It made both measures worse - tip projection
+19.26 -> 22.7 mm, outside the Farkas band, and the deviation from the chord 5.3 -> 7.95 mm - which is the lip lesson
+again: a curvature fault is not fixed by moving the masses that make the curve. Reverted.
+
+The dorsum is now a chain of 13 spheres whose FRONT lies on the nasion-tip chord by construction, radius 4 mm at the root
+to 9 mm at the tip, so the straight line is the input rather than something the union is asked to produce. The two crested
+wedges are gone; the tip ball, the alae and the columella are untouched, so projection does not move.
+
+  front y   z 30 -93.1   z 18 -100.8   z 6 -107.3   z -6 -114.0     (3.1-4.1 mm per 6 mm of height, i.e. straight)
+  deviation from the nasion-tip chord     5.3 -> 2.63 mm, and what is left is at the tip, not on the dorsum
+  tip projection                          19.26 -> 19.7 mm, inside Farkas 18-20
+  nasion landmark fixed                   local max of the front profile between z 8 and 34 mm, not the band edge:
+                                          nasion y -90.7 mm at z 30 mm
+
+GATE: mouth_over_nose now returns 1.20 instead of nan, and 1.20 is WRONG - it is 44 mm, and the mouth is about 54. The
+detector has found a slit in the middle of the mouth only. A wrong number that looks like a value is worse than nan, and
+it is the same detector: it is still measuring the deepest hollow in a band. The model that was going to replace it was
+derived for tube lips and the lips are displacements now, so the model has to be re-derived before it can be the
+instrument. Gate stays red.

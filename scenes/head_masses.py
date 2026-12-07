@@ -75,8 +75,21 @@ def _head(h, ears=True):
     if 'temple' not in HEAD_OFF:
         for f in sym(lambda s: E((s * 0.060, -0.0375, 0.020), (0.014, 0.030, 0.034))): add(f, 0.012)   # temple: front at y -71.5 mm, holds the surface behind the lateral orbital rim     # masseter / parotid fill between the cheekbone and the ear (the hollow behind the zygomatic)
     nx = o['nose_x']
-    if not ({'bridges', 'masses'} & NOSE_OFF): add(E((nx, -0.0705, 0.002), (0.0075, 0.016, 0.018), (-12, 0, 0), power=3.2), 0.008)    # upper bridge: a crested wedge, root pulled back for the nasion dip
-    if not ({'bridges', 'masses'} & NOSE_OFF): add(E((nx, -0.091, -0.012), (0.010, 0.016, 0.020), (-14, 0, 0), power=3.2), 0.012)     # lower bridge: crested, the line stands proud
+    # THE DORSUM IS ONE STRAIGHT RUN, BUILT AS THE CURVE. Two crested wedges could not make a straight line: their union
+    # has an inflection wherever one ends and the next begins, and an inflection is what the eye reads as a hump. The
+    # dorsum is now a chain of spheres whose FRONT lies on the nasion-tip chord by construction, so there is no curve to
+    # get wrong - the line is the input. Radius grows from 4 mm at the root to 9 mm at the tip, which is the dorsum's
+    # own width, and the join to the face is lateral, where a nose is convex anyway.
+    if not ({'bridges', 'masses'} & NOSE_OFF):
+        for _i in range(13):
+            _t = _i / 12.0
+            _r = 0.0040 + 0.0050 * _t
+            _fy = -0.0905 - 0.0235 * _t              # the chord: nasion y -90.5 mm at z 30, tip y -114.0 mm at z -12
+            _cz = 0.0300 - 0.0420 * _t
+            add(E((nx, _fy + _r, _cz), (_r, _r, _r)), 0.006)
+    # (the two crested wedges that used to be here: upper E((nx,-0.0705,0.002),(0.0075,0.016,0.018)) and lower
+    #  E((nx,-0.091,-0.012),(0.010,0.016,0.020)), both power 3.2)
+
     if 'masses' not in NOSE_OFF: add(E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)), 0.010)                           # tip ball, above the alae
     if 'masses' not in NOSE_OFF:
         for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068, 0.0105, 0.0092), (0, 0, s * 15))): add(f, 0.007)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
