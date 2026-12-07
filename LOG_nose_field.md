@@ -532,3 +532,25 @@ not a shape.
 
 Ear size, same measurement: 73 mm tall (z 28 to -45) and 28 mm front-to-back. A male ear is 60-65 x 30-35. So it is 8-13 mm too tall and 2-7 mm
 too narrow - which is the bowl step, after the position.
+
+## The ear's bowl: two constructions tried, both fail, and why (19:29)
+
+The ear after the position move is a flat leaf: 73 mm tall, 28 mm deep, 10 mm standing proud of the skull. It has a rim and a shallow dimple.
+A bowl needs a WALL around a FLOOR, and the ear has no floor because the plate it is carved into is only 10 mm proud of the skull.
+
+Attempt A - one deep concha: a single carve 26 x 38 mm, cutting from x 77 out, 8 mm into the plate, plus a shallower rear bowl, plus the ear
+shortened at the lobe to 63 mm tall. Result: the carve eats the rim's outer face, and because the carve's own fillet rolls 3.5 mm on each side of
+an 18 mm wide depression, what is left is a dish. The ear reads as a pillow with a dent. The rim is gone, and a bowl with no rim is a dent.
+
+Attempt B - the helix as a rolled bead, added back after the carve: three posts along the ear's top, back and back-low edge, 3.8 mm beads with a
+3.0 mm blend, so the concha sits between a rolled helix outside and the antihelix inside. Result: the beads read as BEADS. Three lumps stuck on the
+outside of the ear, each with its own edge, because a post is a displacement of the surface it sits on and a bead has no length.
+
+The reason both fail is not the numbers, it is the construction. The ear's OUTLINE is three overlapping ellipsoids, so its silhouette is a blob;
+an ear's silhouette is a spiral, with the helix starting at the tragus, running up over the top, down the back and into the lobe. No carve can put
+a spiral outline on a blob, and no post can make a rolled edge out of three beads. The fillet is again as wide as the form: 3.5 mm of blend around
+an 11 mm depression is the depression.
+
+So the ear goes on the FIELD LIST with the brow, the zygomatic, the buccal fill and the antihelix - and it goes there as one item, not four: the
+pinna needs a swept surface of its own (an outline curve plus a rim roll plus a bowl), not another ellipsoid and not another carve. The position
+move stands and is committed (10c8246b); the shape waits for the field.
