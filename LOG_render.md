@@ -806,3 +806,25 @@ the uncapped range test kept the far end of every grazing cell and blew the budg
 Fallback if that still costs too much: capped range test, with the cap chosen by pinhole count against added triangles
 rather than by feel. Either way the judge is the same three numbers: pinholes closed, frame otherwise unchanged, point
 count and pitch reported.
+
+## 19:18 - ss2 works; what tomorrow owes
+
+render2.py now passes `point_budget` (--point-budget / STUDIO_POINT_BUDGET, default 1.30M) and `max_relax`
+(--max-relax / STUDIO_MAX_RELAX, default 1.8), as two separate flags on purpose: a budget that silently changes the
+pitch hides a decision. At 800x800 ss2 on the geometry lane's tree, point_budget 1.30M relaxes the pitch to 1.61 SS px
+and renders in 18 s; at 1.5M it thrashes for over 100 s. Demand at ss2 is 3.78M points (8.9x the ss1 demand, not 4x), and
+3.78M points at 480 B is 1.73 GB before the framebuffer, so full-pitch ss2 does not exist on this box.
+
+The ss2 frame is CLEAN of speckle. A coarse cell is 8 SS px = 8 display px at ss1 and 4 at ss2, so at the same world size
+it spans half the depth range at grazing incidence and drops far fewer triangles. The visibility test is still wrong in
+principle and the adaptive cell is still the correct fix, but it is not standing between us and a face: do it as a
+correctness fix, after the eye work.
+
+TOMORROW, in order:
+1. SCLERA RATIO from a photograph: sclera against the same face's lit cheek in the same light. Name the photograph, state
+   the ratio, then the term in shade1. The sclera is currently the brightest thing in the frame and that makes every other
+   material decision unreadable. It is the highest-value item on the list.
+2. IRIS AND PUPIL built for the size they are seen: 12 mm iris is about 39 display px at 800x800 whole-head. Any
+   striation or collarette that cannot survive 39 px is detail we pay for and never see. Prove it with a crop of the
+   render, not with a close-up. Pupil edge soft enough to read at 39 px, and dark but not absolute.
+3. The adaptive cell test, as a correctness fix.
