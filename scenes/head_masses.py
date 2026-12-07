@@ -23,7 +23,7 @@ ASYM = 0.0      # millimetres: independent small offsets of eye line, nose bridg
                 # A presentation face that wants a human asymmetry is a separate, named body built for looking, not this one.
 EARF = float(os.environ.get('MSC_EAR_FILLET', '4')) / 1000
 JAW_F = float(os.environ.get('MSC_JAW_FILLET', '6')) / 1000    # mm: the mandible's own blends (body and jaw angle). 8 pillow, 6 corner, 4 crease
-BROW_F = float(os.environ.get('MSC_BROW_FILLET', '22')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height
+BROW_F = float(os.environ.get('MSC_BROW_FILLET', '12')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height; 12 clean, 10 creases at the lateral end, 8 clearly
 ZYG_F  = float(os.environ.get('MSC_ZYG_FILLET', '32')) / 1000   # mm: zygomatic 22 mm wide - 32 was 1.5x
 BUC_F  = float(os.environ.get('MSC_BUC_FILLET', '30')) / 1000   # mm: buccal + masseter fills, 11-24 mm wide - 30 was up to 2.7x
 NECK_F = float(os.environ.get('MSC_NECK_FILLET', '30')) / 1000  # mm: neck column into the head - the jaw-to-throat turn
