@@ -2200,3 +2200,43 @@ a fact about the junction, and a 3 mm first-to-second gap says the surface there
 
 An attribution is a measurement, so it carries the same duty as any other: point the instrument at an answer that is
 known before trusting it on an answer that is not. A shortlist has no known-null.
+
+## The commissure refine: the ends do not come up, and the taper is why (Dec 7, 12:35)
+
+MSC_CORNER_REFINE=2 refines around the upper border crease's own two ends before the crease is cut - the lid's operator
+applied at the mouth corner, to 0.43 mm. Density within 4 mm of the crease end: 28 vertices and a 1.69 mm median edge
+before, 309 / 337 vertices and 0.43 mm after. The refine lands exactly where it was asked to, so the read below is a
+read of the corner at four times the density.
+
+Dihedral along the same curve, same instrument on every mesh (max within 0.6 mm of each of the 15 samples, every
+4.1 mm):
+
+                       left end   right end   body max   body median-of-max
+  shipping (m31)         17.0       13.3       151.9        70.5
+  0.43 mm refine         13.5       14.4       168.8        70.3
+
+The ends do not come up. Density was not the fault, so this is a real null and not an instrument failure.
+
+The cause is the operator's own taper. crease_field.crease fades the depth by smoothstep(0, taper, u) * smoothstep(0,
+taper, 1-u) at taper 0.25, so over the last quarter of the curve - 6 mm of a 49 mm border - the depth goes to zero by
+construction. A groove whose depth goes to zero has no wall to turn, at any resolution. Proven by changing only the
+taper at the refined corner (MSC_MOUTH_BTAPER 0.25 -> 0.06, a 3 mm fade):
+
+  taper 0.06             67.8       25.8       168.8        75.1
+
+The left end now sits inside the body's family; the right end rises to 25.8 and does not reach it. The outermost bin
+(|x| 24.7) stays low at both corners under every setting, because that is where the curve stops: a groove must end
+somewhere, and its last vertex cannot turn.
+
+CORRECTION to the 12:31 entry: the 4.48 mm there was the distance from the commissure point to its six nearest
+vertices, not the local edge length. The local median edge at the crease end is 1.69 mm, the base cell. What that
+number did find is that the corner point had no vertex within 4.2 mm of it - the corner itself was unsampled - which
+is what the refine fixed. The edge length was never 4.48 mm.
+
+Also: this instrument reports 17.0 at the left end on the shipping mesh where the 12:31 read gave 11.6. The bin edges
+differ between the two scripts; every row above comes from the one script, so the rows are comparable to each other and
+the 11.6 is not comparable to them.
+
+STILL WRONG after the refine: the refine put a 168.8 deg spike at x -17.6 (16 edges over 20 deg, against 45.0 and 7
+before) - a sliver in the transition stitching, not shape, and it is there at both tapers. And the two corners are
+asymmetric at the same taper, 67.8 against 25.8, so the border does not meet its two commissures the same way.
