@@ -46,14 +46,18 @@ def mask(V, best):
 
 LIP = ((-0.020, 0.020), (-0.105, -0.080), (-0.062, -0.048))
 CHEEK = ((0.030, 0.062), (-0.095, -0.060), (-0.020, 0.010))
+BROW = ((-0.030, 0.030), (-0.090, -0.055), (0.022, 0.042))
+_ec = HM.eye_center(1)
+EYE = ((_ec[0] - 0.013, _ec[0] + 0.013), (_ec[1] - 0.016, _ec[1] + 0.004), (_ec[2] - 0.011, _ec[2] + 0.011))
 def reg(V, best, box):
     (xr, yr, zr) = box
     return (V[:, 0] >= xr[0]) & (V[:, 0] <= xr[1]) & (V[:, 1] >= yr[0]) & (V[:, 1] <= yr[1]) & (V[:, 2] >= zr[0]) & (V[:, 2] <= zr[1]) & (best > 0)
 
-print('join_mm %.1f' % JM); print('amp_mm   L_mm   UPPER LIP p50   p90   |  cheek p50  |  FACE p50  |  whole p50   max disp mm')
+print('join_mm %.1f' % JM); print('amp_mm   L_mm   UPPER LIP p50   |  eye p50  |  brow p50  |  cheek p50  |  FACE p50')
 for a in amps:
     V = V0 if a == 0 else HM._join_fill(V0.copy(), F, J, amp=a, L=L, join_mm=JM)
     b = rate(V); fm = mask(V, b)
-    print('%6.3f  %5.1f   %11.1f  %5.1f   |  %8.1f  |  %8.1f  |  %8.1f   %6.3f' % (
-        a * 1e3, L * 1e3, np.percentile(b[reg(V, b, LIP)], 50), np.percentile(b[reg(V, b, LIP)], 90),
-        np.percentile(b[reg(V, b, CHEEK)], 50), np.percentile(b[fm], 50), np.percentile(b[b > 0], 50), a * 1e3))
+    print('%6.3f  %5.1f   %11.1f  |  %7.1f  |  %8.1f  |  %8.1f  |  %8.1f' % (
+        a * 1e3, L * 1e3, np.percentile(b[reg(V, b, LIP)], 50),
+        np.percentile(b[reg(V, b, EYE)], 50), np.percentile(b[reg(V, b, BROW)], 50),
+        np.percentile(b[reg(V, b, CHEEK)], 50), np.percentile(b[fm], 50)))

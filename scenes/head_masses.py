@@ -596,7 +596,9 @@ def _head(h, ears=True):
         # terms on the same grid would share chunks: measured at 04:29, five chunks built with a typed-in term were
         # reused for a measured one. The term's own signature is part of the directory instead.
         import hashlib as _hl
-        if PRIM or BULGE > 0: _payload = repr(('prim', PRIM_D, PRIM_DB, PRIM_FRAC, PRIM, BULGE, BULGE_F)).encode()
+        # THE FILLET RADII ARE FIELD INPUTS. A chunk built with 20 mm zygomatic blends must never be reused for one built
+        # with 24 mm, and the slab plan identity carries the grid, not the field. Fifth silent-fault class prevented.
+        if PRIM or BULGE > 0: _payload = repr(('prim', PRIM_D, PRIM_DB, PRIM_FRAC, PRIM, BULGE, BULGE_F, ZYG_F, BUC_F, CHIN_F, BROW_F, JAW_F, NECK_F, EARF, ANTI_F)).encode()
         elif FORM: _payload = repr([(round(t[0],6), round(t[1],6), round(t[2],6), round(t[3],6), round(t[4],6)) for t in _FORM_CACHE[0]]).encode()
         else: _payload = b'curv_all'
         _sig = _hl.md5(_payload).hexdigest()[:8]

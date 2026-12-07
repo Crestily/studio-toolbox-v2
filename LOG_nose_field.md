@@ -1363,3 +1363,36 @@ Cheek 3.5 -> 3.6 / 3.7 at every amplitude, face p50 3.4 -> 3.3. So the mechanism
 material along the normal at a crease adds curvature of its own instead of removing the crease. The turn at a rounded union
 is set by the fillet radius (about 1/r, and h is 1.7 mm), so the lever for the cheek, chin and brow is the FILLET RADIUS on
 the masses that join there, not a shape term and not a construction rebuild.
+
+## 05:26 FILLET BUILD: THE BLEND WIDTH IS THE LEVER, AND IT BOUGHT FOUR REGIONS WITHOUT TAKING A FEATURE
+
+Primitive identical to v4 (min(4 mm, 25%)), only the blend radii changed: zygomatic 20 -> 24 mm, buccal 16 -> 20, chin 14
+-> 18, brow 12 -> 14. 143,987 verts, cache 6444b610, slabs /tmp/slab_fil1.
+
+  measure                     v4       fil1     change
+  FACE p50 (headline)         3.4       3.2     -0.2
+  FACE p90                   19.0      19.1      flat
+  whole-head p50              1.2       1.2      flat
+  turn share at joins        11.7%     11.0%    -0.7
+  eye +1 p50                 10.9       9.7     -1.2  (-11%)
+  cheek +1 p50                3.5       3.2     -0.3
+  cheek +1 p90               13.5      11.1     -2.4  (-18%)
+  brow p50                    4.5       4.5      flat
+  brow p90                   19.6      15.5     -4.1  (-21%)
+  chin p50                    4.6       4.6      flat
+  chin p90                   31.1      32.7     +1.6  worse
+  upper lip p50              13.7      13.5     -0.2
+  upper lip p90              38.0      68.8     WORSE, max 278 (was 245)
+  nose p50                    7.1       7.1      flat
+
+Eye join share 77.4% -> 75.7%, brow 39.6% -> 37.6%, cheek 14.0% -> 11.5%.
+
+My own read of the two frames against v4: the cheek's plate edge is genuinely reduced - the diagonal crease across the cheek
+is much fainter and the boundary into the jaw is smoother - and the malar swell is STILL READABLE as a rounded mass, so this
+did not buy smoothness by deleting the feature. The brow ridge survives at 4.5 with a 21% drop in p90. The chin did not
+improve and its p90 got worse; the chin-to-neck ramp is unchanged. The upper lip got a new sharp thing at the left mouth
+corner: p90 68.8 against 38.0 and max 278 against 245. That is a regression and it is at the lip, which is the construction
+fault we already knew about - the wider chin blend has changed the crease where the lip meets it.
+
+Also: the slab signature now includes the fillet radii. It did not, and a chunk built at 20 mm zygomatic blends would have
+been reused for one built at 24 mm. Fifth silent cache-key fault prevented.
