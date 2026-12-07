@@ -119,8 +119,8 @@ def _head(h, ears=True):
             _y = -0.0946 - 0.0040 * _t
             add(E((mx * 0.5 + sg * 0.0040, _y, _z), (0.0024, 0.0024, 0.0018)), 0.002)
     add(E((mx, -0.0905, -0.0518), (0.0042, 0.0048, 0.0034), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud
-    for f in sym(lambda s: E((eye_center(s)[0], -0.0705, 0.0283 + o['eye_z'][s]), (0.0165, 0.0095, 0.0042))): add(f, 0.004)   # upper lid bulk: pulled back 5 mm in y so its front sits BEHIND the swept margin ring. It used to reach y -85 mm against the ring's -79.9, so the bulk covered the margin and its own lower edge - which is 1.5 mm above the eye axis, not 3.7 - became the visible top of the opening, which is what made the iris sit high in the fissure
-    for f in sym(lambda s: E((eye_center(s)[0], -0.0710, 0.0131 + o['eye_z'][s]), (0.0175, 0.0090, 0.0038))): add(f, 0.004)  # lower lid bulk: same pull-back, so the ring is the margin on both sides
+    # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
+    # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
     # LIDS SWEPT OVER THE GLOBE. The two thin ellipsoids above sat in front of the ball with nothing joining them to it,
     # so the aperture showed the socket wall between the lid edge and the globe - the marble-in-a-socket read. The margin
     # is now a ring of spheres at a constant distance from the globe centre: centre R + 2.4 mm, radius 2.0 mm, so the
@@ -129,11 +129,29 @@ def _head(h, ears=True):
     #                                      roll's INNER edge is the aperture and the aperture carve clears it instead of cutting it
     for _s in (1, -1):
         _ec = np.array(eye_center(_s), float)
-        for _k in range(24):
-            _t = 2 * np.pi * _k / 24.0
-            _d = np.array([AP_A * np.cos(_t), -0.0035, AP_B * np.sin(_t)])
-            _d /= np.linalg.norm(_d)
-            add(E(tuple(_ec + _d * (EYE_R + 0.0024)), (0.0020, 0.0020, 0.0020)), 0.002)
+        # THE SHEET IS THE LID. No bulk ellipsoids behind it: they were deciding the aperture (their inner edges at
+        # 3.6 mm above and below the axis = a 7.2 mm opening) and the sheet was a rim on a rim. Rings run from the
+        # margin outward until they are inside the brow above and the cheek below, so there is no terminating edge
+        # anywhere except at the margin. Margin at 4.0 mm above the axis / 6.0 mm below: the lid cuts the top 2 mm of
+        # a 12.1 mm iris and the lower lid sits at the iris's bottom edge.
+        # THE MARGIN IS AN ELLIPSE, NOT A CIRCLE. The previous block normalised the direction and then scaled it by a
+        # constant radius, which put every sample at 13.0 mm from the globe centre whatever A and B were - the rings
+        # were circles and a circle can only make a circular opening. The points are now the ellipse itself:
+        # 26 mm wide, 4.0 mm above the axis and 6.0 mm below it, so the lid cuts the top 2 mm of a 12.1 mm iris and the
+        # lower lid sits at the iris's bottom edge. The canthi taper past the globe's limb (13.0 > 12.5), which is why
+        # the corners are lid meeting lid and the middle is eyeball. Each ring outward grows the ellipse and steps the
+        # whole curve back in y, so the sheet drapes back into the brow above and the cheek below instead of floating.
+        for _k in range(6):
+            _A = 0.0130 + 0.0022 * _k
+            _Bu = 0.0040 + 0.0024 * _k
+            _Bd = 0.0060 + 0.0024 * _k
+            _dy = -0.0080 + 0.0016 * _k
+            _r = 0.0018 + 0.0005 * _k
+            for _i in range(30):
+                _t = 2 * np.pi * _i / 30.0
+                _B = _Bu if np.sin(_t) >= 0 else _Bd
+                _p = _ec + np.array([_A * np.cos(_t) - 0.0015, _dy, _B * np.sin(_t)])
+                add(E(tuple(_p), (_r, _r, _r)), 0.002)
         # CANTHAL TISSUE. The fissure is wider than the globe at both corners - 26 mm against a 25 mm ball - and the
         # corners are closed by tissue, not by shrinking the opening. Inner: caruncle and plica. Outer: the two lid
         # rolls meet, so there is no gap between them at all.
