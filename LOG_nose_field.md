@@ -286,3 +286,28 @@ The projection is not the fault. The fault is that the dorsum is not a line: it 
 is what reads as an old man's nose. A clinical dorsum deviates under about 1.5 mm from the chord. The nasion landmark in
 my measurement is not trustworthy yet - it lands on the band edge at z 32, which is the forehead - so the angle quoted
 is the subnasale-to-tip line, not a nasion-to-tip chord.
+
+## Mouth width, and three instruments that do not measure a mouth (18:08)
+
+GEOMETRY: the lip tubes went from +-29.5 to +-31.4 mm a side and the corner hollow with them. The crest radii were not
+touched, so the crease runs 1.9 mm further out each side before the fillet can no longer bridge the gap between the two
+crests. Model, from the axes and radii: the gap between the upper crest's lower envelope and the lower crest's upper
+envelope exceeds the 2.5 mm fillet at xn 0.87, so the line ends at x 27.3 mm = 54.6 mm across, against the 53.5 mm
+target. The same model on the previous state gives 51.3 mm, and the frame measured 50.2 mm there, so the model is worth
+1.1 mm. It is a model, not a measurement, and it is labelled as one.
+
+DETECTOR: still red, and I could not fix it in this run. Three formulations, all wrong:
+  1. slit >= 1.2 mm behind the crests in a z band - the original. It measures the deepest hollow in the band, which was
+     the mouth until a sulcus was put in the band, and now returns nan.
+  2. crease between the two crests, depth = p[crease] - min(crest). Runs away to the band edge: beyond the commissure the
+     cheek's own concavity is 3.5-5 mm deep, deeper than the mouth's 0.8-1.2 mm, so the last x that passes is the edge.
+  3. protrusion of the crease against the skin above and below it. The reference rows are themselves lip, so the sign
+     comes out negative everywhere.
+And the two image instruments disagree with each other on the same frame (45.3 mm against 73.0 mm), which is the proof
+that neither is measuring the mouth. Gate stays red until there is an instrument that agrees with itself.
+
+PAD: the bright band under the lower lip is not the sulcus. The sulcus is now 3.5 mm below it and the band is still
+there, and it is not the under-fill light either - the band survives with that light removed (sheet, lower panel). It is
+the convex join where the lower lip's tube meets the muzzle, narrowed by dropping the tube fillet from 2.5 to 1.5 mm and
+not removed by it. A union of two masses has a convex join by construction; the fix is for the muzzle below the lip to sit
+behind the lip's edge by more than the fillet, and that is a change to the muzzle, not to the lip.
