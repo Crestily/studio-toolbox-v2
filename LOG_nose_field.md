@@ -805,3 +805,23 @@ everywhere. mass1.tube already does tapered capsule chains (it is what the lip t
 needed. Two things to measure before committing: the rim-to-ball gap (want 0 +- 0.2 mm all the way round, measured
 by the same probe as above) and the number of head verts inside the ball (the reason the slot's y half-axis went
 from 20 to 32 mm was 6,130 of 24,933 verts buried at h 0.4; that count must stay at 0).
+
+## THE LID ROLL: IT REACHES THE BALL, AND IT TEARS AT h 1.7 (03:33, FAILED, OFF BY DEFAULT)
+
+Built as described above: a capsule chain of radius 1.2 mm whose centreline is the fissure lens at radius R + 0.2 mm,
+fused to the skin at 1.2 mm of fillet, with the eye slot cutting its inner half. MSC_LIDROLL=1, default 0, so the
+committed face is unchanged.
+
+WHAT IT FIXED. Distance from the fissure curve to the nearest surface vertex, and that vertex's distance to the ball:
+  before: min -2.26  mean +1.07  max +4.45 (side +1);  min -1.57  mean +1.27  max +4.45 (side -1)
+  after:  min -1.33  mean -0.11  max +1.07 (side +1);  min -1.54  mean -0.11  max +0.62 (side -1)
+The mean goes from +1.07 / +1.27 mm off the ball to -0.11 mm, i.e. the margin now sits ON the sphere, and the spread
+drops from 6.7 mm to 2.4 mm. The construction is right.
+
+WHAT IT BROKE, and why it is not committed as the face. 459 (side +1) and 418 (side -1) head verts end up INSIDE the
+ball, and the 800 px frame shows the upper lid torn: a serrated notch with speckled holes above the iris. The roll is
+1.2 mm = 0.7 cells at h 1.7, and the slot (26 x 10 mm, half-axes 13 and 5.0) is NARROWER than the lens at its top
+and bottom (5.08), so the slot does not cut the roll's inner half cleanly there - it eats through it in patches. Two
+fixes to try next, in this order: widen the slot's z half-axis to 5.3 mm so it cuts the roll everywhere, and raise the
+roll radius to 2.5 mm (1.5 cells) so the mesh can hold it. If neither reads at h 1.7, the lid mass is the SECOND
+piece of evidence that h is the wall, not the operator.

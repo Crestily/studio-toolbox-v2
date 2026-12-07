@@ -56,6 +56,17 @@ LID_OFF = float(os.environ.get('MSC_LID_OFF', '0.45')) / 1000    # mm: groove ce
 LID_RIDGE = float(os.environ.get('MSC_LID_RIDGE', '0.0')) / 1000   # mm: roll outside the groove. OFF: one operator, one loop
 LID_RW = float(os.environ.get('MSC_LID_RW', '2.6')) / 1000      # mm: the roll's width
 LID_N = int(os.environ.get('MSC_LID_N', '28'))                  # samples around the loop
+# THE LID AS A ROLL ON THE BALL. The fissure is 25.56 x 10.16 mm on a 25 mm ball, which can only be a LENS on that
+# sphere: canthi at the equator (half-width 12.78 against R 12.5), centre 5.08 mm tall and 11.4 mm forward of it.
+# A carve cannot make that edge because its rim is wherever the SKIN is, and the skin is 1 to 4.4 mm off the ball.
+# So the margin is a tube of radius LID_RR whose centreline is that lens at radius R + LID_CLR, fused to the skin;
+# the eye slot then cuts its inner half and the edge that survives is on the sphere, gap = the clearance.
+LIDROLL = os.environ.get('MSC_LIDROLL', '0') == '1'
+LID_RR = float(os.environ.get('MSC_LID_RR', '1.2'))            # mm: the roll's radius
+LID_CLR = float(os.environ.get('MSC_LID_CLR', '0.2')) / 1000   # mm: clearance between the roll's centreline and the ball
+LID_FA = float(os.environ.get('MSC_LID_FA', '12.78'))          # mm: fissure half-width
+LID_FB = float(os.environ.get('MSC_LID_FB', '5.08'))           # mm: fissure half-height
+LID_ROLL_F = float(os.environ.get('MSC_LID_ROLL_F', '1.2')) / 1000
 LIP_CREST = []      # 0 = SHARP: the join is a crease, which is the vermilion border
 JAW_P = float(os.environ.get('MSC_JAW_POWER', '2.6'))
 JAW_CY = -float(os.environ.get('MSC_JAW_CY', '43')) / 1000
@@ -171,7 +182,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -414,6 +425,17 @@ def _head(h, ears=True):
             post.append((E((s * (0.0710 + EAR_X), ey + 0.0100, ez + 0.0115), (0.0030, 0.0030, 0.0075), (35, 0, 0)), ANTI_F))        # superior crus (to front-up)
             post.append((E((s * (0.0710 + EAR_X), ey + 0.0185, ez + 0.0125), (0.0030, 0.0030, 0.0070), (-25, 0, 0)), ANTI_F))       # inferior crus (to rear-up)
             post.append((E((s * (0.0725 + EAR_X), ey - 0.0030, ez - 0.0040), (0.0034, 0.0042, 0.0058)), 0.0025))          # tragus
+    if LIDROLL:
+        for s in (1, -1):
+            bc = np.array(eye_center(s), float); Rp = EYE_R + LID_CLR
+            a = LID_FA * 1e-3; b = LID_FB * 1e-3
+            t = np.linspace(0.0, 2.0 * np.pi, 21)
+            xs = a * np.cos(t); zs = b * np.sin(t); rr = xs * xs + zs * zs
+            ok = rr < Rp * Rp
+            ys = -np.sqrt(np.maximum(Rp * Rp - rr, 0.0))
+            pts = np.stack([bc[0] + xs, bc[1] + ys, bc[2] + zs], 1)[ok]
+            pts = np.vstack([pts, pts[:1]])
+            add(mass1.tube(pts, np.full(len(pts), LID_RR * 1e-3)), LID_ROLL_F)      # the lid margin as a body on the ball
     V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post, slabs=int(os.environ.get('MSC_SLABS', '1')))
     V = _lower_lip_swelling(V, F, mx, zc=-0.0612 - MOUTH_DZ)
     V = _upper_lip_swelling(V, F, mx, zc=-0.0530 - MOUTH_DZ + UP_DZ, sz=UP_SZ)
