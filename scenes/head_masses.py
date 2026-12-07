@@ -96,22 +96,21 @@ def _head(h, ears=True):
     # stands 8 mm proud of the muzzle instead of 5 and has a round front across its whole width; the axis now FALLS at
     # the ends (-0.0022 m at xn 1) instead of rising, so the corners tuck back and down and the mouth line is not an
     # upturned bow; and the pull-back at the ends grew 8 -> 10 mm so the corner turns into the cheek instead of stopping.
-    pts = []
-    for i in range(15):
-        xn = -1.0 + i / 7.0
-        pts.append((mx + xn * 0.0314, -0.0894 + 0.0100 * xn * xn, -0.0612 - 0.0022 * xn * xn, max(0.0006, 0.0045 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
-    lip_tube(pts, 0.0015)
+    # THE LOWER LIP IS NO LONGER A TUBE. A tube joined to a muzzle is a union of two masses, and a union has a convex
+    # join along its whole length whatever the relative depth - which is the bright band that survived every fillet and
+    # every sulcus. A lip is a soft SWELLING of the face, so it is now a displacement of the fused surface: amplitude
+    # peaking on the crest, falling smoothly to zero at the vermilion border above, at the sulcus below and at the
+    # commissures. There is no join, so there is no rim; the border is where the displacement reaches zero.
+    # (the tube that used to be here: 15 spheres, r 4.5 mm at the crest, +-31.4 mm, axis z -61.2 mm)
+    _LIP_DISPLACE = True
     # upper lip: two lobes meeting at the tubercle. Each lobe's axis rises to a peak at x 0.30 of the half-width and
     # falls to the corners, so the cupid's bow is two lobes with a dip between them, not a notch in a flat edge.
     for sg in (1, -1):
         pts = []
         # the bow: peaks at xn 0.30, a 1.6 mm dip between them, and the whole lobe falls 2.4 mm into the corner so the
         # two lips meet low and back rather than meeting at the middle of the mouth line
-        for i in range(10):
-            xn = 0.02 + 0.98 * i / 9.0
-            bow = 0.0018 * np.exp(-((xn - 0.30) / 0.20) ** 2)
-            pts.append((mx + sg * xn * 0.0311, -0.0881 + 0.0100 * xn * xn, -0.0530 + bow - 0.0024 * xn * xn, max(0.0006, 0.0039 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
-        lip_tube(pts, 0.0015)
+        pass   # the upper lip is a displacement too, built in _upper_lip_swelling below; the tube that used to be here
+               # was two lobes of 10 spheres at r 3.9 mm, +-31.1 mm, crest z -53.0 mm with a 1.8 mm bow
     # PHILTRUM AS TWO FORMS. A groove carved between two columns cannot make a philtrum; the columns have to be
     # material standing proud with the valley being the floor between them. Two chains of spheres, 7.6 mm apart,
     # r 2.4 mm, from the subnasale floor down to the upper vermilion border (z -46 to -37.5). Front y -91.5 mm,
@@ -204,7 +203,9 @@ def _head(h, ears=True):
     # MENTOLABIAL SULCUS: the hollow between the lower lip and the chin, and the reason the lower lip reads as a body with
     # an underside instead of as a shelf. 26 mm wide, 8.4 mm tall, cut 7 mm into the chin at 3.8 mm of fillet - a trough,
     # which is the one thing a carve CAN make, and the lip above it is a mass so the two do not fight.
-    carve.append((E((mx, -0.0850, -0.0750), (0.0210, 0.0100, 0.0065)), 0.0045))   # mouth corners: a hollow 3-4 mm deep over 8-10 mm of run (it was 10 mm over 4, which read as a cliff), at +-25.5 mm so corner-to-corner is 51 mm, inside 1.4-1.6 x nose_breadth
+    # TEST, uncommitted: no sulcus carve at all. The chin mass is already 10 mm behind the lip's front, so the hollow may
+    # not need a carve - and a carve's rim is convex by construction, which is the bright crescent under the lip.
+    # carve.append((E((mx, -0.0850, -0.0750), (0.0210, 0.0100, 0.0065)), 0.0045))   # mouth corners: a hollow 3-4 mm deep over 8-10 mm of run (it was 10 mm over 4, which read as a cliff), at +-25.5 mm so corner-to-corner is 51 mm, inside 1.4-1.6 x nose_breadth
     if ears:
         # ear, 60 mm tall: helix rim (thicker toward the lobe), concha bowl deeper at the front, ear canal, antihelix Y, tragus, lobe
         for s in (1, -1):
@@ -221,7 +222,46 @@ def _head(h, ears=True):
             post.append((E((s * 0.0710, 0.0185, ez + 0.0125), (0.0030, 0.0030, 0.0070), (-25, 0, 0)), 0.003))       # inferior crus (to rear-up)
             post.append((E((s * 0.0725, -0.0030, ez - 0.0040), (0.0034, 0.0042, 0.0058)), 0.0025))          # tragus
     V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post)
+    V = _lower_lip_swelling(V, F, mx)
+    V = _upper_lip_swelling(V, F, mx)
     import multiscale1; return multiscale1.weld_short(V, F, 0.15 * h)
+
+
+def _lower_lip_swelling(V, F, mx, A0=0.0055, xc=0.0314, zc=-0.0612, sz=0.0038):
+    """The lower lip as a displacement of the muzzle's own surface. Peak 5.5 mm on the crest, zero at the border above,
+    the sulcus below and the commissures, and the crest line falls 2.2 mm at the corners the way the tube's axis did.
+    Displaced along the vertex normal, so the swelling follows the surface it belongs to."""
+    n = np.zeros_like(V)
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    for i in range(3): np.add.at(n, F[:, i], fn)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    x, y, z = V[:, 0] - mx, V[:, 1], V[:, 2]
+    u = np.clip(x / xc, -1.0, 1.0)
+    ax = np.clip(1.0 - u * u, 0.0, None) ** 2                     # zero at the commissures, flat across the middle
+    zc = zc - 0.0022 * u * u                                       # the crest falls at the corners
+    az = np.exp(-((z - zc) / sz) ** 2)                             # zero at the vermilion border and at the sulcus
+    front = np.clip((-y - 0.070) / 0.012, 0.0, 1.0)                # the front of the head only
+    d = A0 * ax * az * front
+    return V + n * d[:, None]
+
+
+def _upper_lip_swelling(V, F, mx, A0=0.0048, xc=0.0311, zc=-0.0530, sz=0.0029):
+    """The upper lip, same primitive: a swelling of the muzzle. Its crest carries the bow - two peaks 1.8 mm above the
+    dip at the centre - and falls at the corners, and its falloff is tighter than the lower lip's so the two swells do not
+    merge across the mouth line."""
+    n = np.zeros_like(V)
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    for i in range(3): np.add.at(n, F[:, i], fn)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    x, y, z = V[:, 0] - mx, V[:, 1], V[:, 2]
+    u = np.clip(x / xc, -1.0, 1.0)
+    ax = np.clip(1.0 - u * u, 0.0, None) ** 2
+    bow = 0.0018 * np.exp(-((np.abs(u) - 0.30) / 0.20) ** 2)
+    zc = zc + bow - 0.0024 * u * u
+    az = np.exp(-((z - zc) / sz) ** 2)
+    front = np.clip((-y - 0.070) / 0.012, 0.0, 1.0)
+    d = A0 * ax * az * front
+    return V + n * d[:, None]
 
 if __name__ == '__main__':
     V, F = head(); print(len(V), len(F)); np.savez('/tmp/head.npz', V=V, F=F)

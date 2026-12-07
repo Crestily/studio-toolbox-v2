@@ -311,3 +311,27 @@ there, and it is not the under-fill light either - the band survives with that l
 the convex join where the lower lip's tube meets the muzzle, narrowed by dropping the tube fillet from 2.5 to 1.5 mm and
 not removed by it. A union of two masses has a convex join by construction; the fix is for the muzzle below the lip to sit
 behind the lip's edge by more than the fillet, and that is a change to the muzzle, not to the lip.
+
+## The lips are displacements, and the rim was the carve (18:14)
+
+Both lips are now a displacement of the muzzle's own surface instead of tubes joined to it. Amplitude peaks on the crest
+and falls to zero at the vermilion border, at the commissures and below, along the vertex normal, so there is no join
+anywhere: the border is where the displacement reaches zero and its curvature is whatever the falloff makes it.
+
+  lower lip   5.5 mm peak, crest z -61.2 mm falling 2.2 mm at the corners, sigma_z 3.8 mm, +-31.4 mm
+  upper lip   4.8 mm peak, crest z -53.0 mm with the 1.8 mm bow, sigma_z 2.9 mm, +-31.1 mm (tighter, so the two swells
+              do not merge across the mouth line)
+
+THE RIM WAS THE CARVE, AND I HAD IT WRONG. With the lips as displacements the bright crescent under the lower lip was
+still there, and it survived moving the sulcus down. Removing the mentolabial sulcus carve entirely removes it: the
+sheet's lower panel is the same frame with only that carve gone. So the band was never the lip-to-muzzle join - it was
+the sulcus's own convex rim, which a carve always has. Two conclusions, both worth keeping:
+
+  1. My "it is not the sulcus" was wrong twice. The first test moved the sulcus 3.5 mm and the band stayed, which I read
+     as the sulcus not being the cause; moving a rim does not remove a rim. The test that settles it is deleting, not
+     moving.
+  2. The primitive change was still right and is still needed: with the tube in place the lip had a convex join AND a
+     carve rim, and removing either one alone left the other. Both had to go.
+
+The sulcus is not rebuilt for now. The chin mass is already 10 mm behind the lip's front, so the hollow is the falloff of
+the swelling, not a cut - and that is the only form of it that cannot have a rim.
