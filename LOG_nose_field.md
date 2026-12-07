@@ -181,3 +181,19 @@ two face rings before it becomes `tri_mask`, or widen the `slack` term in `_dema
 The lesson, again, and worse this time: a defect's colour was read as "the background, so a hole", and the hole
 was then assumed to be in the body. The next question after "what colour is it" is "which stage wrote that
 colour", and a mesh can be asked directly whether it is closed. That check takes a second and settles it.
+
+## RULE: a bisect switch is not live until it has shown two different numbers (17:33)
+
+A switch that does not change what it claims to change returns a result that looks exactly like evidence. Twice
+today that produced a false negative and both times it was believed: the ring normalisation that scaled every
+sample to a constant radius, so every aperture was a circle whatever the parameters said, and the two switches
+that were read in `head_masses` but were not in its cache key, so the mesh came back unchanged and 578 px
+matched 578 px to the pixel.
+
+The rule, for every switch and every measurement, not just these: before a negative counts, prove the switch is
+live by running it and showing two different numbers. `MSC_BG` proved itself the moment the patches turned
+magenta. `MSC_NO_LID_SHEET` proved itself when 417 stopped being 578. A switch whose on and off give the same
+reading has told you nothing about the thing you removed - only that you did not remove it.
+
+Corollary for caches: every switch that changes the result belongs in EVERY cache key on the path, and a switch
+missing from one key is invisible until someone compares two numbers that should have differed.
