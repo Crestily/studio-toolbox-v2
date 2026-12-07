@@ -1491,3 +1491,15 @@ skin/ball boundary of a lid that had been pulled off the ball.
 NEXT: threshold the primitive to form masses (say smallest radius above 4-5 mm) and leave detail masses - lid sheet rings,
 caruncle, plica, canthi, nostril and ear details, lip tubes - out of it. One build, then re-measure the cheek (which is what
 the primitive was for) and the eye (which it broke).
+
+## 05:56 THE CHEWED LIP BORDER IS THE RENDERER, NOT THE MESH: the densified front frame has a clean border
+
+Same cache (42146299), same camera, same 800 px, two render settings: /downloads/msc/m4_front_new.png with --no-densify (the
+standing setting) and /downloads/msc/m4_front_dens_new.png densified at a 3M point budget. In the densified frame the lower
+lip's border is a clean rim with no scalloping, the socket rings are smooth, and the nose is smooth; in the standing frame the
+same border is chewed. So the scallop is the point-splat path under-sampling a high-curvature rim, not the crease meeting a
+mesh that cannot hold it. The eyelid crease can go ahead at a smaller radius without inheriting this.
+
+The densified path has its own artifact - blue-grey speckle along the silhouette and a few stray points - so it is a
+diagnostic setting, not a replacement for the standing three. But it settles the question: mesh holds the border, render was
+losing it.
