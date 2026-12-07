@@ -316,7 +316,7 @@ EAR_RIM_RAD = [3.2, 3.6, 3.8, 3.8, 3.6, 3.6, 3.4, 3.4, 3.4, 3.4, 3.4, 3.2, 3.2, 
 # scapha: one closed roll inset from the rim and at the rim's inner wall, so the rim sits on a surface instead of
 # standing off the head. This is the body the first one-surface ear was missing.
 EAR_SC = float(os.environ.get('MSC_EAR_SC', '4.0'))       # mm: how far inboard of the rim the scapha roll runs
-EAR_SC_R = float(os.environ.get('MSC_EAR_SC_R', '3.5'))
+EAR_SC_R = float(os.environ.get('MSC_EAR_SC_R', '5.0'))
 EAR_SC_X = float(os.environ.get('MSC_EAR_SC_X', '0.5'))    # mm: its crest sits this far OUTSIDE the rim's inner wall
 EAR_SC_CY = float(os.environ.get('MSC_EAR_SC_CY', '8.0'))
 EAR_SC_CZ = float(os.environ.get('MSC_EAR_SC_CZ', '-6.0'))
@@ -447,9 +447,9 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # in the key: they are this function's INPUT, not its code.
     import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ALA_SCALE) + str(ALA_F) + str(ALA_ONE) + str(ALAR_GY) + str(ALAR_GY0) + str(ALAR_GW) + str(ALAR_SILL) + str(ALAR_SW) + str(ALAR_SD) + str(ALAR_A) + str(ALAR_Q0) + str(ALAR_W) + str(ZYG_F) + str(BUC_F) + str(CHEEK) + str(CHEEK_C) + str(CHEEK_R) + str(CHEEK_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LID_REFINE) + str(LID_REFINE_R) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(EYE_Y) + str(NOSE_WALL) + str(NOSE_TUBE) + str(LID_BALL) + str(LID_TUBE) + str(LID_TR) + str(LID_TRC) + str(LID_RINGS) + str(LID_SAMPLES) + str(LID_STEP) + str(LID_BSTEP) + str(LID_BU) + str(LID_BD) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(CORNER_REFINE) + str(CORNER_REFINE_R) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(M1_BT) + str(M1_AUP) + str(M1_ZUP) + str(M1_SZUP) + str(M1_ALO) + str(M1_ZLO) + str(M1_SZLO) + str(M1_PH) + str(M1_PHW) + str(M1_PZ0) + str(M1_PZ1) + str(CURV_A) + str(CURV_L) + str(os.environ.get('MSC_VAULT_BLEND','0')) + str(AUC) + str(AUC_CX) + str(AUC_CY) + str(AUC_CZ) + str(AUC_F) + str(AUC_ROT) + str(AUC_RX) + str(AUC_RY) + str(AUC_RZ) + str(LID_TUBE_R) + str(LID_TUBE_TAU) + str(LID_SHEET) + str(LID_SHEET_T) + str(LIPROLL) + str(EAR_ONE) + str(EAR_RIM_R) + str(EAR_ONE_F) + str(EAR_REFINE) + str(EAR_REFINE_R) + str(MOUTH_DZ) + str(UP_DZ) + str(UP_SZ) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
-    V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
+    V, Fc = _head(h, ears, key); np.savez(cf, V=V, F=Fc); return V, Fc
 
-def _head(h, ears=True):
+def _head(h, ears=True, key=None):
     import mass1
     sym = lambda f: [f(1), f(-1)]
     o = asym()
@@ -855,6 +855,13 @@ def _head(h, ears=True):
         import hashlib as _hl
         print('form terms derived from the head (%d): %s' % (len(_FORM_CACHE[0]), _hl.md5(repr([(round(t[0],6), round(t[1],6), round(t[2],6), round(t[3],6), round(t[4],6)) for t in _FORM_CACHE[0]]).encode()).hexdigest()[:8]))
     _wd = os.environ.get('MSC_SLABDIR') or None
+    if _wd:
+        # THE SLAB WORKDIR IS KEYED ON THE SAME IDENTITY AS THE HEAD CACHE. slab1's plan identity carries h, coarse, pad,
+        # slabs, axis, bounds and edges and NOTHING about the field, so a warm directory silently returns the previous
+        # geometry: measured 14:23, MSC_EAR_ONE flipped 1 -> 0 stitched the ear's chunks in 14.4 s and reported the ear's
+        # numbers, and MSC_ALA_SCALE 1.6 returned the same mesh. A geometry edit must never share a slab dir with the
+        # build before it. key is the head-cache key: the source file, the code stamp and every build flag.
+        _wd = os.path.join(_wd, key or 'nokey')
     if _wd and (PRIM or BULGE > 0 or (FORM and _FORM_CACHE[0] is not None) or CURV_ALL):
         # THE CHUNKS MUST BELONG TO THIS FIELD. slab1's plan identity carries the grid, not the field, so two different
         # terms on the same grid would share chunks: measured at 04:29, five chunks built with a typed-in term were
