@@ -2240,3 +2240,40 @@ the 11.6 is not comparable to them.
 STILL WRONG after the refine: the refine put a 168.8 deg spike at x -17.6 (16 edges over 20 deg, against 45.0 and 7
 before) - a sliver in the transition stitching, not shape, and it is there at both tapers. And the two corners are
 asymmetric at the same taper, 67.8 against 25.8, so the border does not meet its two commissures the same way.
+
+## The brow argument: extent, not depth and not z - and the ledge's own surface is the lid (Dec 7, 12:36)
+
+Argued from the two curves that set a ridge's height, not from a candidate list. The brow's front line and the vault's
+surface at the same height, measured at x 0, 8, 16, 24, 32, 36, 40, 44:
+
+  x mm            0      8     16     24     32     36     40     44
+  brow front y  -84.0  -83.9 -83.1  -81.9  -80.1  -78.7  -76.9  -74.1
+  vault  front y -80.2  ...   -74.6   ...   -58.6   ...   -47.7  -41.6
+  ridge height    2.8    3.7   6.4   11.0   16.7   19.8   22.7   24.9
+
+The brow's front recedes 7.1 mm from the midline to x 44. The bone at the same height recedes 32.5 mm to x 40. A ridge's
+height is the gap between those two curves, so the ridge GROWS to the outside - 2.8 mm at the midline, where a real
+supraorbital ridge is 3 to 6 mm, and 22.7 mm at x 40, four to seven times a real one. That is the opposite of a brow:
+heavy over the inner orbit, fading into the temporal crest.
+
+Which of the three, by measurement rather than by preference:
+
+  z:  the brow's centre moved up 6 mm changes the height at x 40 from 22.7 to 22.1 - 0.6 mm. Inert.
+  ry: the depth sets the midline height, which is already right at 2.8 mm; lowering it flattens the part that is correct.
+  rx: the extent alone moves the lateral end. rx 46 -> 40 takes x 40 from 22.7 to 16.9 and x 36 from 19.8 to 17.6,
+      midline unchanged at 2.8. rx 36 takes x 36 from 19.8 to 12.7, midline unchanged.
+
+So the extent is the fault, and even rx 36 leaves 12.7 mm at x 36 - twice a real ridge - because the deeper cause is
+that one ellipsoid's front line is nearly flat in x while the bone curves away under it. The construction fix is a brow
+whose depth falls off in x faster than the vault does, not a narrower ellipse with the same flat front.
+
+CORRECTION, and it has to land before any build: at x 40 the visible surface is not the brow. The surface point
+(40, -81.6, 20) is 0.83 mm from the lid mass (field 80) and the brow is 8.06 mm behind it; at (40, -81.8, 30) the lid
+stands 4.9 mm in front of the brow's own front at -76.9. The brow was the minimum at P1 only because P1 sits at y -65.2,
+16 mm inside the surface. So the ledge at x 40 is the lid mass's outer end with the brow's buried front behind it, and
+the 14 mm blend between them is what turns. Shortening the brow's extent moves the back of that step forward and
+reduces it; it does not remove the lid's own overhang.
+
+Second fault in the same box, unfixed and not yet attributed: the 8 x 12 mm box at x 40, z 20 carries 949 edges over 35
+deg, most of them at 172 to 179 deg, centred on x 41 to 44 at the lateral canthus. That is a near-folded lid margin,
+not a soft turn, and it may be what reads as the ledge.
