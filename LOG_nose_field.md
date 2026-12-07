@@ -1032,3 +1032,28 @@ correlation length - separates the two surfaces that the median alone calls a 5x
 level with a correlation length of order 5 to 15 mm: form at anatomical scale, not a ripple at 2 mm and not a plateau
 that never decays. The scan's correlation length is the missing reference and it needs the scan arrays, which are not
 on this box.
+
+## 04:26 THE JOIN RATIO, BUILT AND MEASURED - AND IT DOES NOT CATCH THE CORDUROY EITHER
+
+`scripts/join_ratio.py`: captures the 451 mass fields (they are h-independent, so they are captured by a coarse build
+that raises on the rim gate after the capture), evaluates every mass's own |field| on the vertices of a stated mesh, and
+calls a vertex AT A JOIN when a SECOND mass's boundary lies within 2 mm of it. Then the share of the surface's total
+turning that happens at those vertices.
+
+  committed head (p50 1.2): joins are 2.4% of the surface and carry 10.7% of all turning;
+                            median turn inside a mass 1.1 deg/mm, at a join 9.0 deg/mm
+  corduroy head  (p50 6.4): joins are 2.3% of the surface and carry 3.9% of all turning;
+                            median turn inside a mass 6.3 deg/mm, at a join 12.0 deg/mm
+
+The join ratio does what it was built to do as a description - it says where the turning is - but it does NOT separate
+the two heads in the direction that was expected. The corduroy's inside median rises 5.7x while its join median rises
+only 1.3x, so the join SHARE falls from 10.7% to 3.9%. Read alone, that reads as "becoming one surface", and it is the
+opposite of the truth. The reason is arithmetic: the joins are 2.3% of the surface, so a term that adds turning
+everywhere is always dominated by the interior.
+
+WHAT DOES SEPARATE THEM is the correlation length (04:25): the committed head holds 0.64 of its turn-rate correlation at
+11 mm, the corduroy is down to 0.31 by 4 mm. So the criterion needs all three, and any one of them alone can be passed
+by a texture:
+  level        whole-head p50, the thing being raised
+  where        turn share at joins, which must not collapse
+  whether      correlation length, which must stay of anatomical scale (5 to 15 mm), not 2 mm
