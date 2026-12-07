@@ -641,3 +641,27 @@ And the upper lip is COMPRESSED, not only misplaced. Measured separately on the 
 So moving the mouth down 11 mm is necessary and not sufficient: the philtrum is 6.5 mm where it should be 13-15, and the upper lip is 3.5 mm
 where it should be 7-8. The muzzle itself has to gain height between the subnasale and the stomion, or the mouth arrives at the right ratio with
 no philtrum above it.
+
+## The muzzle: the position is solved, the form is not (01:00)
+
+Four builds, each rendered at 800x800 ss2 front and profile and measured on the midline. Numbers, then the finding.
+
+  build                              subnasale->stomion  stomion->menton  philtrum  upper lip
+  target                                    20.4              40.8          13-15      7-8
+  base c4c2270c                              9.5              51.7            6.5      3.5
+  T1  mouth complex down 10.3 mm            21.0              40.2           17.0      4.0
+  T2  + upper lip crest +2.8 mm, sz 4.2    21.0              40.2           13.0      8.0
+  T3  + chin boss -72 -> -86                (T2 held)
+  T4  + premaxilla mass 38x26x30, fillet 12 (T2 held)
+
+T2 hits all four targets to the millimetre and it looks WORSE than the baseline. The lips read as a flat wide band: they are swells of the
+surface, and at the right height that surface is the flat front of the mandible and the maxilla's lower face, so a 5 mm Gaussian is a plate
+with no crest line. T3 fixes the crowding under the mouth and makes the chin a ball on the jaw's front. T4 gives the muzzle a raised platform
+with a PANEL EDGE down each cheek where the premaxilla's own border dies on the maxilla - rule 3, on the mass I added to fix rule 3.
+
+So: the mouth's POSITION is a tuning job and it is solved (T2's numbers). The mouth's FORM is a rule-3 rebuild. A lip is a rolled body with a
+crest line, a vermilion border and a corner that turns into the cheek; a displacement of the alveolar face can only inherit that face's border.
+The mouth's form goes on the field list with the ear, the brow, the zygomatic, the buccal fill and the neck's masses - and it goes with the
+premaxilla, because the two are the same rebuild.
+
+Nothing from this section is committed. The tree stays at c4c2270c; the four builds are in the sheet and the diff is kept outside the repo.
