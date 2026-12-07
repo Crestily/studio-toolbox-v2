@@ -681,3 +681,81 @@ The swell is RETIRED as a way of making a lip. It can hit these numbers - T2 did
 displacement of the alveolar face inherits that face's border. A lip is a rolled body: a crest line, a vermilion border, and a corner that
 turns into the cheek. Its edge has to land on an anatomical boundary (the vermilion border, the corner, the nose-lip junction), never on a
 fade in the middle of the cheek - and any mass it sits on has the same obligation (T4's premaxilla died in the open and read as a panel).
+
+## The chin pogonion, and a tool that made the search possible (01:45)
+
+**CORRECTION (01:52). The chin boss was NOT dead, and the first version of this section said it was.** Measured by turning it off: with the boss off the midline is -93.8, -92.3, -88.2, -80.3 at z -66/-78/-86/-94; with it on it is -99.29, -98.77, -94.26, -83.74. It added 5.5, 6.5, 6.1 and 3.4 mm. So it was live, and what it did was add nearly the SAME amount along the whole profile, which translates the surface instead of shaping it, with its 14 mm blend spreading that translation up into the sulcus rather than down at the pogonion.
+
+**Two different failures, two different tests.** (1) A mass that adds less than its own radius to the surface is not a form; it is a deleted mass still in the source (119 of 449 tonight). (2) A mass that adds the same amount everywhere is not a form either; it is a move, which is the T3 finding in a new form. Only a mass whose addition VARIES along the surface shapes it.
+
+**The probe.** A full build is 110-120 s on this box and does not fit inside one shell call, so parameter searches were being run one build at a time. Patch `mass1.fillet_fuse` to capture the `fields`/`radii` list and return a dummy mesh, then the same union can be evaluated directly at any point: 0.3 s per parameter set instead of 120 s. Front surface at the midline is found by bisection on y. Everything below is that probe; the mesh is only needed for the picture.
+
+Midline frontmost y in mm, z from -48 to -108 at 1 mm:
+
+| z | tip b8839c42 | chin (0,-86,-88) r 17/12/15 blend 12 | change |
+|---|---|---|---|
+| -66 | -99.29 | -94.34 | +4.95 (back) |
+| -78 | -98.77 | -98.40 | +0.37 |
+| -86 | -94.26 | -99.09 | -4.83 (forward) |
+| -94 | -83.74 | -97.37 | -13.63 |
+| -100 | -69.91 | -93.38 | -23.47 |
+
+The tip receded monotonically: 5.0 mm of recession from z -66 to -86, then a plunge. The new curve's most forward point is z -86/-88 and it recedes both ways from there: 4.8 mm back to the sulcus at -66, 5.7 mm back to the menton at -100. The menton filling by 23.5 mm at z -100 is the same fault seen lower: the buried boss left the whole under-chin empty.
+
+**The frame says ball, not chin, and the frame wins.** In three-quarter and profile the mass reads as a sphere hung on the front of the jaw, with its own silhouette and a crease around it. The probe measures the MIDLINE and cannot see a lateral border, so a correct midline curve and a ball are the same reading to it. This is the same failure as the lip, the ear and the brow: the numbers are right where they are measured and the border is wrong where they are not. Not committed.
+
+**Mass audit (the same test applied to every mass in the face).** For each mass, remove it from the union and measure the largest displacement it leaves at the surface. 119 of 449 masses add less than 0.05 mm; 191 add less than 0.5 mm.
+- Three concentric chains of spheres around each eye (radii 3.3, 3.8, 4.3 mm at y -73 to -76, ~24 spheres each) add 0.00 mm. They are inside the lid and shape nothing.
+- A chain across the brow at y -73 mm adds 0.00 mm.
+- The lip roll (b8839c42, 23 spheres a lip) adds 0.26-1.65 mm on the upper (mean 0.50) and 0.37-2.32 mm on the lower (mean 0.84). The "roll" is a half-millimetre bulge, which is why it reads as two sausages laid on the face: it has no crest of its own to be a roll of.
+
+**Rule.** A mass that adds less than its own radius to the surface is not a form; it is a mass in the source that the surface never meets. Audit before tuning.
+
+## The lip as a tapered tube: a form at the wrong size, and a step is not a border (01:52)
+
+One tapered capsule chain a lip (`mass1.tube` with a radius per point, commit e8f04b46), crest placed on the face's own evaluated front surface (the union so far, bisected at 29 points along each crest), radius falling to zero at the corners.
+
+Measured at the crest, upper lip: adds 2.3 mm at x 0, 2.1 at x 8, 1.7 at x 16, 0.0 at x 21. Lower: 2.7, 2.7, 1.9, 0.0. The committed roll added a mean of 0.50 mm (upper) and 0.84 (lower), so this is the first lip that is a form rather than a bulge, and the cut-off cylinders at the corners are gone.
+
+Two builds: radii 2.4/2.8 half-width 21 with the crest ON the surface (stands 2.3-2.7 mm proud), then 1.7/2.1 half-width 19 with the crest 0.4 mm behind it (stands ~1.3 mm). Both still read as two pads laid on the face. The subtler one is quieter and still a pad.
+
+**A STEP IS NOT A BORDER.** The join was sharp (fillet 0), on the reasoning that a zero-radius join is a curvature discontinuity and therefore the vermilion border. It is a discontinuity, and it renders as a STEP: in profile the upper lip steps out of the muzzle with a hard rim. A cylinder meeting a nearly flat muzzle at a shallow angle can only STOP at the surface, it cannot TURN it, and a border is a turn.
+**DESIGN REQUIREMENT FOR THE CREASE OPERATOR, from this frame:** it cannot be "the fillet radius goes to zero along a path". It has to control the surface's CURVATURE along the path, so the surface turns at the join instead of ending on it. A zero-radius join looks like the right answer on paper and this frame is the evidence that it is not.
+
+## THE LID MARGIN, AS ONE CREASE ON THE APERTURE LOOP (h 1.7)
+
+**The loop is built, not found.** The mesh cannot give the margin: 0 boundary edges and 0 boundary verts, and the
+dihedral search near each eye returns 105-128 edges over 40 deg spread over 29 x 27 x 17 mm with a 1310 mm "loop" -
+noise. So `lid_loop()` takes the curve where the eye-slot ellipsoid (radii 13/32/5 mm, 6 deg pitch) crosses the
+SKIN, and the skin is the union of the masses BEFORE the carve (J). Front is -y: u=0 is air, u=+1 is solid, one
+crossing per azimuth, bisected. Measured, both sides: aperture 25.56 x 10.16 / 25.56 x 10.18 mm, loop 63.1 / 61.9
+mm, centre (31.0, -82.7, 20.5) and (-31.0, -82.9, 20.5) mm, u 0.125-0.225 / 0.125-0.175. That is the number
+Crets asked for: the margin runs on a 25.6 x 10.2 mm closed ellipse 63 mm around, at y -82.7 mm, 20.5 mm above the
+mouth plane's origin.
+
+**Two instrument faults found on the way, both fixed, both in crease_field.py.**
+1. SEAT-BY-NEAREST-VERTEX IS WRONG AT A HOLE. A control point 1.7 mm outside the aperture rim is nearer the tunnel
+   wall than the skin, so seating dragged the curve into the hole: a 25.6 x 10.2 mm loop came back 29.3 x 13.6 mm
+   with single-point jumps of 5.4 mm, and the tube axis wandered with it. `crease(..., normals=)` now takes the
+   true surface normal (grad U of the mass union), and the curve and its normals are resampled on ONE parameter
+   (`_resample_pair`); resampling normals on their own arclength gave 3 samples against the curve's 43.
+2. THE DEPTH IS THE CONTRACT. With the axis on the true normal, the canthi still curve toward the axis faster than
+   the tube radius, and the raw cut reached 2.31 mm for a 0.70 mm groove. The cut is now capped at D. The rim
+   (where cut reaches 0, rho = r) is untouched, so capping changes the interior, not the border.
+
+**The groove.** Width 3.4 mm, depth 0.70 mm, centreline 1.7 mm outside the rim = W/2, so the groove's INNER RIM
+lands on the aperture edge and the surface turns there. One operator, one loop, per eye, closed. 373 of 144,087
+verts move; the deepest vertex moves exactly 0.700 mm.
+
+**What it does and does not do.** Dihedral within 16 mm of each eye, edges over 50 deg: 35 -> 43 (side +1) and
+40 -> 45 (side -1); over 60 deg: 19 -> 30 and 13 -> 28. So the turn is real but mostly 40-60 deg, under the 50.1
+deg floor the border measurement set for the lid margin on a real head. In the 800 px ss1 front frame 872 pixels
+change by more than 12/255, all inside the eye band (x 236-564, y 296-376); the three-quarter frame changes 292
+pixels with a maximum of 32/255. The margin lands as a groove on the outer half of the aperture and at the outer
+canthus it reads as a diagonal scratch. The upper lid edge is unchanged in the frame: a 3.4 mm groove on a 1.7 mm
+mesh is two cells, and the surface above the aperture is a lid MASS, so a groove beside it does not turn it.
+
+**And the reason a crease cannot finish this job.** The aperture is a window cut through a wall with the ball
+behind it, not a lid resting on a ball: the sclera shows all the way round the iris, which means the margin sits
+millimetres off the globe. A groove along the rim cannot close that gap. The lid has to become a mass that wraps
+the ball, and then the crease is the border of that mass. That is the next item, not this one.

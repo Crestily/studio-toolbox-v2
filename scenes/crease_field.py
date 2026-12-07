@@ -79,6 +79,20 @@ def tube_geom(depth, width):
     r = (D * D + 0.25 * W * W) / (2.0 * D)
     return r, r - D
 
+def _resample_pair(P, Nn, spacing, closed):
+    """Resample a curve AND its normals on the same parameter. Resampling the normals on their own arclength is
+    wrong: a unit-normal array is 0.05 mm long, so it came back with 3 samples against the curve's 43."""
+    P = np.asarray(P, float); Nn = np.asarray(Nn, float)
+    if closed: P = np.vstack([P, P[:1]]); Nn = np.vstack([Nn, Nn[:1]])
+    seg = np.linalg.norm(np.diff(P, axis=0), axis=1)
+    u = np.concatenate([[0.0], np.cumsum(seg)]); u = u / max(u[-1], 1e-12)
+    n = max(3, int(np.ceil(seg.sum() / max(spacing, 1e-4))) + 1)
+    want = np.linspace(0.0, 1.0, n)
+    S = np.stack([np.interp(want, u, P[:, k]) for k in range(3)], 1)
+    Nn2 = np.stack([np.interp(want, u, Nn[:, k]) for k in range(3)], 1)
+    Nn2 = Nn2 / np.maximum(np.linalg.norm(Nn2, axis=1, keepdims=True), 1e-12)
+    return S, Nn2
+
 def _dist_to_polyline(P, A, B, AB, L2):
     out = np.full(len(P), np.inf)
     for a, ab, l2 in zip(A, AB, L2):
@@ -91,21 +105,34 @@ def _axis(S, N, r, prof, outward):
     return S + (N * e[:, None] if outward else -N * e[:, None])
 
 def crease(V, N, ctrl, width=0.004, depth=0.0, ridge=0.0, ridge_ctrl=None, ridge_width=None,
-           spacing=0.010, taper=0.25, sub=12, seat_pts=True, closed=False):
+           spacing=0.010, taper=0.25, sub=12, seat_pts=True, closed=False, normals=None):
     """One call: a path, a width, a depth, a strength. depth > 0 cuts a groove, ridge > 0 raises a roll, both
-    together give the pair (a groove with a ridge beside it). Returns the displaced vertices."""
+    together give the pair (a groove with a ridge beside it). Returns the displaced vertices.
+
+    normals: pass the surface normal at each control point when it is KNOWN analytically (the lid loop comes off the
+    mass field, so its normal is grad U). Seating by nearest vertex is wrong near a hole: a point 1.8 mm outside the
+    aperture rim is nearer the tunnel wall than the skin, so the seat drags the curve into the hole - measured, the
+    lid loop came back 29.3 x 13.6 mm from a 25.6 x 10.2 mm curve, with single-point jumps of 5.4 mm."""
     V = np.asarray(V, float)
     out = V.copy()
     if depth and depth > 0:
         P = resample(catmull_rom(ctrl, sub, closed), spacing, closed)
-        S, Nn = seat(V, N, P) if seat_pts else (P, np.tile(N[np.argmin(np.linalg.norm(V - P[0], axis=1))], (len(P), 1)))
+        if normals is not None:
+            S, Nn = _resample_pair(ctrl, normals, spacing, closed)
+        elif seat_pts:
+            S, Nn = seat(V, N, P)
+        else:
+            S, Nn = P, np.tile(N[np.argmin(np.linalg.norm(V - P[0], axis=1))], (len(P), 1))
         u = np.linspace(0.0, 1.0, len(S))
         tp = np.ones(len(S)) if closed else smoothstep(0.0, taper, u) * smoothstep(0.0, taper, 1.0 - u)
         D0 = float(depth); r, _ = tube_geom(D0, width)
         ax = _axis(S, Nn, r, D0 * tp, outward=True)
         A, B = ax[:-1], ax[1:]; AB = B - A; L2 = np.maximum((AB * AB).sum(1), 1e-18)
         rho = _dist_to_polyline(V, A, B, AB, L2)
-        cut = np.maximum(0.0, r - rho)
+        # THE DEPTH IS THE CONTRACT. Where the surface curves toward the axis faster than the tube radius (the
+        # canthi), rho drops and the raw cut would go past D - measured, a 0.70 mm groove cut 2.31 mm into the
+        # inner canthus. The rim is where cut reaches zero (rho = r) and is untouched; only the interior is capped.
+        cut = np.minimum(np.maximum(0.0, r - rho), D0)
         out = out - N * cut[:, None]
     if ridge and ridge > 0:
         P = resample(catmull_rom(ridge_ctrl if ridge_ctrl is not None else ctrl, sub, closed), spacing, closed)

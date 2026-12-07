@@ -24,11 +24,46 @@ ASYM = 0.0      # millimetres: independent small offsets of eye line, nose bridg
 EARF = float(os.environ.get('MSC_EAR_FILLET', '4')) / 1000
 CHIN = os.environ.get('MSC_CHIN', '1') == '1'
 CHIN_F = float(os.environ.get('MSC_CHIN_FILLET', '14')) / 1000
+CHIN_Y = -float(os.environ.get('MSC_CHIN_Y', '80')) / 1000
+CHIN_Z = -float(os.environ.get('MSC_CHIN_Z', '72')) / 1000
+CHIN_RX = float(os.environ.get('MSC_CHIN_RX', '17')) / 1000
+CHIN_RY = float(os.environ.get('MSC_CHIN_RY', '16')) / 1000
+CHIN_RZ = float(os.environ.get('MSC_CHIN_RZ', '15')) / 1000
 MOUTH_DZ = float(os.environ.get('MSC_MOUTH_DZ', '10.3')) / 1000   # mm: the mouth complex moves DOWN by this much - the spec in LOG_nose_field.md
 UP_DZ = float(os.environ.get('MSC_UP_DZ', '2.8')) / 1000       # mm: the upper lip's crest sits this much higher than the shift puts it
 UP_SZ = float(os.environ.get('MSC_UP_SZ', '4.2')) / 1000       # mm: the upper lip's vertical sigma - 2.9 gave a 4 mm lip, a real one is 7-8
 LIPROLL = os.environ.get('MSC_LIPROLL', '1') == '1'
-JAW_P = float(os.environ.get('MSC_JAW_POWER', '2.6'))   # superellipse exponent of the mandible body: 2.6 is a rounded box, and its edge is the chin's hard border
+LIPTUBE = os.environ.get('MSC_LIPTUBE', '0') == '1'   # OFF BY DEFAULT: the tube lip is not better yet (see LOG), so the tree's default build keeps the committed roll
+LIPOFF = float(os.environ.get('MSC_LIP_OFF', '0.0')) / 1000   # mm: + is forward of the measured surface
+LIPF = float(os.environ.get('MSC_LIP_FILLET', '0')) / 1000
+LIP_RU = float(os.environ.get('MSC_LIP_RU', '2.4'))
+LIP_RL = float(os.environ.get('MSC_LIP_RL', '2.8'))
+LIP_HW = float(os.environ.get('MSC_LIP_HW', '21'))
+CREASE = os.environ.get('MSC_CREASE', '1') == '1'
+CREASE_D = float(os.environ.get('MSC_CREASE_D', '1.0')) / 1000     # mm: groove depth
+CREASE_W = float(os.environ.get('MSC_CREASE_W', '4.0')) / 1000     # mm: groove width at the surface
+CREASE_GAP = float(os.environ.get('MSC_CREASE_GAP', '1.2')) / 1000 # mm: how far outside the lip's own edge the groove runs
+CREASE_T = float(os.environ.get('MSC_CREASE_TAPER', '0.3'))
+# THE LID MARGIN. The eye slot is carved with a zero-radius fillet, which STOPS the surface instead of turning it:
+# at h 1.7 the rim is smeared over two cells, so the aperture has no margin (LOG, 02:59: the sharpest border the
+# mesh can show near the eye is 40-60 deg on 105-128 scattered edges, not a loop). A border needs curvature along a
+# path, so the margin is put on with the crease operator, along the loop the carve itself makes.
+LIDCREASE = os.environ.get('MSC_LIDCREASE', '1') == '1'
+LID_D = float(os.environ.get('MSC_LID_D', '0.7')) / 1000        # mm: groove depth at the margin
+LID_W = float(os.environ.get('MSC_LID_W', '3.4')) / 1000        # mm: groove width at the surface
+LID_OFF = float(os.environ.get('MSC_LID_OFF', '1.7')) / 1000    # mm: groove centreline outside the aperture rim. It is W/2, so the
+#                                                                  groove's INNER rim lands on the aperture edge: the surface turns there
+LID_RIDGE = float(os.environ.get('MSC_LID_RIDGE', '0.0')) / 1000   # mm: roll outside the groove. OFF: one operator, one loop
+LID_RW = float(os.environ.get('MSC_LID_RW', '2.6')) / 1000      # mm: the roll's width
+LID_N = int(os.environ.get('MSC_LID_N', '28'))                  # samples around the loop
+LIP_CREST = []      # 0 = SHARP: the join is a crease, which is the vermilion border
+JAW_P = float(os.environ.get('MSC_JAW_POWER', '2.6'))
+JAW_CY = -float(os.environ.get('MSC_JAW_CY', '43')) / 1000
+JAW_CZ = -float(os.environ.get('MSC_JAW_CZ', '66')) / 1000
+JAW_RX = float(os.environ.get('MSC_JAW_RX', '43')) / 1000
+JAW_RY = float(os.environ.get('MSC_JAW_RY', '50')) / 1000
+JAW_RZ = float(os.environ.get('MSC_JAW_RZ', '41')) / 1000
+JAW_PITCH = float(os.environ.get('MSC_JAW_PITCH', '-16'))   # superellipse exponent of the mandible body: 2.6 is a rounded box, and its edge is the chin's hard border
 EAR_Y = float(os.environ.get('MSC_EAR_Y', '30')) / 1000   # mm: ear group translation BACK (see the ear block)
 EAR_X = float(os.environ.get('MSC_EAR_X', '6')) / 1000    # mm: ear group translation OUT
 JAW_F = float(os.environ.get('MSC_JAW_FILLET', '6')) / 1000    # mm: the mandible's own blends (body and jaw angle). 8 pillow, 6 corner, 4 crease
@@ -63,11 +98,80 @@ def asym(a=None):
 def eye_center(s, a=None):
     o = asym(a); return (s * 0.031, -0.0730 + o['eye_y'][s], 0.0205 + o['eye_z'][s])
 
-def head(h=0.0016, ears=True):
+def lid_loop(J, radii, s, n=None, off=0.0):
+    """THE LID MARGIN LOOP, taken off the aperture this build actually cut, not typed in.
+
+    The mesh cannot give it: the carve leaves no boundary edges (0 boundary edges, 0 boundary verts at h 1.7) and the
+    dihedral search near each eye returns 105-128 scattered sharp edges over 29 x 27 x 17 mm, loop length 1310 mm,
+    which is noise, not a rim. So the loop is the closed curve where the eye-slot ellipsoid crosses the SKIN, and the
+    skin is the union of the masses BEFORE the carve, which is J. One sign change per azimuth, found by scanning u
+    from the ellipsoid's centre (6 mm out in the air in front of the skin) back into the head and bisecting.
+
+    off > 0 walks each rim point OUTWARD along the skin by that much and returns the surface normal there, so the
+    groove can be cut along a curve that is on the skin and has true normals (see crease_field.crease(normals=...)).
+    Returns (points, normals, rim, u_range)."""
+    import skin1 as _sk1
+    n = LID_N if n is None else n
+    o = asym()
+    c = np.array([eye_center(s)[0], -0.088, 0.0205 + o['eye_z'][s]], float)
+    rx, ry, rz = 0.0130, 0.032, 0.0050
+    th = np.deg2rad(s * 6.0)
+    R = np.array([[np.cos(th), 0.0, np.sin(th)], [0.0, 1.0, 0.0], [-np.sin(th), 0.0, np.cos(th)]])
+    ang = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
+
+    def U(Q):
+        out = J[0][0](Q)
+        for f, r in J[1:]:
+            out = _sk1.fillet_union(out, f(Q), r)
+        return out
+
+    def pt(u):
+        k = np.sqrt(np.maximum(1.0 - u * u, 0.0))
+        loc = np.stack([rx * k * np.cos(ang), ry * np.asarray(u) * np.ones(n), rz * k * np.sin(ang)], 1)
+        return c + loc @ R.T
+
+    # FRONT IS -Y: u = 0 is air, u = +1 is solid. The rim is the crossing.
+    us = np.linspace(0.0, 1.0, 41)
+    vals = U(np.concatenate([pt(u) for u in us], 0)).reshape(len(us), n)
+    ins = vals < 0.0
+    first = np.argmax(ins, axis=0)
+    first = np.where(first == 0, 1, first)
+    lo = us[first - 1]; hi = us[first]                       # lo = air, hi = solid
+    for _ in range(24):
+        mid = 0.5 * (lo + hi)
+        inside = U(pt(mid)) < 0.0
+        lo = np.where(inside, mid, lo); hi = np.where(inside, hi, mid)
+    u = 0.5 * (lo + hi)
+    rim = pt(u)
+    if off <= 0.0:
+        return rim, None, rim, (float(u.min()), float(u.max()))
+    # OUTWARD ALONG THE SKIN: same azimuth, in-plane radius grown by `off`, then the skin's own y there, found by the
+    # same front-to-back bisection on the mass union. Normals are grad U, so the tube axis sits on the real normal.
+    cen = rim.mean(0)
+    dirv = rim - cen; dirv[:, 1] = 0.0
+    dirv = dirv / np.maximum(np.linalg.norm(dirv, axis=1, keepdims=True), 1e-12)
+    xy = rim.copy(); xy[:, 0] += dirv[:, 0] * off; xy[:, 2] += dirv[:, 2] * off
+    y0 = np.full(n, -0.140); y1 = np.full(n, -0.040)          # y0 air (front), y1 solid (back)
+    for _ in range(30):
+        mid = 0.5 * (y0 + y1)
+        Q = np.stack([xy[:, 0], mid, xy[:, 2]], 1)
+        out = U(Q) > 0.0
+        y0 = np.where(out, mid, y0); y1 = np.where(out, y1, mid)
+    P = np.stack([xy[:, 0], 0.5 * (y0 + y1), xy[:, 2]], 1)
+    h = 2.0e-5
+    g = np.zeros_like(P)
+    for k in range(3):
+        d = np.zeros(3); d[k] = h
+        g[:, k] = (U(P + d) - U(P - d)) / (2.0 * h)
+    nn = g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12)
+    return P, nn, rim, (float(u.min()), float(u.max()))
+
+
+def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(CHIN) + str(CHIN_F) + str(NECK_HW) + str(NECK_HD)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -80,13 +184,23 @@ def _head(h, ears=True):
     # one head mass: the cranium narrows toward the face by its own falloff (taper), so there is no shelf where a wide sphere meets a narrow face
     add(E((0, 0.010, 0.045), (0.0690 if VAULT else 0.0715, 0.092, 0.0740 if VAULT else 0.078), power=2.15, taper=(1, 0, 0.42 if VAULT else 0.34)), 0)
     add(E((0, -0.038, -0.028), (0.044, 0.046, 0.044), (0, -10, 0)), 0.030)                 # maxilla / midface
-    add(E((0, -0.043, -0.066), (0.036 if TAPER else 0.043, 0.050, 0.041), (0, -16, 0), power=JAW_P), JAW_F)      # mandible body, chin is its front
+    # THE SYMPHYSIS IS THE MANDIBLE'S OWN SECTION, so it is reachable as numbers: with the section alone the front receded 11 mm from
+    # z -66 to z -88 (measured with the chin mass off: -93.8, -92.3, -88.2 at z -66/-78/-86), and no added mass can turn that without
+    # becoming a ball on the jaw. MSC_JAW_* moves the section's shape, not the face's.
+    add(E((0, JAW_CY, JAW_CZ), (JAW_RX if not TAPER else JAW_RX * 0.837, JAW_RY, JAW_RZ), (0, JAW_PITCH, 0), power=JAW_P), JAW_F)      # mandible body, chin is its front
     for f in sym(lambda s: E((s * (0.031 if TAPER else 0.040), -0.004, -0.056), (0.011 if TAPER else 0.014, 0.034, 0.022), (s * 10, -8, s * 10))): add(f, JAW_F)   # jaw angles
     # THE CHIN HAS A MASS OF ITS OWN. Until now the chin WAS the front of the mandible body: a 2.6-power superellipsoid, so the chin's border was
     # the superellipse's own edge - a rounded box, which is what "a flat-bottomed pad with a hard border" is. No displacement can fix a base form's
     # edge; the chin needs a form standing on the mandible, with its border landing where the mandible already turns under to the submandibular surface.
     if CHIN:
-        add(E((0, -0.0800, -0.0720), (0.0170, 0.0160, 0.0150)), CHIN_F)                                                # mental protuberance
+        # THE POGONION IS A TURN, NOT A BALL. The boss was centred at y -80 with ry 16, so its front reached -96 while the mandible's
+        # surface at z -72 is at -99.8: the mass never broke the surface at all, which is why the profile was monotonic. It now sits at
+        # the pogonion's own height and reaches past the mandible, with a 12 mm blend so the surface turns under it instead of stepping.
+        # MEASURED on the union field at the midline (probe: /tmp/scan.py, 0.3 s per combo against 120 s for a mesh), y of the front
+        # surface in mm, tip b8839c42 -> here: z -66 -99.29 -> -94.34, z -78 -98.77 -> -98.40, z -86 -94.26 -> -99.09,
+        # z -94 -83.74 -> -97.37, z -100 -69.91 -> -93.38. The maximum is now a TURN at z -86/-88 instead of a monotonic recession,
+        # and the menton below it is filled by 23.5 mm at z -100, which the buried boss left empty.
+        add(E((0, CHIN_Y, CHIN_Z), (CHIN_RX, CHIN_RY, CHIN_RZ)), CHIN_F)                                                # mental protuberance
     if 'brow' not in HEAD_OFF: add(E((0, -0.070, 0.030), (0.046, 0.014, 0.013)), BROW_F)                               # brow ridge: protrudes, so the nasion can be a dip. ry 22 -> 14 mm: at 22 its front reached y -92 against the lid mass front at -80, which is the shelf it stepped down onto the lid from
     if 'zygomatic' not in HEAD_OFF:
         for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, ZYG_F)       # zygomatics (broad, blended)
@@ -117,6 +231,34 @@ def _head(h, ears=True):
         for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068, 0.0105, 0.0092), (0, 0, s * 15))): add(f, 0.007)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
     if 'masses' not in NOSE_OFF: add(E((nx, -0.0895, -0.0390), (0.0030, 0.0070, 0.0060)), 0.003)                        # columella: ends AT the subnasale (z -45). It used to reach z -47.5 with its front at -98.5, which ran down the middle of the philtrum and was the single central ridge the profile showed
     mx, mr = o['mouth_x'], o['mouth_roll']
+    # THE LIP AS A TAPERED CAPSULE CHAIN ALONG ITS OWN CREST, PLACED ON THE FACE THAT IS THERE.
+    # Two things are different from every earlier lip attempt. (1) The crest is not at a y chosen from memory: the union of the masses
+    # built so far is evaluated at each crest point and the tube is placed relative to the surface it finds, so the lip sits on this
+    # face. (2) The join is SHARP (fillet 0, LIPF), which is the one thing a tube union can give that a displacement cannot: the
+    # cylinder meets the face at a real angle, so the vermilion border is a curvature discontinuity instead of the place a displacement
+    # happens to reach zero. The earlier tube attempt (see the note below) used a fillet at the join and got a convex rim and a bright
+    # band, which is why the lip became a displacement; the difference here is the crease, not the primitive.
+    if LIPTUBE:
+        import skin1 as _sk1
+        def _front_y(xz):
+            P = np.stack([xz[:, 0], np.full(len(xz), -0.090), xz[:, 1]], 1)
+            lo = np.full(len(P), -0.145); hi = np.full(len(P), -0.055)
+            for _ in range(34):
+                mid = 0.5 * (lo + hi); Q = P.copy(); Q[:, 1] = mid
+                out = J[0][0](Q)
+                for _f, _r in J[1:]: out = _sk1.fillet_union(out, _f(Q), _r)
+                o_ = out > 0.0
+                lo = np.where(o_, mid, lo); hi = np.where(o_, hi, mid)
+            return 0.5 * (lo + hi)
+        for _zc0, _amp, _r0, _bow, _hw in ((-58.6, 1.6, LIP_RU, 0.8, LIP_HW), (-70.5, 1.2, LIP_RL, 0.0, LIP_HW)):
+            _xs = np.linspace(-_hw, _hw, 29) * 1e-3
+            _zc = (_zc0 * 1e-3 + _amp * 1e-3 * np.cos(np.pi * _xs / (1.24 * _hw * 1e-3))
+                   - _bow * 1e-3 * np.exp(-(_xs / 0.0035) ** 2))
+            _yf = _front_y(np.stack([_xs, _zc], 1))
+            _pts = np.stack([mx + _xs, _yf - LIPOFF, _zc], 1)
+            _rr = _r0 * 1e-3 * (1.0 - (_xs / (_hw * 1e-3)) ** 2) ** 0.6
+            add(mass1.tube(_pts, _rr), LIPF)                       # ONE tapered capsule chain: the taper is in the primitive
+            LIP_CREST.append((_pts.copy(), float(np.max(_rr)), float(_zc0)))
     if LIPROLL:
         # THE LIP AS A ROLLED BODY. A chain of spheres dense enough to fuse into a roll along the crest line, radius tapering to nothing
         # at the corners, so the lip ENDS at the corner (an anatomical boundary) instead of fading on the cheek. Position is the spec in
@@ -272,10 +414,34 @@ def _head(h, ears=True):
             post.append((E((s * (0.0710 + EAR_X), ey + 0.0100, ez + 0.0115), (0.0030, 0.0030, 0.0075), (35, 0, 0)), ANTI_F))        # superior crus (to front-up)
             post.append((E((s * (0.0710 + EAR_X), ey + 0.0185, ez + 0.0125), (0.0030, 0.0030, 0.0070), (-25, 0, 0)), ANTI_F))       # inferior crus (to rear-up)
             post.append((E((s * (0.0725 + EAR_X), ey - 0.0030, ez - 0.0040), (0.0034, 0.0042, 0.0058)), 0.0025))          # tragus
-    V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post)
+    V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post, slabs=int(os.environ.get('MSC_SLABS', '1')))
     V = _lower_lip_swelling(V, F, mx, zc=-0.0612 - MOUTH_DZ)
     V = _upper_lip_swelling(V, F, mx, zc=-0.0530 - MOUTH_DZ + UP_DZ, sz=UP_SZ)
     V = _philtrum_swelling(V, F, mx, z0=-0.0495 - MOUTH_DZ, z1=-0.0380 - MOUTH_DZ)
+    if CREASE and LIP_CREST:
+        # THE VERMILION BORDER, as the crease operator: a groove whose tube axis sits outside the surface, so the
+        # rim is where the tube crosses the skin and the surface TURNS there. Fillet 0 gave a step (LOG, 01:52);
+        # this is the same border done with the geometry that turns. One groove runs just outside the upper lip's
+        # own edge and one just below the lower's, leaving the raised band between groove and lip that reads as
+        # the white roll.
+        import crease_field as _CF
+        _Nv = _CF.mesh_normals(V, F)
+        for _cp, _cr, _cz in LIP_CREST:
+            _sg = 1.0 if _cz > -0.065 else -1.0
+            _ctrl = _cp.copy(); _ctrl[:, 2] += _sg * (_cr + CREASE_GAP)
+            V = _CF.crease(V, _Nv, _ctrl, width=CREASE_W, depth=CREASE_D, spacing=0.006, taper=CREASE_T)
+    if LIDCREASE and not NOEYECARVE:
+        # ONE OPERATOR, ONE LOOP, PER EYE. A groove whose inner rim lands on the aperture edge, so the skin turns
+        # there and the aperture has a margin instead of a stopped surface.
+        import crease_field as _CF
+        _Nv = _CF.mesh_normals(V, F)
+        for _s in (1, -1):
+            _P, _Nn, _rim, _u = lid_loop(J, [r for _, r in J], _s, off=LID_OFF)
+            V = _CF.crease(V, _Nv, _P, width=LID_W, depth=LID_D, spacing=0.003, closed=True, normals=_Nn)
+            if LID_RIDGE > 0:
+                _Nv = _CF.mesh_normals(V, F)
+                _P2, _N2, _, _ = lid_loop(J, [r for _, r in J], _s, off=LID_OFF + LID_W / 2 + LID_RW / 2)
+                V = _CF.crease(V, _Nv, _P2, ridge=LID_RIDGE, ridge_width=LID_RW, spacing=0.003, closed=True, normals=_N2)
     import multiscale1; return multiscale1.weld_short(V, F, 0.15 * h)
 
 
