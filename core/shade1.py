@@ -616,11 +616,21 @@ def _ssao(P, N, zb, pos, fw, rt, up, sc, spacing, radius, strength, samples=12, 
     return np.clip(1.0 - strength * (occ / samples), 0.0, 1.0)
 
 
-def tonemap(img, exposure=0.9, gamma=1.0):
-    """ACES fitted curve + gamma; img is linear, returns [0,1]."""
+def tonemap(img, exposure=0.9, gamma=1.0, contrast=0.0):
+    """ACES fitted curve + gamma; img is linear, returns [0,1].
+
+    contrast (0..1) is an S-curve laid over the ACES output: `contrast` of the way from the curve to a smoothstep of
+    itself, which pulls the midtones apart and pushes the ends toward true black and true white without clipping
+    anything in the middle. Default 0.0 keeps the old curve bit for bit. ACES alone leaves a face sitting in a narrow
+    band of middle values - no true darks, no highlights but the catchlight - and that flat histogram is a large part
+    of why a correct form still reads as clay."""
     x = np.clip(np.asarray(img, np.float32), 0, None) * exposure
     out = np.clip((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 1.14) + 0.14), 0, 1)
-    return np.clip(out ** (1.0 / gamma), 0, 1)
+    out = np.clip(out ** (1.0 / gamma), 0, 1)
+    if contrast > 0:
+        s = out * out * (3.0 - 2.0 * out)
+        out = np.clip(out + float(contrast) * (s - out), 0, 1)
+    return out
 
 
 def _eye_material(verts, normals, colors, rough, wet_max=0.30):
