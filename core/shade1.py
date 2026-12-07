@@ -748,7 +748,11 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
                 sum(len(_f) for _v, _f in _casters), 0 if _mfit is None else int(_mf.sum()), len(_allv)))
         for lt in lights:
             if lt.get('shadow', True):
-                _ld = lt.get('dir', (0.55, -0.45, 0.8))
+                if lt.get('pos') is not None and lt.get('dir') is None:
+                    _ctr = np.asarray(verts, float).mean(0)
+                    _ld = tuple(np.asarray(lt['pos'], float) - _ctr)
+                else:
+                    _ld = lt.get('dir', (0.55, -0.45, 0.8))
                 if _casters is not None:
                     shmaps.append((id(lt),) + _shadow_map_mesh(_casters, _ld, shadow_res, fit=_mfit))
                 else:
@@ -869,9 +873,24 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
         Vv = -(Px - pos[None, None, :]) / np.maximum(np.linalg.norm(Px - pos[None, None, :], axis=2, keepdims=True), 1e-9)
         ndv = np.clip((Nx * Vv).sum(2), 0, 1)
         for lt in lights:
-            L = _n(lt.get('dir', (0.55, -0.45, 0.8)))
+            # A POINT LIGHT IS A DIRECTION THAT CHANGES ACROSS THE FRAME. With 'pos' (metres, world space) the light
+            # direction and the inverse-square attenuation are evaluated per pixel, so the near cheek gets more than the
+            # far one and the face stops being evenly lit. 'ref' is the distance at which intensity is as declared; the
+            # default 1 m keeps a scene that just adds a pos roughly in range. A directional light keeps the old path.
+            _lp = lt.get('pos')
+            if _lp is not None:
+                # reshaped flat and back, so this works whatever leading shape the tile pass hands in
+                _pv = np.asarray(_lp, float)
+                _sh = np.broadcast_shapes(Px.shape, Nx.shape)
+                _dl = _pv - np.broadcast_to(Px, _sh).reshape(-1, 3)
+                _d2 = (_dl * _dl).sum(1)
+                L = (_dl / np.maximum(np.sqrt(_d2), 1e-9)[:, None]).reshape(_sh)
+                _att = ((float(lt.get('ref', 1.0)) ** 2) / np.maximum(_d2, 1e-9)).reshape(_sh[:-1])
+            else:
+                L = _n(lt.get('dir', (0.55, -0.45, 0.8)))
+                _att = None
             lc = np.asarray(lt.get('color', (1, 1, 1)), f32) * lt.get('intensity', 1.0)
-            ndl = (Nx * L).sum(2)
+            ndl = (Nx * L).sum(-1)
             sm = shmaps.get(id(lt))
             if sm is not None:
                 vis = _shadow_vis(Px, ndl, sm[1], sm[0], shadow_soft, sph)
@@ -883,10 +902,12 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
             # Blinn-Phong lobe with the real normalization ((power+2)/8pi) and a Schlick fresnel,
             # so highlights keep a falloff and a shape instead of clipping into a white disc
             F0 = 0.04 * (1 - mtlx[..., None]) + albx * mtlx[..., None]
-            Hv = L[None, None, :] + Vv
-            Hv /= np.maximum(np.linalg.norm(Hv, axis=2, keepdims=True), 1e-9)
-            ndh = np.clip((Nx * Hv).sum(2), 0, 1)
-            vdh = np.clip((Vv * Hv).sum(2), 0, 1)
+            # L is (3,) for a directional light and a full per-pixel field for a point light, so no [None,None,:] here:
+            # a directional L broadcasts to the pixel grid on its own and a point-light L is already on it.
+            Hv = L + Vv
+            Hv /= np.maximum(np.linalg.norm(Hv, axis=-1, keepdims=True), 1e-9)
+            ndh = np.clip((Nx * Hv).sum(-1), 0, 1)
+            vdh = np.clip((Vv * Hv).sum(-1), 0, 1)
             Fs = F0 + (1.0 - F0) * (1 - vdh[..., None]) ** 5
             power = np.clip(2.0 / np.maximum(rghx, 0.06) ** 2, 2.0, 256.0)
             # TWO LOBES. One smooth diffuse-plus-lobe term over the whole face is what makes it read as clay: real skin
@@ -897,7 +918,8 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
             _lobe = 0.55 * (ndh[..., None] ** _pb[..., None]) * ((_pb + 2) / 25.13)[..., None] \
                   + 0.45 * (ndh[..., None] ** power[..., None]) * ((power + 2) / 25.13)[..., None]
             spec = Fs * _lobe * lam[..., None]
-            col += (albx * (1 - mtlx[..., None]) * lam[..., None] + spec) * lc[None, None, :]
+            _lcx = lc if _att is None else lc * _att[..., None]
+            col += (albx * (1 - mtlx[..., None]) * lam[..., None] + spec) * _lcx
         # CATCHLIGHT. A wet surface reflects the lamp nearest the lens, not the key light high on the left: on the cornea
         # the key's mirror direction lands under the upper lid, so a 0.15-roughness eyeball rendered as a flat painted
         # disc - brown iris, black pupil, no highlight at all - and that is the difference between a ball and a gaze.
@@ -1329,6 +1351,41 @@ def _vertex_normals(v, f):
     return np.where(ln > 0, n / np.maximum(ln, 1e-30), np.array([0.0, 0.0, 1.0]))
 
 
+_CURV = {'on': os.environ.get('STUDIO_CURV_ROUGH', '1') != '0',
+         'strength': float(os.environ.get('STUDIO_CURV_STRENGTH', '1.0'))}
+
+
+def _curvature_rough(v, nv, faces, rough, tight=0.70, loose=1.25, lo_pct=15.0, hi_pct=85.0, strength=1.0):
+    """Roughness from the surface's own curvature, so a material tightens where the form curves and loosens where it
+    flattens. This is the cheapest honest way to stop a whole head catching one highlight: no zone mask, no idea where a
+    nose or a lip is, so it survives the geometry being rebuilt underneath it.
+
+    Curvature per vertex is the mean neighbour change of the normal divided by the mean edge length - the discrete
+    equivalent of |grad n|, in 1/m. A 12 mm-radius feature reads about 83, a flat cheek about 5, and the numbers are
+    normalised inside the part by their own 15th and 85th percentiles, so the mapping does not depend on how finely the
+    part happens to be tessellated. High curvature -> tight (rough * tight), flat -> loose (rough * loose)."""
+    v = np.asarray(v, float); nv = np.asarray(nv, float); f = np.asarray(faces, np.int64)
+    n = len(v)
+    acc = np.zeros((n, 3)); el = np.zeros(n); cnt = np.zeros(n)
+    for a, b in ((0, 1), (1, 2), (2, 0)):
+        i, j = f[:, a], f[:, b]
+        d = nv[j] - nv[i]
+        np.add.at(acc, i, d); np.add.at(acc, j, -d)
+        L = np.linalg.norm(v[j] - v[i], axis=1)
+        np.add.at(el, i, L); np.add.at(el, j, L)
+        np.add.at(cnt, i, 1); np.add.at(cnt, j, 1)
+    ok = cnt > 0
+    mean_edge = np.where(ok, el / np.maximum(cnt, 1), 0.0)
+    mean_dn = np.where(ok, np.linalg.norm(acc, axis=1) / np.maximum(cnt, 1), 0.0)
+    curv = np.where(mean_edge > 1e-9, mean_dn / np.maximum(mean_edge, 1e-9), 0.0)
+    lo = float(np.percentile(curv[ok], lo_pct)) if ok.any() else 0.0
+    hi = float(np.percentile(curv[ok], hi_pct)) if ok.any() else 0.0
+    t = np.clip((curv - lo) / max(hi - lo, 1e-9), 0.0, 1.0) if hi > lo else np.zeros(n)
+    fac = (loose + (tight - loose) * t)
+    fac = 1.0 + strength * (fac - 1.0)
+    return np.clip(rough * fac, 0.02, 1.0), float(lo), float(hi)
+
+
 def _allocate_budget(parts, cam, W, H, ss, sample_px, total, mode='uniform'):
     """Split the point budget by PROJECTED SCREEN AREA (water-filling: a part that needs fewer points than its share gives the rest
     back). Pay for what is in the frame, not for what is in the model."""
@@ -1559,6 +1616,13 @@ def render_parts(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget
             e_ = _per(p.get('emissive', 0.0), nn, 3)
         o = _per(p.get('opacity', 1.0), nn)
         s = _per(p.get('spacing', kw.get('spacing', 0.005)), nn)
+        # CURVATURE ROUGHNESS: opt-out (STUDIO_CURV_ROUGH=0) and strength-adjustable (STUDIO_CURV_STRENGTH), applied to
+        # parts with faces only, before the resample, so the per-vertex values are interpolated onto the pixel samples.
+        if p.get('faces') is not None and len(v) and _CURV['on'] and p.get('curv_rough', True):
+            r, _cl, _ch = _curvature_rough(v, nv, p['faces'], r, strength=_CURV['strength'])
+            if pi == 0:
+                print('shade1 curvature roughness: part %d, |grad n| percentiles %.1f / %.1f 1/m, rough %.2f..%.2f'
+                      % (pi, _cl, _ch, float(r.min()), float(r.max())), file=sys.stderr, flush=True)
         if p.get('faces') is not None and len(v):
             # PIXEL RULE: a mesh part is resampled at the pixel footprint and its declared spacing (metres) is ignored. A
             # splat radius in metres bulges past a thin feature's silhouette by that many metres at every zoom.
