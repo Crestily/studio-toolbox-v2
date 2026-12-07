@@ -22,6 +22,8 @@ ASYM = 0.0      # millimetres: independent small offsets of eye line, nose bridg
                 # parameter. At 1.5 mm the ears differed by 0.75 mm in z and a fault test spent a crop proving it was configured.
                 # A presentation face that wants a human asymmetry is a separate, named body built for looking, not this one.
 EARF = float(os.environ.get('MSC_EAR_FILLET', '4')) / 1000
+EAR_Y = float(os.environ.get('MSC_EAR_Y', '30')) / 1000   # mm: ear group translation BACK (see the ear block)
+EAR_X = float(os.environ.get('MSC_EAR_X', '6')) / 1000    # mm: ear group translation OUT
 JAW_F = float(os.environ.get('MSC_JAW_FILLET', '6')) / 1000    # mm: the mandible's own blends (body and jaw angle). 8 pillow, 6 corner, 4 crease
 BROW_F = float(os.environ.get('MSC_BROW_FILLET', '12')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height; 12 clean, 10 creases at the lateral end, 8 clearly
 ZYG_F  = float(os.environ.get('MSC_ZYG_FILLET', '20')) / 1000   # mm: zygomatic 22 mm wide - 32 was 1.5x; 20 with the buccal at 16 gives a plane with a turn, 16 alone a lump
@@ -56,7 +58,7 @@ def head(h=0.0016, ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -222,20 +224,25 @@ def _head(h, ears=True):
     # not need a carve - and a carve's rim is convex by construction, which is the bright crescent under the lip.
     # carve.append((E((mx, -0.0850, -0.0750), (0.0210, 0.0100, 0.0065)), 0.0045))   # mouth corners: a hollow 3-4 mm deep over 8-10 mm of run (it was 10 mm over 4, which read as a cliff), at +-25.5 mm so corner-to-corner is 51 mm, inside 1.4-1.6 x nose_breadth
     if ears:
-        # ear, 60 mm tall: helix rim (thicker toward the lobe), concha bowl deeper at the front, ear canal, antihelix Y, tragus, lobe
+        # EAR: POSITION FIRST. Measured against the head's depth (glabella -92 to occiput +102 = 194 mm), the pinna's leading edge sat at
+        # y -7.2 mm = 44% of the depth; a real ear's leading edge is at 60-62%. The head behind the ear was 78 mm deep where it should be ~45.
+        # That is the whole of "the ear is too far forward", and it is a translation, not a shape. So the ear group moves BACK by MSC_EAR_Y mm
+        # and OUT by MSC_EAR_X mm: moved back alone it would be swallowed by the skull, which at y +40 mm is 149.6 mm across and leaves only
+        # 4 mm of a flap standing proud. The vertical placement was already right by the stated test (top at the brow z 28 vs brow centre 30,
+        # bottom at the nose base z -45) and is not touched here. Shape (73 mm tall x 28 mm deep where a male ear is 60-65 x 30-35) is the bowl step.
         for s in (1, -1):
-            ez = -0.002 + o['ear_z'][s]; ex = s * 0.0690; yw = (0, 0, s * 12)
-            add(E((ex, 0.010, ez + 0.004), (0.0100, 0.0140, 0.0260), yw), EARF)                           # helix rim, upper part (35 mm front-to-back)
-            add(E((ex, 0.011, ez - 0.014), (0.0105, 0.0150, 0.0175), yw), EARF)                           # rim thickens going down
-            add(E((s * 0.0680, 0.012, ez - 0.030), (0.0070, 0.0110, 0.0130)), EARF)                       # lobe, down to the nose base
-            carve.append((E((s * 0.0780, 0.004, ez - 0.001), (0.0070, 0.0090, 0.0200), yw), 0.0035))       # concha: front half, deeper
-            carve.append((E((s * 0.0770, 0.014, ez + 0.000), (0.0055, 0.0075, 0.0170), yw), 0.0035))       # concha: rear half, shallower
-            carve.append((E((s * 0.0800, 0.0005, ez - 0.004), (0.0040, 0.0040, 0.0045)), 0.0035))          # ear canal recess
+            ez = -0.002 + o['ear_z'][s]; ex = s * (0.0690 + EAR_X); ey = EAR_Y; yw = (0, 0, s * 12)
+            add(E((ex, ey + 0.010, ez + 0.004), (0.0100, 0.0140, 0.0260), yw), EARF)                       # helix rim, upper part (35 mm front-to-back)
+            add(E((ex, ey + 0.011, ez - 0.014), (0.0105, 0.0150, 0.0175), yw), EARF)                       # rim thickens going down
+            add(E((s * (0.0680 + EAR_X), ey + 0.012, ez - 0.030), (0.0070, 0.0110, 0.0130)), EARF)         # lobe, down to the nose base
+            carve.append((E((s * (0.0780 + EAR_X), ey + 0.004, ez - 0.001), (0.0070, 0.0090, 0.0200), yw), 0.0035))       # concha: front half, deeper
+            carve.append((E((s * (0.0770 + EAR_X), ey + 0.014, ez + 0.000), (0.0055, 0.0075, 0.0170), yw), 0.0035))       # concha: rear half, shallower
+            carve.append((E((s * (0.0800 + EAR_X), ey + 0.0005, ez - 0.004), (0.0040, 0.0040, 0.0045)), 0.0035))          # ear canal recess
             # antihelix: Y ridge inside the bowl (added after the carve)
-            post.append((E((s * 0.0710, 0.0155, ez - 0.0075), (0.0032, 0.0032, 0.0105), (-s * 6, 0, 0)), ANTI_F))     # stem
-            post.append((E((s * 0.0710, 0.0100, ez + 0.0115), (0.0030, 0.0030, 0.0075), (35, 0, 0)), ANTI_F))        # superior crus (to front-up)
-            post.append((E((s * 0.0710, 0.0185, ez + 0.0125), (0.0030, 0.0030, 0.0070), (-25, 0, 0)), ANTI_F))       # inferior crus (to rear-up)
-            post.append((E((s * 0.0725, -0.0030, ez - 0.0040), (0.0034, 0.0042, 0.0058)), 0.0025))          # tragus
+            post.append((E((s * (0.0710 + EAR_X), ey + 0.0155, ez - 0.0075), (0.0032, 0.0032, 0.0105), (-s * 6, 0, 0)), ANTI_F))     # stem
+            post.append((E((s * (0.0710 + EAR_X), ey + 0.0100, ez + 0.0115), (0.0030, 0.0030, 0.0075), (35, 0, 0)), ANTI_F))        # superior crus (to front-up)
+            post.append((E((s * (0.0710 + EAR_X), ey + 0.0185, ez + 0.0125), (0.0030, 0.0030, 0.0070), (-25, 0, 0)), ANTI_F))       # inferior crus (to rear-up)
+            post.append((E((s * (0.0725 + EAR_X), ey - 0.0030, ez - 0.0040), (0.0034, 0.0042, 0.0058)), 0.0025))          # tragus
     V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post)
     V = _lower_lip_swelling(V, F, mx)
     V = _upper_lip_swelling(V, F, mx)
