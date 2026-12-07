@@ -569,3 +569,32 @@ displacement cannot change a base form's edge. With a mass standing on the mandi
 14 mm fillet it lands where the mandible already turns under to the submandibular surface. Result: the pad's rim is gone from the front, the chin
 is a rounded form that turns into the jaw at the sides, and in profile the under-chin turn is smooth instead of a corner. Depth was not touched:
 the boss adds 3 mm at the pogonion and the rest is blend.
+
+## The neck: width and section in one pass (19:40)
+
+Measured before: 97.98 mm at every band from z -70 to z -190, a constant section, the column.
+
+After (MSC_NECK_HW 56, MSC_NECK_HD 54, and the section now runs as a table from under the jaw to the base of the visible neck):
+
+  z band        breadth    change
+  -70..-60      116.76      -
+  -80..-70      117.46      +0.69
+  -90..-80      118.12      +0.66
+  -100..-90     118.78      +0.66
+  -110..-100    119.55      +0.77
+  -120..-110    120.22      +0.66
+  -140..-130    121.54      +1.32
+  -160..-150    122.97      +1.43
+  -170..-160    123.64      +0.66
+
+The section changes now, and the width is in band: 117 under the jaw against bigonial 108.8 (the neck SHOULD be wider than the jaw at the
+mandible's angle - the sternocleidomastoids are), and 124 at the base before the shoulder flare.
+
+The first attempt at this was wrong and is worth recording: I drove the taper off the existing t variable, which is the SHOULDER blend and is 0
+across the whole visible neck, so the build came out 111.98 mm at every band - a wider column, still a column. The band table caught it in one
+line, which is the argument for the table: it does not care what the code intended.
+
+What is still wrong, and it is the parent's point about the border: this is a TAPERED TUBE. The section changes, but the neck is still one
+swept primitive, so its border where it meets the jaw is the tube's border and its border at the base is the tube's end. A neck is the
+sternocleidomastoids as masses, a trapezius as a mass, and a mastoid process at the top. The taper is the right measurement and the wrong
+construction, and it is the same sentence as the chin: a form's border is the border of what it is built out of.
