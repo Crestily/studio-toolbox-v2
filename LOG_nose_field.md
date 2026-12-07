@@ -1341,3 +1341,25 @@ and the cheek by 0.1 the wrong way. So I asked where the lip's turning actually 
 no join to dissolve there. The lip is a construction fault: two pads stacked will always have a rim, and the fix is one
 mass with a vermilion boundary, not a rule about joins. That is the answer the parent asked for before more builds went
 into the rule, and it means the distance-from-join rule is NOT the mechanism for the lip or (at 0.1 deg/mm) for the cheek.
+
+## 05:18 THE CHEEK PROBE: NOT CONSTRUCTION. ITS TURNING SITS 1 TO 3 mm FROM A NEIGHBOUR'S BOUNDARY, AND THE JOIN FILL IS THE WRONG SHAPE OF MECHANISM
+
+Same probe, four regions, v4 mesh (`scripts/lip_diagnosis.py CACHE REGION`):
+
+  region      verts   p50   at a join (verts / share of turning)   p50 by distance to the nearest other mass
+  upper lip     441  13.7    5% /  9.0%     2-3 mm 19.9, 3-5 mm 21.5, 5-9 mm 7.9   <- turning is OUT, inside the mass
+  nose         2367   7.1   15% / 16.5%     0-1 mm 7.9, 1-2 mm 6.5, 2-3 mm 7.3, 3-5 mm 7.9, 5-9 mm 6.8  <- flat: a slab
+  cheek +1      610   3.5    6% / 14.0%     1-2 mm 8.7, 2-3 mm 9.3, 3-5 mm 4.7, 5-9 mm 3.0   <- turning is AT the boundary
+  chin          720   4.6    3% / 13.5%     2-3 mm 28.6, 3-5 mm 4.5, 5-9 mm 3.8   <- a hard edge 2-3 mm out
+  brow          769   4.5   30% / 39.6%     0-1 mm 8.4, 1-2 mm 5.8, 2-3 mm 5.2, 3-5 mm 4.0  <- genuinely at joins
+
+So it is not one pattern. The lip and the nose are construction faults: the lip turns 3 to 5 mm out at its own crest and rim,
+the nose turns the same everywhere (6.5 to 7.9 at every distance), which is what a slab looks like. The cheek, the chin and
+the brow turn within 1 to 3 mm of a neighbour's boundary and fall away cleanly beyond that - they are BLEND-WIDTH faults, and
+the cheek's turning sits just outside the 2 mm band the join test uses, which is why the fill looked inert there.
+
+Checked whether widening the rule fixes that: band 4 mm with L 6 mm, and band 3 mm with L 8 mm, amplitudes to 0.8 mm.
+Cheek 3.5 -> 3.6 / 3.7 at every amplitude, face p50 3.4 -> 3.3. So the mechanism itself is wrong for a boundary fault: adding
+material along the normal at a crease adds curvature of its own instead of removing the crease. The turn at a rounded union
+is set by the fillet radius (about 1/r, and h is 1.7 mm), so the lever for the cheek, chin and brow is the FILLET RADIUS on
+the masses that join there, not a shape term and not a construction rebuild.

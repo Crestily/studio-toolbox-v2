@@ -24,6 +24,7 @@ J = _cap['F']
 p = sys.argv[1]
 amps = [float(a) / 1000.0 for a in sys.argv[2:]] or [0.0, 0.02e-3, 0.05e-3, 0.10e-3, 0.20e-3]
 L = float(os.environ.get('MSC_JOINL', '4.0')) / 1000.0
+JM = float(os.environ.get('MSC_JOIN_MM', '2.0'))
 d = np.load(p); V0 = d['V'].astype(float); F = d['F']
 
 def rate(V):
@@ -49,9 +50,9 @@ def reg(V, best, box):
     (xr, yr, zr) = box
     return (V[:, 0] >= xr[0]) & (V[:, 0] <= xr[1]) & (V[:, 1] >= yr[0]) & (V[:, 1] <= yr[1]) & (V[:, 2] >= zr[0]) & (V[:, 2] <= zr[1]) & (best > 0)
 
-print('amp_mm   L_mm   UPPER LIP p50   p90   |  cheek p50  |  FACE p50  |  whole p50   max disp mm')
+print('join_mm %.1f' % JM); print('amp_mm   L_mm   UPPER LIP p50   p90   |  cheek p50  |  FACE p50  |  whole p50   max disp mm')
 for a in amps:
-    V = V0 if a == 0 else HM._join_fill(V0.copy(), F, J, amp=a, L=L, join_mm=2.0)
+    V = V0 if a == 0 else HM._join_fill(V0.copy(), F, J, amp=a, L=L, join_mm=JM)
     b = rate(V); fm = mask(V, b)
     print('%6.3f  %5.1f   %11.1f  %5.1f   |  %8.1f  |  %8.1f  |  %8.1f   %6.3f' % (
         a * 1e3, L * 1e3, np.percentile(b[reg(V, b, LIP)], 50), np.percentile(b[reg(V, b, LIP)], 90),

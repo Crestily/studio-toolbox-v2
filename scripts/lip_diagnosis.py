@@ -34,11 +34,18 @@ for it in J:
     a = np.abs(np.asarray(f(V), float)); upd = a < d1
     d2 = np.where(upd, d1, np.minimum(d2, a)); d1 = np.where(upd, a, d1)
 jm = d2 < 2.0e-3
-LIP = ((-0.020, 0.020), (-0.105, -0.080), (-0.062, -0.048))
-(xr, yr, zr) = LIP
+REGS = {
+ 'upper lip': ((-0.020, 0.020), (-0.105, -0.080), (-0.062, -0.048)),
+ 'cheek +1':  ((0.030, 0.062), (-0.095, -0.060), (-0.020, 0.010)),
+ 'nose':      ((-0.016, 0.016), (-0.110, -0.075), (-0.040, 0.010)),
+ 'chin':      ((-0.022, 0.022), (-0.105, -0.080), (-0.090, -0.070)),
+ 'brow':      ((-0.030, 0.030), (-0.090, -0.055), (0.022, 0.042)),
+}
+NAME = sys.argv[2] if len(sys.argv) > 2 else 'upper lip'
+(xr, yr, zr) = REGS[NAME]
 m = (V[:, 0] >= xr[0]) & (V[:, 0] <= xr[1]) & (V[:, 1] >= yr[0]) & (V[:, 1] <= yr[1]) & (V[:, 2] >= zr[0]) & (V[:, 2] <= zr[1]) & (best > 0)
 tot = best[m].sum()
-print('upper lip region: %d verts, p50 %.1f, p90 %.1f' % (m.sum(), np.percentile(best[m], 50), np.percentile(best[m], 90)))
+print('%s: %d verts, p50 %.1f, p90 %.1f' % (NAME, m.sum(), np.percentile(best[m], 50), np.percentile(best[m], 90)))
 print('  at a mass join  : %4d verts (%.0f%%), p50 %5.1f, share of the lip turning %.1f%%' % (
     (m & jm).sum(), 100.0 * (m & jm).sum() / m.sum(), np.percentile(best[m & jm], 50) if (m & jm).any() else -1, 100.0 * best[m & jm].sum() / tot))
 print('  inside a mass   : %4d verts (%.0f%%), p50 %5.1f, share of the lip turning %.1f%%' % (
