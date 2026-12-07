@@ -617,3 +617,27 @@ it, and an occipital that TURNS - a plane change at the lambdoid, not a continua
 
 The test for each, in the same form as the ear's iris test: the temporal line must be visible as a shadow edge in the three-quarter at ss2 with
 the key light where the rig puts it, and the occipital must make the back of the head meet the neck at an angle rather than a tangent.
+
+## The facial thirds rule, and the one it replaces (19:42)
+
+RULE, with its basis: the facial thirds are trichion to glabella, glabella to subnasale, subnasale to menton, and they are equal. Within the lower
+third, subnasale to stomion is about ONE THIRD and stomion to menton about TWO THIRDS. This is the standard cephalometric reading.
+
+THIS REPLACES an earlier instruction that had it the other way round (two thirds above the mouth, one third below). The earlier version was
+backwards and is withdrawn. Nobody should read the old one later; build to the one in this entry.
+
+Measured on this head against the rule:
+
+  lower third (subnasale -45.0 to menton -106.2)     61.2 mm
+  subnasale -> stomion                                9.5 mm   (target ~20.4)
+  stomion -> menton                                  51.7 mm   (target ~40.8)
+  ratio                                              0.16 : 0.84
+
+And the upper lip is COMPRESSED, not only misplaced. Measured separately on the midline profile:
+
+  subnasale -45.0 -> upper vermilion border -51.5    6.5 mm   (target 13-15 for the philtrum alone)
+  vermilion border -51.5 -> stomion -55.0            3.5 mm   (target 7-8 for the upper lip's height)
+
+So moving the mouth down 11 mm is necessary and not sufficient: the philtrum is 6.5 mm where it should be 13-15, and the upper lip is 3.5 mm
+where it should be 7-8. The muzzle itself has to gain height between the subnasale and the stomion, or the mouth arrives at the right ratio with
+no philtrum above it.
