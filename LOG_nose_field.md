@@ -973,3 +973,39 @@ and were written (139 KB, 670 KB, 938 KB), so about 40 s a slab and about 400 s 
 a kill costing one slab rather than the build. Slabs do not make the build faster - the cost is field evaluation and
 every slab still evaluates its own cells - they make it RESUMABLE, which is the thing that was asked for. It also makes
 the price of resolution measurable rather than extrapolated: halving h multiplies the slab count by about eight.
+
+## 04:24 THE WHOLE-HEAD TERM: p50 1.2 -> 6.4, AND WHY THAT NUMBER IS NOT THE ANSWER
+
+The build finished through the resumable path: 10 slabs, stitched with "no field evaluated" in 3.9 s, 148,767 verts
+against the committed 144,087 (+4,680, 3.2%). One global term on the finished union (MSC_CURV_ALL, A 0.35 mm, L 5 mm,
+a crossed sinusoid in x and z).
+
+  region          committed p50/p90   with the term p50/p90
+  brow               4.4 / 17.1          8.2 / 28.8
+  cheek +1           3.8 / 14.0          9.5 / 23.7
+  nose               7.2 / 27.6         10.2 / 40.8
+  upper lip         11.5 / 32.6         17.3 / 52.0
+  chin               4.6 / 30.4          9.3 / 41.0
+  forehead           2.3 / 4.3          11.9 / 40.6
+  cranium            2.1 / 3.5           7.6 / 19.7
+  WHOLE HEAD         1.2 / 6.6           6.4 / 21.7
+
+So one term, applied once, moves the whole-head median by 5.3x, from 1.2 to 6.4 against the scan's 16.0 at the same
+1.7 mm ruler. Two things follow, and the second matters more.
+
+FIRST, A CORRECTION TO MY OWN 03:58 INFERENCE. I said the mesh at h 1.7 cannot represent mm-scale curvature and that
+no operator would move the median toward 14.4. Measured, that is too strong: h 1.7 holds a 5 mm-wavelength term and
+delivers 6.4 deg/mm, where the term's own crest curvature is 31.7 deg/mm - about 20% of the term, but enough for a 5x
+move. The per-mass cheek ripple failed for its own reasons (one mass of 451, 0.35 mm on a small area, and a phase that
+happened to sit where the mass was already turning), not because the instrument refuses curvature at this cell size.
+
+SECOND, AND THIS IS THE REAL RESULT: the frame shows a fine dimple texture over the whole head, not a face. Every join
+that was there before is still there - the cheek plane's edge, the zygomatic patch, the lip tubes - and the surface
+between them now ripples at 5 mm because a periodic term is a TEXTURE, not form. The turn-rate median rose because the
+surface got corrugated. So the median turn rate is not a sufficient criterion: a corduroy head passes it. Any criterion
+that replaces it has to distinguish curvature that belongs to a form from curvature that repeats, which means a
+companion number - the autocorrelation of the turn rate at the term's own wavelength, or the ratio of turning inside
+masses to turning at their joins - before the p50 is quoted as progress again.
+
+Commits: 84fae864 (slab workdir wired through), plus this one (the cache key no longer depends on how the mesh was
+built, and scenes/head_from_cache.py renders a stated cache so a frame can be reproduced without a build).
