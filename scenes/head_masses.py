@@ -10,7 +10,7 @@ NOSE_OFF = {t.strip() for t in os.environ.get('MSC_NOSE_OFF', '').split(',') if 
 # 'all' has to be expanded, because every test below names a specific token and nothing tests for 'all' itself. Without
 # this, MSC_NOSE_OFF=all was a silent no-op: it measured the unmodified head and looked exactly like a cache collision.
 if 'all' in NOSE_OFF: NOSE_OFF |= {'masses', 'nostril', 'groove', 'crease', 'bridges'}
-if 'all' in HEAD_OFF: HEAD_OFF |= {'zygomatic', 'buccal'}
+if 'all' in HEAD_OFF: HEAD_OFF |= {'zygomatic', 'buccal', 'brow', 'temple'}
 BROW_Z, NOSE_BASE_Z = 0.032, -0.040
 EYE_R = 0.0125
 NECK_Z = -0.095 - 0.079 + 0.0   # shoulder line: visible neck 0.079 m below the chin (chin z about -0.095)
@@ -63,14 +63,15 @@ def _head(h, ears=True):
     add(E((0, -0.038, -0.028), (0.044, 0.046, 0.044), (0, -10, 0)), 0.030)                 # maxilla / midface
     add(E((0, -0.036, -0.066), (0.036 if TAPER else 0.043, 0.050, 0.041), (0, -16, 0), power=2.6), 0.026)      # mandible body, chin is its front
     for f in sym(lambda s: E((s * (0.031 if TAPER else 0.040), -0.004, -0.056), (0.011 if TAPER else 0.014, 0.034, 0.022), (s * 10, -8, s * 10))): add(f, 0.020)   # jaw angles
-    add(E((0, -0.070, 0.030), (0.046, 0.014, 0.013)), 0.022)                               # brow ridge: protrudes, so the nasion can be a dip. ry 22 -> 14 mm: at 22 its front reached y -92 against the lid mass front at -80, which is the shelf it stepped down onto the lid from
+    if 'brow' not in HEAD_OFF: add(E((0, -0.070, 0.030), (0.046, 0.014, 0.013)), 0.022)                               # brow ridge: protrudes, so the nasion can be a dip. ry 22 -> 14 mm: at 22 its front reached y -92 against the lid mass front at -80, which is the shelf it stepped down onto the lid from
     if 'zygomatic' not in HEAD_OFF:
         for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, 0.032)       # zygomatics (broad, blended)
     if 'buccal' not in HEAD_OFF:
         for f in sym(lambda s: E((s * (0.027 if TAPER else 0.034), -0.040, -0.034), (0.020 if TAPER else 0.024, 0.032, 0.030), (0, 0, s * 15))): add(f, 0.030)     # buccal fat + masseter: convex mass under the cheekbone
     for f in sym(lambda s: E((eye_center(s)[0], -0.073, 0.0055 + o["eye_z"][s]), (0.0200, 0.0135, 0.0085))): add(f, 0.010)   # infraorbital rise: the cheek meets the lower lid margin (surround, not a rim on a recess)
     for f in sym(lambda s: E((s * (0.034 if TAPER else 0.044), 0.000, -0.026), (0.011 if TAPER else 0.014, 0.030, 0.030))): add(f, 0.030)
-    for f in sym(lambda s: E((s * 0.060, -0.0375, 0.020), (0.014, 0.030, 0.034))): add(f, 0.012)   # temple: front at y -71.5 mm, holds the surface behind the lateral orbital rim     # masseter / parotid fill between the cheekbone and the ear (the hollow behind the zygomatic)
+    if 'temple' not in HEAD_OFF:
+        for f in sym(lambda s: E((s * 0.060, -0.0375, 0.020), (0.014, 0.030, 0.034))): add(f, 0.012)   # temple: front at y -71.5 mm, holds the surface behind the lateral orbital rim     # masseter / parotid fill between the cheekbone and the ear (the hollow behind the zygomatic)
     nx = o['nose_x']
     if not ({'bridges', 'masses'} & NOSE_OFF): add(E((nx, -0.0705, 0.002), (0.0075, 0.016, 0.018), (-12, 0, 0), power=3.2), 0.008)    # upper bridge: a crested wedge, root pulled back for the nasion dip
     if not ({'bridges', 'masses'} & NOSE_OFF): add(E((nx, -0.091, -0.012), (0.010, 0.016, 0.020), (-14, 0, 0), power=3.2), 0.012)     # lower bridge: crested, the line stands proud
@@ -146,7 +147,7 @@ def _head(h, ears=True):
         # lower lid sits at the iris's bottom edge. The canthi taper past the globe's limb (13.0 > 12.5), which is why
         # the corners are lid meeting lid and the middle is eyeball. Each ring outward grows the ellipse and steps the
         # whole curve back in y, so the sheet drapes back into the brow above and the cheek below instead of floating.
-        for _k in range(6):
+        for _k in range(0 if os.environ.get('MSC_NO_LID_SHEET') == '1' else 6):
             _A = 0.0130 + 0.0022 * _k
             _Bu = 0.0040 + 0.0024 * _k
             _Bd = 0.0060 + 0.0024 * _k

@@ -113,3 +113,20 @@ At h = 1.6 mm nothing on this face can be sharper than about a cell and a half. 
 
 So anything finer than about 1.5 mm is a mesh-resolution decision, not a modelling one. A 0.5 mm margin
 needs h about 0.25 mm, which is 260x the field cells, order 7 hours and 1.7 GB - see the h entry above.
+
+## Temple speckle: four tests, all negative (17:11)
+
+Grey facets above and outboard of each eye, now obvious under the three-point rig. Ruled out, one variable at a
+time, all on shaded 500x500 front frames with the same camera:
+
+  1. lid sheet rings not built          MSC_NO_LID_SHEET=1     patches unchanged
+  2. brow ridge not built               MSC_HEAD_OFF=brow      patches unchanged
+  3. temple mass not built              MSC_HEAD_OFF=temple    patches unchanged
+  4. eyeball PARTS entry hidden         (earlier)              patches unchanged
+  5. one frontal light, no shadow       MSC_FLATLIGHT=1        patches still visible, fainter
+
+Test 5 is the one that matters: a pure shading artefact would disappear under a single frontal light, and these
+do not, so they are geometry - a facet or sliver in the fused head surface. Everything I have removed so far is
+a candidate mass, so the next suspects are the CARVES rather than the masses: the aperture carve's rim, or the
+mouth-corner hollow, leaving a sliver where the carve meets the surface. Bisect the carve list next, not the mass
+list. All five switches are in the tree now so that bisect is cheap.
