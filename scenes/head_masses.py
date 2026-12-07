@@ -49,9 +49,9 @@ CREASE_T = float(os.environ.get('MSC_CREASE_TAPER', '0.3'))
 # mesh can show near the eye is 40-60 deg on 105-128 scattered edges, not a loop). A border needs curvature along a
 # path, so the margin is put on with the crease operator, along the loop the carve itself makes.
 LIDCREASE = os.environ.get('MSC_LIDCREASE', '1') == '1'
-LID_D = float(os.environ.get('MSC_LID_D', '0.7')) / 1000        # mm: groove depth at the margin
-LID_W = float(os.environ.get('MSC_LID_W', '3.4')) / 1000        # mm: groove width at the surface
-LID_OFF = float(os.environ.get('MSC_LID_OFF', '1.7')) / 1000    # mm: groove centreline outside the aperture rim. It is W/2, so the
+LID_D = float(os.environ.get('MSC_LID_D', '0.3')) / 1000        # mm: groove depth at the margin
+LID_W = float(os.environ.get('MSC_LID_W', '0.9')) / 1000        # mm: groove width at the surface
+LID_OFF = float(os.environ.get('MSC_LID_OFF', '0.45')) / 1000    # mm: groove centreline outside the aperture rim. It is W/2, so the
 #                                                                  groove's INNER rim lands on the aperture edge: the surface turns there
 LID_RIDGE = float(os.environ.get('MSC_LID_RIDGE', '0.0')) / 1000   # mm: roll outside the groove. OFF: one operator, one loop
 LID_RW = float(os.environ.get('MSC_LID_RW', '2.6')) / 1000      # mm: the roll's width

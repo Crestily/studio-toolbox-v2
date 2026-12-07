@@ -759,3 +759,26 @@ mesh is two cells, and the surface above the aperture is a lid MASS, so a groove
 behind it, not a lid resting on a ball: the sclera shows all the way round the iris, which means the margin sits
 millimetres off the globe. A groove along the rim cannot close that gap. The lid has to become a mass that wraps
 the ball, and then the crease is the border of that mass. That is the next item, not this one.
+
+## THE BORDER TARGET IS A TURN RATE, AND THE MESH CANNOT HOLD IT (03:26)
+
+Crets sent a real scan (309 x 243 x 236 mm, median edge 0.421 mm) and the turning rate is the border metric: normal
+change in degrees per millimetre, per-vertex max over incident edges. p50 14.4, p90 57.8, p99 188.6, p99.5 278.0.
+A real border is a turn of about 200 deg/mm, so at h the turn has to happen inside about one cell.
+
+MEASURED ON A FLAT PLATE, h 0.2 mm, 20 x 20 mm, same metric, four crease settings:
+  D 0.70 mm  W 3.40 mm  ->  p50 0  p90 14  p99 76  max 163 deg/mm      a groove, not a border
+  D 0.40 mm  W 1.60 mm  ->  p50 0  p90  0  p99 92  max 186 deg/mm
+  D 0.30 mm  W 0.90 mm  ->  p50 0  p90  0  p99 135 max 234 deg/mm     the target
+  D 0.25 mm  W 0.70 mm  ->  p50 0  p90  0  p99 172 max 295 deg/mm
+So the operator reaches border scale, but only at W 0.7-0.9 mm, which is a fold a fifth the width of the 3.4 mm
+groove. Defaults are now D 0.30 mm, W 0.90 mm, centreline 0.45 mm outside the rim (= W/2, so the inner rim lands
+on the aperture edge).
+
+MEASURED ON THE HEAD at h 1.7 mm, the same call: 35 of 144,087 verts move, 0.300 mm maximum, and the turn rate
+within 16 mm of each eye does not change - before p99 58 / max 125, after p99 58 / max 125 (side +1), 63 / 120
+both sides -1. A 0.9 mm fold is half a cell at h 1.7, so the margin cannot exist at this tessellation whatever the
+knob. The wall is h, not the operator: h has to be 0.4 mm or less, which is 18x the verts of the 144k build and
+this box cannot mesh it (110 s at 144k).
+The wider variant stays on record as the only version that changes the frame: D 0.70 / W 3.40 moved 373 verts,
+changed 872 px in the 800 px front frame, and reads as a diagonal scratch at the outer canthus, not a margin.
