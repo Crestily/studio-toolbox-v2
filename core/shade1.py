@@ -220,6 +220,19 @@ def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_throug
         for s0 in range(0, len(g), step):
             gg = g[s0:s0 + step]
             gx, gy, gz, gsel = px[gg], py[gg], zc[sel][gg], sel[gg]
+            # PLANE DEPTH (opt-in, STUDIO_SPLAT_PLANE=1). A disc carries ONE depth, and on a surface that is nearly
+            # edge-on the disc stands for a TILTED patch: at a pixel inside its footprint the real surface is nearer or
+            # farther than the point's own depth, so a wide disc wins pixels it does not own and hands them a vertex
+            # whose normal is wrong there - on a nose sidewall that vertex is dark and the result is speckle that grows
+            # with the radius (measured at 6M: 494 -> 1056 px over 6/255 going from radius 1 to 2 while the silhouette
+            # improved 296 -> 153). The fix is the surfel renderer's: compare the depth of the PLANE through the point at
+            # that pixel, z*c / (c + (sc/Hf)*(dx*a - dy*b)) with a = n.rt, b = n.up, c = n.fw, instead of the point's
+            # depth. A tilted disc then loses the pixels it does not own and keeps the ones it does, at any radius.
+            _pl = os.environ.get('STUDIO_SPLAT_PLANE', '0') == '1'
+            if _pl:
+                _nn = np.asarray(normals, np.float64)[gsel]
+                _na = _nn @ rt; _nb = _nn @ up; _nc = _nn @ fw
+                _okc = _nc > 0.05
             # COVERAGE KERNEL: a point's area is spread with a CENTRE-WEIGHTED kernel, not uniformly over its disc. Uniform
             # spreading made each pixel's coverage a sum of many small shares, and on a dense body the per-pixel sum
             # fluctuated (tower: median 1.02 but 38% of pixels under 0.9) which reads as grain and lightening. With the
@@ -241,7 +254,14 @@ def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_throug
                     ok = (x >= 0) & (x < Wf) & (y >= 0) & (y < Hf)
                     if cov_flat is not None and not ok.all():
                         _lost += np.where(ok, 0.0, _kw[(dx, dy)])
-                    idx = y[ok] * Wf + x[ok]; z = gz[ok]; m = z < zb[idx]
+                    idx = y[ok] * Wf + x[ok]
+                    if _pl:
+                        _k = (sc / Hf) * (dx * _na[ok] - dy * _nb[ok])
+                        _rat = np.where(_okc[ok], _nc[ok] / np.maximum(_nc[ok] + _k, 1e-6), 1.0)
+                        z = gz[ok] * np.clip(_rat, 0.2, 5.0)
+                    else:
+                        z = gz[ok]
+                    m = z < zb[idx]
                     zb[idx[m]] = z[m]; vid[idx[m]] = gsel[ok][m]
                     if cov_flat is not None:
                         # EVERY point adds its share of the cell it stands for; the depth test is not applied here because a

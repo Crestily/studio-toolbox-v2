@@ -1058,3 +1058,34 @@ NOT VERIFIED ON A REAL 6M FRAME. The radius is now 2 there by construction, whic
 but nobody has seen a 6M frame with this change. The check, when a box that can host it is free: render at pb 6M
 and look at the jaw and temple silhouette at 1:1; if the dashes are still there, the next suspect is the hole
 fill taking a back-facing neighbour, not the radius.
+
+## Grazing-surface speckle at 6M: the fill-source rule is inert, the disc's one depth is the suspect
+
+From the geometry lane's real 6M render of df47c8b2, same 5x5-median instrument: jaw silhouette rms 0.0104 ->
+0.0057 (px over 6/255 296 -> 153, the radius fix working) and nose sidewall rms 0.0130 -> 0.0175 (px over 6/255
+494 -> 1056, the radius fix making it WORSE). Main's instruction: make a hole take its depth and vertex from a
+front-facing neighbour, searching outward if the nearest is back-facing, and measure both boxes.
+
+BUILT AND MEASURED, AND IT IS INERT. The fill now searches its window twice - front-facing samples only first, then
+any sample for whatever is left, so a hole is never left open. At 800x800 pb 1.15M: jaw dark 339 -> 339 at radius
+1 and 256 -> 256 at radius 2; nose sidewall px over 6/255 55 -> 55 and 58 -> 58, rms identical to three decimals.
+Cost: 40 per cent wall time (8.7 -> 12.3 s). Reverted.
+
+Why: away from the silhouette `frontv` is true for essentially every sample, so the fill almost never had a
+back-facing neighbour to reject. The rule only fires within a pixel or two of the silhouette, which is exactly the
+region the radius fix already cleaned. The fill source is not what makes the sidewall speckle.
+
+THE INSTRUMENT CANNOT SEE THE FAULT HERE. Same boxes, same method: 1.15M gives 55-58 px over 6/255 on the sidewall,
+the 6M frames give 494-1056. Eighteen times apart. Nothing at a budget this box can render reproduces it, so no fix
+for it can be verified here.
+
+WHAT THE TWO NUMBERS SAY. The sidewall got worse with a BIGGER disc while the silhouette got better. That is disc
+size, not fill source: a disc carries one depth, and on a near edge-on surface the disc stands for a tilted patch,
+so a wider disc wins pixels it does not own and hands them a vertex whose normal is wrong there - dark on a nose
+sidewall. The surfel renderer's answer is to give the disc a PLANE: compare z*c/(c + (sc/Hf)*(dx*a - dy*b)) with
+a = n.rt, b = n.up, c = n.fw at each covered pixel instead of the point's own depth.
+
+BUILT BEHIND STUDIO_SPLAT_PLANE=1, DEFAULT OFF. At 800x800 pb 1.15M with the flag on: sidewall 58 -> 60 px over
+6/255, jaw 7 -> 7, rms unchanged, so no regression and no visible effect at a budget that cannot show the fault.
+The default path is byte-identical to df47c8b2 in behaviour. It is UNVERIFIED at 6M; the A/B is two renders on a
+box that can host 6M, one with the flag and one without, on the same boxes.
