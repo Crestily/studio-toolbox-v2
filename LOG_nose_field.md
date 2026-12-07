@@ -2360,3 +2360,37 @@ R + clr with a thickness, exact) or an ellipsoid concentric with the globe whose
 must keep the rings' ball-riding behaviour or the corner opens again.
 
 The result stands as measured: one surface fixes the seam where the surface is flat and exposes a rim where it is not.
+
+## The shell term: built, measured, and it is sub-cell - sheet parked at 0, the ladder stays (Dec 7, 12:50)
+
+mass1.shell(center, radii, thickness) is new: the set of points within thickness/2 of an ellipsoid's surface, |d| - t/2
+with d the ellipsoid's own distance. Tested on its own before any build: wall 11.9 to 13.1 mm for a 12.5 mm radius and a
+1.24 mm wall, centre +11.9 mm (the hollow), zero at both faces. Exact enough for the mesher.
+
+MSC_LID_SHEET=2 builds the drape as one shell with the ladder's footprint and the globe's depth, mid-surface at
+EYE_R + LID_CLR on the y axis so the inner edge sits at radius plus clearance and not at a fixed y:
+22.0 x 12.7 x 13.1 mm, wall 1.24 mm. Census, same boxes, same instrument:
+
+                     over 35 deg            over 100 deg
+  m31 / sheet1 / sheet2       m31 / sheet1 / sheet2
+  global            6221 / 6097 / 13035     554 / 487 / 2652
+  outer canthus      879 / 798 / 990        108 / 67 / 191
+  inner canthus      181 / 182 / 447         11 / 7 / 83
+  upper lid          108 / 2 / 177           29 / 0 / 37
+  lower lid          3 / 4 / 1               2 / 2 / 0
+
+Worse than both, everywhere. The reason is the wall against the cell: 1.24 mm at h 1.7 mm is less than one cell, and a
+flat wall thinner than a cell aliases into a mess. The ladder's tubes were the same diameter and survived because a
+capsule is rounded, so marching cubes still finds its iso-surface; a flat wall has no curvature to hang the surface on.
+The lid refine to 0.43 mm runs AFTER the fuse, so it cannot rescue a wall the fuse already failed to resolve.
+
+THE PINHOLE, counted directly as background-coloured pixels inside the eye box, flat background 127/127/127, within 12
+levels of it: m31 5 px, sheet v1 22 px. So the lens quadrupled the pinhole. That is the number that would have made the
+frame unshippable whatever the fold census said.
+
+DECISION, per the timebox: sheet parked. MSC_LID_SHEET defaults to 0 and no shipping env sets it, so the ladder is the
+line and the shipping mesh is unchanged. The shell primitive stays in mass1 because the fault is the wall thickness
+against the cell, not the primitive: a shell is still the right form for a lid, and it will resolve at a cell finer than
+its wall, which is a density question for the fuse and not a shape question.
+
+Next: the nose. Do not build it in this run.

@@ -101,6 +101,24 @@ def fillet_fuse(fields, radii, h=0.0025, carve=None, coarse=4, post=None, min_ri
     return V, F
 
 
+def shell(center, radii, thickness, euler_deg=(0, 0, 0), power=2.0):
+    """A HOLLOW ellipsoid: the set of points within `thickness/2` of the ellipsoid's own surface.
+
+    A sheet is a shell. Every time this project has built a surface out of samples - a ring of spheres, ten rings of tubes -
+    the samples' union left a seam at every join, and the seam is where the surface folded. A shell has no joins: the
+    surface is one iso-surface by construction, and the primitive is exact enough for the mesher because the distance to
+    the ellipsoid is already a good distance, so |d| - t/2 is a good distance to the shell.
+
+    thickness is the FULL wall thickness; the wall's mid-surface is the ellipsoid itself."""
+    f0 = ellipsoid(center, radii, euler_deg, power=power)
+    t = float(thickness)
+    def f(P):
+        return np.abs(f0(P)) - 0.5 * t
+    c = np.asarray(center, float)
+    f.bmin = np.asarray(f0.bmin) - t; f.bmax = np.asarray(f0.bmax) + t
+    return f
+
+
 def column(zs, hw, hd, yc, xc=None):
     """A swept elliptical section along a straight vertical spine: half-width hw(z), half-depth hd(z), centre depth yc(z), given as tables over z
     (linearly interpolated, so put the shape in the table). Closed by a flat cut at min(zs) and max(zs). Returns a field with bmin/bmax.

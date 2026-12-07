@@ -634,8 +634,18 @@ def _head(h, ears=True):
             _t = LID_SHEET_T or LID_TUBE_R
             _A = 0.0130 + LID_STEP * (LID_RINGS - 1)
             _Bu = LID_BU + LID_BSTEP * (LID_RINGS - 1); _Bd = LID_BD + LID_BSTEP * (LID_RINGS - 1)
-            add(E((_ec[0] - 0.0015, _ec[1] - LID_CLR + _t, _ec[2] + 0.5 * (_Bu - _Bd)), (_A, _t, 0.5 * (_Bu + _Bd))), 0.002)
-            print('lid sheet: one ellipsoid %.1f x %.2f x %.1f mm at y %.1f, thickness %.2f mm' % (_A * 1e3, _t * 1e3, 0.5 * (_Bu + _Bd) * 1e3, (_ec[1] - LID_CLR + _t) * 1e3, 2 * _t * 1e3))
+            if LID_SHEET >= 2:
+                # SHEET v2, A SHELL. v1 was a flat lens at y -LID_CLR, which is only the ladder's outer part: the inner
+                # rings ride the globe to y -85.6 and close the aperture's rim against the ball, so removing them opened
+                # the outer canthus (a pinhole and a hard plate, measured 12:47). A shell whose mid-surface is an
+                # ellipsoid with the ladder's footprint and the globe's depth has the ball-riding front AND the flat
+                # skirt in one surface, with no ring seam anywhere.
+                add(mass1.shell((_ec[0] - 0.0015, _ec[1], _ec[2] + 0.5 * (_Bu - _Bd)),
+                                (_A, EYE_R + LID_CLR, 0.5 * (_Bu + _Bd)), 2 * _t), 0.002)
+                print('lid sheet v2: shell %.1f x %.1f x %.1f mm, wall %.2f mm' % (_A * 1e3, (EYE_R + LID_CLR) * 1e3, 0.5 * (_Bu + _Bd) * 1e3, 2 * _t * 1e3))
+            else:
+                add(E((_ec[0] - 0.0015, _ec[1] - LID_CLR + _t, _ec[2] + 0.5 * (_Bu - _Bd)), (_A, _t, 0.5 * (_Bu + _Bd))), 0.002)
+                print('lid sheet: one ellipsoid %.1f x %.2f x %.1f mm at y %.1f, thickness %.2f mm' % (_A * 1e3, _t * 1e3, 0.5 * (_Bu + _Bd) * 1e3, (_ec[1] - LID_CLR + _t) * 1e3, 2 * _t * 1e3))
         for _k in range(0 if NOLID else (0 if LID_SHEET else LID_RINGS)):
             _A = 0.0130 + LID_STEP * _k
             _Bu = LID_BU + LID_BSTEP * _k
