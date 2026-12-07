@@ -63,7 +63,7 @@ def _head(h, ears=True):
     # one head mass: the cranium narrows toward the face by its own falloff (taper), so there is no shelf where a wide sphere meets a narrow face
     add(E((0, 0.010, 0.045), (0.0690 if VAULT else 0.0715, 0.092, 0.0740 if VAULT else 0.078), power=2.15, taper=(1, 0, 0.42 if VAULT else 0.34)), 0)
     add(E((0, -0.038, -0.028), (0.044, 0.046, 0.044), (0, -10, 0)), 0.030)                 # maxilla / midface
-    add(E((0, -0.036, -0.066), (0.036 if TAPER else 0.043, 0.050, 0.041), (0, -16, 0), power=2.6), 0.026)      # mandible body, chin is its front
+    add(E((0, -0.043, -0.066), (0.036 if TAPER else 0.043, 0.050, 0.041), (0, -16, 0), power=2.6), 0.026)      # mandible body, chin is its front
     for f in sym(lambda s: E((s * (0.031 if TAPER else 0.040), -0.004, -0.056), (0.011 if TAPER else 0.014, 0.034, 0.022), (s * 10, -8, s * 10))): add(f, 0.020)   # jaw angles
     if 'brow' not in HEAD_OFF: add(E((0, -0.070, 0.030), (0.046, 0.014, 0.013)), 0.022)                               # brow ridge: protrudes, so the nasion can be a dip. ry 22 -> 14 mm: at 22 its front reached y -92 against the lid mass front at -80, which is the shelf it stepped down onto the lid from
     if 'zygomatic' not in HEAD_OFF:
@@ -99,7 +99,7 @@ def _head(h, ears=True):
     pts = []
     for i in range(15):
         xn = -1.0 + i / 7.0
-        pts.append((mx + xn * 0.0295, -0.0904 + 0.0100 * xn * xn, -0.0612 - 0.0022 * xn * xn, max(0.0006, 0.0045 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
+        pts.append((mx + xn * 0.0295, -0.0894 + 0.0100 * xn * xn, -0.0612 - 0.0022 * xn * xn, max(0.0006, 0.0045 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
     lip_tube(pts, 0.0025)
     # upper lip: two lobes meeting at the tubercle. Each lobe's axis rises to a peak at x 0.30 of the half-width and
     # falls to the corners, so the cupid's bow is two lobes with a dip between them, not a notch in a flat edge.
@@ -110,7 +110,7 @@ def _head(h, ears=True):
         for i in range(10):
             xn = 0.02 + 0.98 * i / 9.0
             bow = 0.0018 * np.exp(-((xn - 0.30) / 0.20) ** 2)
-            pts.append((mx + sg * xn * 0.0292, -0.0931 + 0.0100 * xn * xn, -0.0530 + bow - 0.0024 * xn * xn, max(0.0006, 0.0039 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
+            pts.append((mx + sg * xn * 0.0292, -0.0881 + 0.0100 * xn * xn, -0.0530 + bow - 0.0024 * xn * xn, max(0.0006, 0.0039 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
         lip_tube(pts, 0.0025)
     # PHILTRUM AS TWO FORMS. A groove carved between two columns cannot make a philtrum; the columns have to be
     # material standing proud with the valley being the floor between them. Two chains of spheres, 7.6 mm apart,
@@ -129,10 +129,10 @@ def _head(h, ears=True):
         for _i in range(15):
             _t = _i / 14.0
             _z = -0.0460 + 0.0080 * _t
-            _y = -0.0946 + 0.0046 * _t
+            _y = -0.0900 + 0.0046 * _t
             _r = 0.0012 + 0.0010 * np.sin(np.pi * _t)
             add(E((mx * 0.5 + sg * 0.0040, _y, _z), (_r, _r, 0.75 * _r)), 0.0015)
-    add(E((mx, -0.0943, -0.0516), (0.0040, 0.0046, 0.0032), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud, and the dip of the bow sits either side of it
+    add(E((mx, -0.0893, -0.0516), (0.0040, 0.0046, 0.0032), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud, and the dip of the bow sits either side of it
     # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
     # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
     # LIDS SWEPT OVER THE GLOBE. The two thin ellipsoids above sat in front of the ball with nothing joining them to it,

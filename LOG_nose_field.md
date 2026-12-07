@@ -244,3 +244,19 @@ radii and by the 2.2 / 2.4 mm z terms. The crest fall was left as it was.
 Still wrong: the lower lip's border is a bright rim all the way round - a pad - because the tube's edge is convex
 everywhere; the sulcus sits 3 mm below the lip's underside instead of meeting it, so the surface never turns concave at
 the lip's edge. The philtrum's lower end still shows as a small bump at the top-left of the upper lip.
+
+## +7 mm of mandible, and what it does not buy (17:56)
+
+Moved a position, not made a form: the chin is 7 mm further forward and still a smooth curve from the lower lip into the
+neck, because a chin is a mental protuberance, a labiomental sulcus above it and a jaw angle behind it, and none of those
+is a translation. Fifth time today that the same lesson has arrived - lips, eye, temple, chin - so it goes in as the rule:
+a mass placed is not a form made until the surface around it turns where the form ends.
+
+  mandible body y        -36 -> -43 mm (7 mm forward), nothing else moved
+  pogonion              -84.2 -> -91.6 mm, i.e. 10.8 -> 3.2 mm behind the lower lip (normal 3-4)
+  upper lip             -97.0 -> -92.0 mm constructed, level with the subnasale at -95.3 measured
+  lower lip             -95.0 -> -94.8 mm, 0.3 mm behind the upper lip
+  philtrum columns      back 4.6 mm with the lip, or they become the most anterior thing on the face
+
+Gates after the move: all nine PASS, mouth_over_nose 1.41 unchanged (the move is in y; every gate measures a width or a
+height, which is exactly why none of them saw the muzzle).
