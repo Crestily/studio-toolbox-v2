@@ -17,7 +17,23 @@ PRIM = os.environ.get('MSC_PRIM', '0') == '1'
 PRIM_D = float(os.environ.get('MSC_PRIM_D', '3.0')) / 1000.0     # absolute taper distance, mm
 PRIM_DB = float(os.environ.get('MSC_PRIM_DB', '2.0')) / 1000.0    # absolute bend, mm
 PRIM_FRAC = float(os.environ.get('MSC_PRIM_FRAC', '0.18'))        # and never more than this fraction of the mass's own axis
-if PRIM:
+# THE DISTANCE-FROM-JOIN RULE, 05:16. prof is a wedge: its largest effect sits at the ENDS of a mass's own axis, which is
+# where the mass meets its neighbours, so the shape term adds a border exactly where the surface already has one. The
+# parent's rule is the opposite - the border of a displacement must land where the surface already turns - so the term is
+# a bulge: k*(1 - t^2) along the axis, zero at both ends of the mass, largest in the middle, no new border anywhere. Same
+# cap as before (never more than BULGE_FRAC of the mass's own axis) and the same absolute distance in mm.
+BULGE = float(os.environ.get('MSC_PRIM_BULGE', '0')) / 1000.0     # absolute bulge distance, mm
+BULGE_F = float(os.environ.get('MSC_PRIM_BULGE_FRAC', '0.18'))    # capped at this fraction of the mass's own axis
+# THE DISTANCE-FROM-JOIN RULE ON THE FINISHED SURFACE, 05:16. The parent's acceptance test is the upper lip, 13.7 deg/mm,
+# which did not move across two builds of the wedge: a mass's own boundary is exactly where a per-mass shape term has to
+# vanish, and the lip's seam is the boundary BETWEEN two masses, so no per-mass term can reach it. This one is applied
+# after the fuse, as a function of distance from the join and nothing else: material added in the crease with a wide
+# gentle ramp, JOINFILL at the join, falling off as exp(-(d/JOINL)^2). Far from a join the displacement is zero, so its
+# border lands on surface that is already smooth and adds no edge of its own - the parent's rule for where a border goes.
+JOINFILL = float(os.environ.get('MSC_JOINFILL', '0')) / 1000.0    # amplitude at the join, mm
+JOINL = float(os.environ.get('MSC_JOINL', '4.0')) / 1000.0        # falloff length, mm
+JOIN_MM = float(os.environ.get('MSC_JOIN_MM', '2.0'))             # a vertex is at a join when a second mass boundary is this close
+if PRIM or BULGE > 0:
     _E0 = E
     def E(*a, **kw):
         rr = np.asarray(a[1] if len(a) > 1 else kw.get('radii'), float)
@@ -29,8 +45,11 @@ if PRIM:
         # nothing is asked to deform by more than PRIM_FRAC of its own size. The ear is the test case: it is a compound of
         # small masses, and an uncapped distance broke it at 04:55.
         rax = max(float(rr[ax]), 1e-6)
-        kw.setdefault('prof', (ax, min(PRIM_D, PRIM_FRAC * rax) / rax))
-        kw.setdefault('bend', (ax, sa, min(PRIM_DB, PRIM_FRAC * rax)))
+        if PRIM:
+            kw.setdefault('prof', (ax, min(PRIM_D, PRIM_FRAC * rax) / rax))
+            kw.setdefault('bend', (ax, sa, min(PRIM_DB, PRIM_FRAC * rax)))
+        if BULGE > 0:
+            kw.setdefault('bulge', (ax, min(BULGE, BULGE_F * rax) / rax))
         return _E0(*a, **kw)
 
 HEAD_OFF = {t.strip() for t in os.environ.get('MSC_HEAD_OFF', '').split(',') if t.strip()}   # bisection switch: zygomatic / buccal
@@ -308,7 +327,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -572,12 +591,12 @@ def _head(h, ears=True):
         import hashlib as _hl
         print('form terms derived from the head (%d): %s' % (len(_FORM_CACHE[0]), _hl.md5(repr([(round(t[0],6), round(t[1],6), round(t[2],6), round(t[3],6), round(t[4],6)) for t in _FORM_CACHE[0]]).encode()).hexdigest()[:8]))
     _wd = os.environ.get('MSC_SLABDIR') or None
-    if _wd and (PRIM or (FORM and _FORM_CACHE[0] is not None) or CURV_ALL):
+    if _wd and (PRIM or BULGE > 0 or (FORM and _FORM_CACHE[0] is not None) or CURV_ALL):
         # THE CHUNKS MUST BELONG TO THIS FIELD. slab1's plan identity carries the grid, not the field, so two different
         # terms on the same grid would share chunks: measured at 04:29, five chunks built with a typed-in term were
         # reused for a measured one. The term's own signature is part of the directory instead.
         import hashlib as _hl
-        if PRIM: _payload = repr(('prim', PRIM_D, PRIM_DB, PRIM_FRAC)).encode()
+        if PRIM or BULGE > 0: _payload = repr(('prim', PRIM_D, PRIM_DB, PRIM_FRAC, PRIM, BULGE, BULGE_F)).encode()
         elif FORM: _payload = repr([(round(t[0],6), round(t[1],6), round(t[2],6), round(t[3],6), round(t[4],6)) for t in _FORM_CACHE[0]]).encode()
         else: _payload = b'curv_all'
         _sig = _hl.md5(_payload).hexdigest()[:8]
@@ -610,7 +629,36 @@ def _head(h, ears=True):
                 _Nv = _CF.mesh_normals(V, F)
                 _P2, _N2, _, _ = lid_loop(J, [r for _, r in J], _s, off=LID_OFF + LID_W / 2 + LID_RW / 2)
                 V = _CF.crease(V, _Nv, _P2, ridge=LID_RIDGE, ridge_width=LID_RW, spacing=0.003, closed=True, normals=_N2)
+    if JOINFILL > 0:
+        V = _join_fill(V, F, J, amp=JOINFILL, L=JOINL, join_mm=JOIN_MM)
     import multiscale1; return multiscale1.weld_short(V, F, 0.15 * h)
+
+
+def _join_fill(V, F, J, amp=5e-5, L=0.004, join_mm=2.0):
+    """THE DISTANCE-FROM-JOIN RULE on the finished surface. Every seam between two masses is a rounded union with h = 1.7 mm,
+    so the surface turns at about 1/h there, and that is where the head reads as parts rather than one surface. A shape term
+    applied to a mass's own axis cannot reach it, because the mass's own boundary is exactly where such a term must vanish.
+    So: a vertex is AT a join when a second mass's boundary lies within join_mm of it; the displacement is amp * exp(-(d/L)^2)
+    along the vertex normal, d being the distance to the nearest join vertex. Material is added in the crease with a wide
+    gentle ramp, and the displacement is zero away from every join, so its border lands on surface that is already smooth.
+    """
+    from scipy.spatial import cKDTree
+    d1 = np.full(len(V), np.inf); d2 = np.full(len(V), np.inf)
+    for _it in J:
+        f = _it[0] if isinstance(_it, (tuple, list)) else _it
+        a = np.abs(np.asarray(f(V), float))
+        upd = a < d1
+        d2 = np.where(upd, d1, np.minimum(d2, a)); d1 = np.where(upd, a, d1)
+    jm = d2 < join_mm / 1000.0
+    if jm.sum() < 10: return V
+    d, _ = cKDTree(V[jm]).query(V)
+    n = np.zeros_like(V); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    for i in range(3): np.add.at(n, F[:, i], fn)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    w = np.exp(-(d / L) ** 2)
+    print('join fill: %d join verts (%.1f%% of the surface), amp %.4f mm, L %.1f mm, max displacement %.4f mm' % (
+        jm.sum(), 100.0 * jm.sum() / len(V), amp * 1e3, L * 1e3, (amp * w).max() * 1e3))
+    return V + n * (amp * w)[:, None]
 
 
 def _lower_lip_swelling(V, F, mx, A0=0.0055, xc=0.0314, zc=None, sz=0.0033):

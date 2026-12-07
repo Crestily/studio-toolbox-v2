@@ -1313,3 +1313,31 @@ which settles the parent's test (the cap is not what was breaking the ear; v1's 
 The eye agrees: v4's three-quarter is the best of the night and the vault is not boxy. What is still wrong is not a
 number the cap can reach - the cheek mass still ends on a visible plate edge, and that edge is set by where the
 primitive's border lands relative to the surface's own turn, not by how far it displaces.
+
+## 05:17 THE DISTANCE-FROM-JOIN RULE, BUILT AND MEASURED ON THE LIP: THE LIP IS NOT A JOIN FAULT
+
+Two pieces built, both env-gated and off by default (`core/mass1.py` bulge=, `scenes/head_masses.py` MSC_PRIM_BULGE /
+MSC_JOINFILL / MSC_JOINL), both in the cache key. Then measured on the existing v4 mesh, no rebuild
+(`scripts/join_fill_test.py`), because a rule that cannot move the lip does not deserve a 9-minute build.
+
+  amp (mm)   upper lip p50   cheek p50   FACE p50
+   0.000         13.7           3.5         3.4
+   0.020         13.5           3.6         3.4
+   0.050         13.4           3.6         3.4
+   0.100         13.5           3.6         3.4
+   0.200         13.7           3.6         3.4
+   0.400         13.8           3.6         3.4
+
+Inert, and not because the amplitude is wrong: 0.4 mm of added material at every join on the head moves the lip by 0.1
+and the cheek by 0.1 the wrong way. So I asked where the lip's turning actually is (`scripts/lip_diagnosis.py`):
+
+  upper lip: 441 verts, p50 13.7
+    at a mass join   22 verts (5%),  p50 25.4,  9.0% of the lip's turning
+    inside a mass   419 verts (95%), p50 13.3, 91.0% of the lip's turning
+    worst decile z -62.0 to -51.0 mm (crest about -53), |y| median 99.6 mm
+    by distance to the nearest other mass: 2-3 mm p50 19.9, 3-5 mm p50 21.5, 5-9 mm p50 7.9
+
+91% of the lip's turning is INSIDE the lip mass, 3 to 5 mm from any neighbour, at the crest and the vermilion rim. There is
+no join to dissolve there. The lip is a construction fault: two pads stacked will always have a rim, and the fix is one
+mass with a vermilion boundary, not a rule about joins. That is the answer the parent asked for before more builds went
+into the rule, and it means the distance-from-join rule is NOT the mechanism for the lip or (at 0.1 deg/mm) for the cheek.

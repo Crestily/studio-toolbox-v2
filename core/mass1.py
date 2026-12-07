@@ -10,7 +10,7 @@ def rot(euler_deg):
     Ry = np.array([[np.cos(c), 0, np.sin(c)], [0, 1, 0], [-np.sin(c), 0, np.cos(c)]])
     return Rz @ Rx @ Ry
 
-def ellipsoid(center, radii, euler_deg=(0, 0, 0), power=2.0, taper=None, prof=None, bend=None):
+def ellipsoid(center, radii, euler_deg=(0, 0, 0), power=2.0, taper=None, prof=None, bend=None, bulge=None):
     """An ellipsoid or superellipsoid, with two optional SHAPE terms that give the mass a curvature profile of its own.
 
     prof=(axis, k): the two radii perpendicular to `axis` scale along it as 1 + k * p[axis]/r[axis], clipped. This is a
@@ -33,6 +33,17 @@ def ellipsoid(center, radii, euler_deg=(0, 0, 0), power=2.0, taper=None, prof=No
             r = np.tile(r0, (len(p), 1))
             for ax in range(3):
                 if ax != pa: r[:, ax] = r0[ax] * sc
+        if bulge is not None:
+            # bulge=(axis, k): the perpendicular radii scale by k*(1 - t^2) along the axis, so the change is ZERO at both
+            # ends of the mass - exactly where it meets its neighbours - and largest in the middle. This is the
+            # distance-from-join form of a shape term: the displacement has no border of its own to land on, because it
+            # vanishes where the surface already turns. prof is a wedge and does the opposite: it is largest AT the joins.
+            pa, k = bulge
+            t = np.clip(p[:, pa] / r0[pa], -1.0, 1.0)
+            sc = np.clip(1.0 + k * (1.0 - t * t), 0.25, 2.0)
+            r = np.tile(r0, (len(p), 1))
+            for ax in range(3):
+                if ax != pa: r[:, ax] = r0[ax] * sc
         if taper is not None:                              # taper=(src, dst, k): radius along dst scales by 1 + k * p[src]/r[src]
             sa, da, k = taper; r = np.tile(r0, (len(p), 1)); r[:, da] = r0[da] * np.clip(1 + k * p[:, sa] / r0[sa], 0.25, 2.0)
         if power == 2.0 and taper is None:                                  # iq's ellipsoid distance bound: much closer to a true distance than |q|-1
@@ -44,6 +55,7 @@ def ellipsoid(center, radii, euler_deg=(0, 0, 0), power=2.0, taper=None, prof=No
     _grow = 1.0
     if taper is not None: _grow = max(_grow, 1.4)
     if prof is not None: _grow = max(_grow, 1.0 + abs(prof[1]))
+    if bulge is not None: _grow = max(_grow, 1.0 + abs(bulge[1]))
     ext = np.abs(R) @ r0 * _grow
     if bend is not None:
         _b = np.zeros(3); _b[bend[1]] = abs(bend[2]) * 2.0; ext = ext + _b
