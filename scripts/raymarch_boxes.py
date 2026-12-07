@@ -10,17 +10,16 @@ spec=importlib.util.spec_from_file_location('hm',ROOT+'/scenes/head_masses.py')
 HM=importlib.util.module_from_spec(spec); spec.loader.exec_module(HM); HM._head(0.0017,True)
 Fs=[f for f,_ in CAP['J']]; n=len(Fs)
 print('fields %d'%n, flush=True)
-lo=np.array([-0.17,-0.18,-0.17]); hi=np.array([0.17,0.18,0.17]); G=44
-gx=np.linspace(lo[0],hi[0],G); gy=np.linspace(lo[1],hi[1],G); gz=np.linspace(lo[2],hi[2],G)
-X,Y,Z=np.meshgrid(gx,gy,gz,indexing='ij'); P=np.stack([X.ravel(),Y.ravel(),Z.ravel()],1)
-cell=np.array([gx[1]-gx[0],gy[1]-gy[0],gz[1]-gz[0]])
-t=time.time(); boxes=np.zeros((n,6))
+# ANALYTIC BOXES, from the primitive itself: mass1.ellipsoid already attaches f.bmin / f.bmax (centre +- rotated
+# radii + 1 mm). Sampling them on a 44^3 grid (7.9 mm cells) gave degenerate boxes to every mass thinner than a cell,
+# which dropped those masses out of the cull entirely - that is what put flat box faces into the traced frame.
+boxes=np.zeros((n,6))
 for i,f in enumerate(Fs):
-    v=f(P); m=v<0
-    if not m.any(): boxes[i]=np.r_[P[0],P[0]]; continue
-    q=P[m]; boxes[i]=np.r_[q.min(0),q.max(0)]
-boxes[:, :3]-=cell; boxes[:, 3:]+=cell
-print('bounding boxes for %d fields in %.1f s (grid %d^3, cell %.1f mm)'%(n,time.time()-t,G,cell[0]*1e3), flush=True)
+    if hasattr(f,'bmin') and hasattr(f,'bmax'):
+        boxes[i,:3]=f.bmin; boxes[i,3:]=f.bmax
+    else:
+        boxes[i]=np.r_[P[0],P[0]]
+print('analytic boxes: %d of %d fields have one'%(int(((boxes[:,3:]>boxes[:,:3]).any(1)).sum()),n),flush=True)
 np.save('/tmp/field_boxes.npy',boxes)
 sz=(boxes[:,3:]-boxes[:,:3])*1e3
 print('box sizes mm: median %s, max %s'%(np.round(np.median(sz,0),1),np.round(sz.max(0),1)))

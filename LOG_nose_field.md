@@ -879,3 +879,29 @@ surfaces, and the head reads far coarser than the mesh render. Two faults found,
 
 Honest status: the cull's numbers are the finding and they are good; the tracer is not yet producing a frame that
 can be shown as the head. Do not present the current PNG as the committed face.
+
+## WHERE THE TURNING IS MISSING, BY REGION (03:53)
+
+Per-vertex max turn rate in deg/mm on the committed head (scripts/turnrate_regions.py), same metric as the scan:
+
+  region          verts    p50    p90    max
+  upper lip         442   11.5   32.6  121.6
+  nose             2343    7.2   27.6  161.4
+  chin              698    4.6   30.4  170.6
+  brow              770    4.4   17.1  145.7
+  cheek +1          622    3.8   14.0   31.2
+  forehead          377    2.3    4.3    9.2
+  cranium          5491    2.1    3.5    8.3
+  whole head     144087    1.2    6.6  170.6
+
+THE CORRECTION THIS MAKES TO MY OWN CLAIM. The scan's median is 14.4 deg/mm. Our FEATURE regions are at 4 to 11, i.e.
+1.3x to 3.5x short, not 13x. The 13x gap in the whole-head median is an AREA effect: our head is mostly cranium (2.1)
+and forehead (2.3), and a real head's area is mostly face and features. So "each mass is a flat blob" is wrong as
+stated; the true statement is that the large smooth areas carry almost no turning (2.1 to 3.8 deg/mm) and the
+features are within a factor of three. The cheek, at 3.8 with a p90 of 14, is the flattest area Crets is looking at.
+
+THE CURVATURE TEST, defined for the next run. Take the cheek mass, add a curvature term (a ripple of amplitude A and
+wavelength L as a field term), rebuild, and measure this table's cheek row before and after. Claim to test: p50 on the
+cheek goes from 3.8 to about 10 deg/mm with no change at any join. A at 0.35 mm and L at 5 mm gives a turn of roughly
+2*atan(2*pi*A/L)/L = 2*atan(0.44)/5 = 9.4 deg/mm, which is the number to aim at; at h 1.7 a 5 mm ripple is 2.9 cells,
+so it is representable and the test is honest on the existing path.
