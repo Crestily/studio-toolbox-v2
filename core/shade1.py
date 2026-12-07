@@ -1214,6 +1214,11 @@ def _densify(v, attrs, faces, cam, W, H, ss, budget=3_000_000):
 
 
 _R2A1 = 0.7548776662466927; _R2A2 = 0.5698402909980532
+# PER-PASS JITTER OF THE SAMPLING SEQUENCE (STUDIO_SPLAT_JITTER=N renders N passes and averages them). Zero is
+# the deterministic frame every other path produces; a pass moves the whole R2 sequence, so each pass puts its
+# points in different places inside the same triangles and the coverage/speckle the sequence leaves is averaged
+# down instead of repeated identically.
+_JIT = [0.0, 0.0]
 
 
 _WARNED = {}
@@ -1367,7 +1372,7 @@ def _pixel_resample(v, attrs, faces, cam, W, H, ss, target_px=0.9, budget=2_500_
     else:
         _cell = (scale_px ** 2) * (_cs_true / np.maximum(_cs_samp, 1e-6))
     _PAREA['last'] = _cell[ti].astype(np.float64)
-    ii = np.arange(len(ti)); uu = (0.5 + _R2A1 * ii) % 1.0; vv2 = (0.5 + _R2A2 * ii) % 1.0
+    ii = np.arange(len(ti)); uu = (0.5 + _R2A1 * ii + _JIT[0]) % 1.0; vv2 = (0.5 + _R2A2 * ii + _JIT[1]) % 1.0
     fl = uu + vv2 > 1; uu[fl] = 1 - uu[fl]; vv2[fl] = 1 - vv2[fl]; ww = 1 - uu - vv2
     P = ww[:, None] * a[ti] + uu[:, None] * b[ti] + vv2[:, None] * c[ti]
     allv = np.concatenate([v, P]) if keep_originals else P
@@ -1703,7 +1708,7 @@ def radius_report(parts, cam, W, H, ss, thin_px=0.9, out=True):
     return rows, share
 
 
-def render_parts(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget=1_500_000, report=False, allocation='uniform', max_relax=None, mem_limit_mb=None, **kw):
+def _render_parts_once(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget=1_500_000, report=False, allocation='uniform', max_relax=None, mem_limit_mb=None, **kw):
     """parts: list of dicts with verts, normals, colors (n,3 or (3,)), and optional rough, metal,
     emissive, opacity, spacing (scalars or per-vertex). Per-instance attributes: a part may carry
     icolors (k,3) and/or iemissive (k,3) with iid (n,) mapping each vertex to its instance; the
@@ -1831,3 +1836,26 @@ def render_parts(parts, cam, W, H, max_splat_px=4.0, sample_px=0.9, point_budget
                   spacing=np.concatenate(S), rough=np.concatenate(R), metal=np.concatenate(M),
                   point_area=np.concatenate(PA) if subpixel_coverage and PA else None,
                   emissive=np.concatenate(E), opacity=np.concatenate(O), **kw)
+
+
+def render_parts(parts, cam, W, H, *a, **kw):
+    """JITTERED ACCUMULATION (STUDIO_SPLAT_JITTER=N, default 1 = the deterministic frame). N passes of the same scene,
+    each with the sampling sequence moved to a different place inside every triangle, averaged in LINEAR light.
+
+    Why this and not a filter: the speckle on a grazing patch is a property of WHICH point won each pixel, so it moves
+    when the sampling moves. Averaging N independent placements reduces it by about sqrt(N) if it is uncorrelated, and
+    it cannot hide a fault in the model - the same surface is sampled more times, nothing is smoothed across the
+    surface. A denoise filter would hide a model fault; this cannot.
+    Pass 1 is the deterministic frame (zero jitter), so N=1 is bit-identical to the old path."""
+    n = int(os.environ.get('STUDIO_SPLAT_JITTER', '1'))
+    if n <= 1:
+        _JIT[0] = _JIT[1] = 0.0
+        return _render_parts_once(parts, cam, W, H, *a, **kw)
+    rng = np.random.RandomState(7)
+    acc = None; hit = None
+    for k in range(n):
+        _JIT[0], _JIT[1] = (0.0, 0.0) if k == 0 else (float(rng.rand()), float(rng.rand()))
+        c_k, h_k = _render_parts_once(parts, cam, W, H, *a, **kw)
+        acc = np.asarray(c_k, np.float64) if acc is None else acc + np.asarray(c_k, np.float64)
+        hit = np.asarray(h_k) if hit is None else (hit | np.asarray(h_k))
+    return (acc / n).astype(np.float32), hit

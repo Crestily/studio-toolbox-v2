@@ -1089,3 +1089,28 @@ BUILT BEHIND STUDIO_SPLAT_PLANE=1, DEFAULT OFF. At 800x800 pb 1.15M with the fla
 6/255, jaw 7 -> 7, rms unchanged, so no regression and no visible effect at a budget that cannot show the fault.
 The default path is byte-identical to df47c8b2 in behaviour. It is UNVERIFIED at 6M; the A/B is two renders on a
 box that can host 6M, one with the flag and one without, on the same boxes.
+
+## Interpolated normal: nothing to switch, and jittered accumulation
+
+Main's next candidate was "shade with the triangle's interpolated normal rather than the vertex normal". There is no
+such switch to build: a mesh part goes through _pixel_resample with keep_originals False, and every point's normal
+is barycentrically interpolated from its triangle (nv = ww*n0 + uu*n1 + vv2*n2, core/shade1.py line 1383). The
+renderer has been shading with interpolated normals all along, so that A/B is a null by construction, not by
+measurement. The only vertex-normal samples anywhere are point clouds, which have no triangles to interpolate.
+
+So the remaining candidate is the pragmatic one Main pre-approved: JITTERED ACCUMULATION, built as
+STUDIO_SPLAT_JITTER=N (default 1 = the deterministic frame, bit-identical - pass 1 uses zero jitter). Each pass moves
+the whole R2 sampling sequence, so the points land in different places inside the same triangles and the
+who-won-this-pixel speckle is averaged in linear light instead of repeated identically. It cannot hide a model
+fault: it is the same surface sampled more times, with nothing smoothed across it.
+
+MEASURED, 600x600 ss2 pb 620k, pitch 1.19 px (the box is down to 1128 MB available now, so N>1 at 800x800 is refused
+on memory - it was 1713 MB at 01:40 and 1441 at 06:40):
+
+| passes | wall | dark px (patches) |
+| 1 | 10.7 s | 241 (18) |
+| 4 | 43.2 s | 208 (16) |
+
+14 per cent fewer dark pixels for 4x the time. That is the honest number at a condition where the speckle is mild; at
+6M, where the fault is 18x larger, the reduction should be proportionally larger, but nobody has run it there and this
+box cannot.
