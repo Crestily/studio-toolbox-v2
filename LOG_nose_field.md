@@ -2294,3 +2294,38 @@ the fold is made by the blend, the same way the vault blend added surface at the
 14 mm blend radius meeting a 2 mm ball has no form to blend and doubles the surface back.
 
 That is a junction fault, and it is the same rule as the fillet that deleted the form it was wider than.
+
+## The lateral-canthus fold, attributed over every field, and it is the lid's ten rings (Dec 7, 12:38)
+
+Global census on the shipping mesh: 525,589 edges, 6,221 over 35 deg, 554 over 100 deg, 252 over 150 deg. The eight
+largest fold clusters are all at the two canthi - (41.9, -72.8, 16.7) 39 edges, (-36.6, -77.1, 14.7) 32, (41.7, -72.3,
+24.2) 27, (-42.8, -78.1, 22.5) 25, (-38.0, -64.6, 18.8) 17, (36.0, -79.5, 29.2) 16, (41.2, -77.5, 25.9) 15, (-37.9,
+-62.6, 18.6) 12. Bilateral and symmetric, so it is construction, not an accident of one build.
+
+Every folded edge in the canthus box was attributed, all 1,455 of them over 35 deg, by evaluating all 107 fields at each
+edge midpoint. Nearest field: brow #6 461, #82 384, #83 211, #80 144, #15 136, #11 56, #89 22, #81 11, #84 10, #85 12,
+vault #0 8. Nearest PAIR: 82/83 176 and 83/82 145 (12 and 10 per cent), 6/82 143, 80/81 135, 6/15 126, 6/83 113,
+15/6 88, 82/11 57, 82/80 56, 82/89 53.
+
+The folded midpoints sit a median 0.87 mm outside the nearest field's own surface, and the first-to-second gap is a
+median 1.36 mm with a tenth of them within 0.17 mm. So most of the folded surface is the blend's, not any mass's, and
+the tenth with a 0.17 mm gap are true union seams.
+
+Fields 80 to 99 are the lid's tube chains: ten closed capsule rings per eye, each added with a 2 mm fillet radius. Their
+own surface is exposed by 34 to 115 of 300 sample points each, and four of the twenty are fully buried. So the eye margin
+and its drape are still ten separate rings plus the margin roll, and the fold is where those rings meet each other and
+the brow.
+
+THE MECHANISM. Consecutive rings sit LID_STEP 1.0 mm apart across the canthus and LID_BSTEP 0.7 mm apart over the top,
+and each tube has LID_TUBE_R 0.62 mm, so the rings lap by 0.24 mm at the canthus and 0.54 mm over the top. The margin
+ellipse's radius of curvature at its end is about B^2/A = 2.6 mm, against a 1.0 mm ring spacing: at the canthus the
+groove between two rings is turned back on itself faster than the lap can bridge, so the seam folds instead of forming a
+valley. Measured by region, the same seam is a valley and a fold in different places: edges over 35 / 100 deg are
+879 / 108 at the outer canthus, 108 / 29 over the upper lid, 181 / 11 at the inner canthus, 3 / 2 under the lower lid.
+
+FIX ARGUMENT. A 2 mm fillet is already passed to the union for each ring and it cannot help: two tubes of radius 0.62 mm
+lapping by 0.24 mm have no room for a blend, so the seam is a knife edge by construction. Two routes. (1) One swept sheet
+for the drape, its cross-section swept once instead of ten rings, which is the construction answer this project has now
+reached five times and the only one that removes the seam. (2) A ring-overlap test first, LID_TUBE_R 0.62 -> 0.90, one
+knob and one build, which does not remove the seam but shows whether the lap is the cause by cutting the fold count. My
+reading is (2) is worth one build as the proof and (1) is the fix.
