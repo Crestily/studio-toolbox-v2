@@ -1638,3 +1638,28 @@ first ring no longer overlapped the roll and left a gap.
 
 lid5 (rings start at k=0 again, so the tube sits over the beaded ring and hides it): building. If it lands, its numbers
 go in the next section. Slabs are resumable in /tmp/slab_lid5.
+
+## 06:44 - lid5: the continuous roll works, and one row of pinholes is left
+
+Rings start at k=0 again, so the tube sits over the beaded ring and hides it, and the roll is the visible edge.
+Cache /tmp/head_cache_lid5.npz, 143707 verts. Exact mask, same camera and window:
+
+| build | sclera px R / L | iris px R / L | pupil | white share |
+|---|---|---|---|---|
+| committed | 2700 / 2687 | 1750 / 1746 | 487 / 490 | 61 % |
+| lid1 sheet rides the globe | 1662 / 1524 | 1185 / 1112 | 487 / 490 | 58 % |
+| lid2 margin is the aperture edge (beads) | 1709 / 1824 | 1520 / 1500 | 487 / 490 | 53 % |
+| lid4 tube replaces the ring (pinholes) | 2233 / 2186 | 1430 / 1379 | 487 / 490 | 61 % |
+| lid5 tube OVER the ring | 1547 / 1571 | 1396 / 1373 | 487 / 490 | 53 % |
+
+lid5 is the best eye of the night on sclera and ties lid2 on white share, and the margin is now a continuous curve: the
+iris's upper edge is cut by one smooth line instead of a row of scallops, which is visible in both the standing frame and
+the densified one.
+
+WHAT IS STILL WRONG: a short row of PINHOLES above the margin, between the roll and the first sheet ring, small but
+present in the densified frame. That is a gap between two masses that are supposed to be one surface - the same class of
+fault one level down, and the next thing to close: either the tube's radius grows to meet the first ring, or the first
+ring's radius grows to meet the tube, or the roll and the first ring become one swept band with a cross-section instead
+of two chains that nearly touch.
+
+Kept configuration for the eye is now MSC_LID_BALL=1 MSC_SLOT_Z=2.0 MSC_LID_BU=5.8 MSC_LID_BD=7.8 MSC_LID_TUBE=1.
