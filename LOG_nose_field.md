@@ -1418,3 +1418,27 @@ clean attribution rather than a coincidence: the lip meets the chin at the corne
 there and did nothing else anywhere.
 
 This is the configuration to keep: zyg 24, buc 20, brow 14, chin 14. Blend lever now closed - three scalars, three tenths.
+
+## 05:37 THE MOUTH AS ONE MASS: THE UPPER LIP p50 FALLS 13.9 -> 7.9, THE FIRST REAL DROP ON THE WORST NUMBER
+
+`_mouth_one` in scenes/head_masses.py, env MSC_MOUTH1. One swell over the whole mouth (A 6.0 mm, half width 23 mm, sigma
+11 mm) with the mouth line cut into it as a GROOVE (1.8 mm deep, sigma 1.9 mm) instead of an upper pad and a lower pad with
+a seam between them. Width taper (1-u^2)^2 so the mouth ends in the cheek at the corners. It is a post-pass on V, so the
+slabs are unchanged and the build is 5.4 s against the fil2 chunk set.
+
+  measure                  fil2 (two pads)    mouth1 (one mass)
+  FACE p50                      3.2                 3.1
+  FACE p90                     19.1                18.2
+  upper lip p50                13.9                 7.9     -43%
+  upper lip p90                38.0                37.8
+  upper lip max                99.2               113.0
+  chin p50                      4.6                 3.9
+  chin p90                     31.1                34.8     worse, max 152 -> 214
+  cheek / brow / nose      3.2 / 4.5 / 7.1     unchanged
+
+So building the part as one surface moves the number by 6.0 where three scalars moved it by 0.1 or 0.2 each. The two lenses
+in the close-up are the upper and lower parts of ONE body divided by a valley, not two pads with rims.
+
+What is still wrong with it, from the frames: the vermilion border has no ridge. With MOUTH1 there is no LIP_CREST entry, so
+CREASE does nothing and the mouth reads as a soft two-lens pillow rather than lips. The border is the swell's own falloff,
+which is smooth by construction. That is the next piece: a crease along the vermilion outline on the one body.

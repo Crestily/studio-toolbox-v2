@@ -212,6 +212,18 @@ def _curv(f, cz, L, A):
 SLOT_Z = float(os.environ.get('MSC_SLOT_Z', '5.0')) / 1000     # mm: the eye slot's z half-axis. 5.08 is the fissure's half-height,
 #                                                               so at 5.0 the slot is narrower than the lid roll at the top and
 #                                                               bottom of the aperture and cuts it in patches (LOG 03:33)
+# THE MOUTH AS ONE MASS, 05:35 (parent's direction, the first construction fix). The default mouth is two Gaussian
+# swells on the muzzle - an upper pad and a lower pad - so it has two hard rims and a seam between them, which is exactly
+# what the diagnosis found: 91% of the upper lip's turning is INSIDE the lip, 3 to 5 mm from any join, at the crest and
+# the rim. One swell covers both lips and the mouth line becomes a GROOVE inside it, so the mouth line is a valley in one
+# continuous surface instead of a seam between two pads, and the vermilion border is the swell's own turn plus the crease.
+MOUTH1 = os.environ.get('MSC_MOUTH1', '0') == '1'
+M1_A = float(os.environ.get('MSC_MOUTH_A', '6.0')) / 1000.0     # mm: the swell at the centre of the mouth
+M1_HW = float(os.environ.get('MSC_MOUTH_HW', '23.0')) / 1000.0  # mm: half width, the swell dies at the corners
+M1_Z = float(os.environ.get('MSC_MOUTH_Z', '-64.5')) / 1000.0   # mm: centre of the mouth body
+M1_SZ = float(os.environ.get('MSC_MOUTH_SZ', '11.0')) / 1000.0  # mm: vertical sigma of the whole mouth body
+M1_G = float(os.environ.get('MSC_MOUTH_G', '1.8')) / 1000.0     # mm: depth of the mouth line groove
+M1_GZ = float(os.environ.get('MSC_MOUTH_GZ', '1.9')) / 1000.0   # mm: its sigma
 LIP_CREST = []      # 0 = SHARP: the join is a crease, which is the vermilion border
 JAW_P = float(os.environ.get('MSC_JAW_POWER', '2.6'))
 JAW_CY = -float(os.environ.get('MSC_JAW_CY', '43')) / 1000
@@ -327,7 +339,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -604,9 +616,12 @@ def _head(h, ears=True):
         _sig = _hl.md5(_payload).hexdigest()[:8]
         _wd = os.path.join(_wd, _sig)
     V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post, slabs=int(os.environ.get('MSC_SLABS', '1')), term=(None if _DERIVING[0] else (_form if FORM else (_curv_all if CURV_ALL else None))), workdir=_wd)
-    V = _lower_lip_swelling(V, F, mx, zc=-0.0612 - MOUTH_DZ)
-    V = _upper_lip_swelling(V, F, mx, zc=-0.0530 - MOUTH_DZ + UP_DZ, sz=UP_SZ)
-    V = _philtrum_swelling(V, F, mx, z0=-0.0495 - MOUTH_DZ, z1=-0.0380 - MOUTH_DZ)
+    if MOUTH1:
+        V = _mouth_one(V, F, mx)
+    else:
+        V = _lower_lip_swelling(V, F, mx, zc=-0.0612 - MOUTH_DZ)
+        V = _upper_lip_swelling(V, F, mx, zc=-0.0530 - MOUTH_DZ + UP_DZ, sz=UP_SZ)
+        V = _philtrum_swelling(V, F, mx, z0=-0.0495 - MOUTH_DZ, z1=-0.0380 - MOUTH_DZ)
     if CREASE and LIP_CREST:
         # THE VERMILION BORDER, as the crease operator: a groove whose tube axis sits outside the surface, so the
         # rim is where the tube crosses the skin and the surface TURNS there. Fillet 0 gave a step (LOG, 01:52);
@@ -634,6 +649,26 @@ def _head(h, ears=True):
     if JOINFILL > 0:
         V = _join_fill(V, F, J, amp=JOINFILL, L=JOINL, join_mm=JOIN_MM)
     import multiscale1; return multiscale1.weld_short(V, F, 0.15 * h)
+
+
+def _mouth_one(V, F, mx):
+    """THE MOUTH AS ONE MASS. One swell over the whole mouth, with the mouth line cut into it as a groove, instead of an
+    upper pad and a lower pad with a seam between them. Nothing here is a per-mass term and nothing is blended at a join:
+    the mouth line is a valley INSIDE one continuous surface, and the vermilion border is where that surface turns over
+    (plus the crease operator, if CREASE is on). Width taper (1-u^2)^2 kills the swell at the corners so the mouth ends
+    in the cheek the way a mouth does, and the front-of-head gate keeps it off the sides of the muzzle."""
+    n = np.zeros_like(V)
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    for i in range(3): np.add.at(n, F[:, i], fn)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    x, y, z = V[:, 0] - mx, V[:, 1], V[:, 2]
+    u = np.clip(x / M1_HW, -1.0, 1.0)
+    ax = np.clip(1.0 - u * u, 0.0, None) ** 2
+    body = np.exp(-((z - M1_Z) / M1_SZ) ** 2)
+    groove = np.exp(-((z - M1_Z) / M1_GZ) ** 2)
+    front = np.clip((-y - 0.070) / 0.012, 0.0, 1.0)
+    A = (M1_A * body - M1_G * groove) * ax * front
+    return V + n * A[:, None]
 
 
 def _join_fill(V, F, J, amp=5e-5, L=0.004, join_mm=2.0):
