@@ -598,3 +598,22 @@ What is still wrong, and it is the parent's point about the border: this is a TA
 swept primitive, so its border where it meets the jaw is the tube's border and its border at the base is the tube's end. A neck is the
 sternocleidomastoids as masses, a trapezius as a mass, and a mastoid process at the top. The taper is the right measurement and the wrong
 construction, and it is the same sentence as the chin: a form's border is the border of what it is built out of.
+
+## The cranium as it stands, measured, for the occipital and the temporal line (19:42)
+
+Baseline before any of that work, cranium only (the z 20-40 band is excluded: the ears sit in it and make it 168.5 across, which is the ear
+measurement, not the skull):
+
+  z band       breadth    depth (y front..back)
+  40..60        150.09     187.0  (-85.0 .. 102.0)
+  60..80        147.09     178.1  (-77.8 .. 100.3)
+  80..100       133.41     160.2  (-67.6 ..  92.6)
+  100..120      100.77     127.5  (-53.4 ..  74.1)
+
+Breadth falls 150 -> 101 and depth 187 -> 128 over 60 mm of height with no inflection anywhere: every band is the same ellipse scaled, which is
+the egg stated as a table. What a skull has and this does not: a parietal boss (a local maximum of breadth at z 70-90, then a fall), a temporal
+line running from the lateral orbital rim up and back across the frontal and parietal, a squamous temporal that is flatter than the vault above
+it, and an occipital that TURNS - a plane change at the lambdoid, not a continuation of the curve.
+
+The test for each, in the same form as the ear's iris test: the temporal line must be visible as a shadow edge in the three-quarter at ss2 with
+the key light where the rig puts it, and the occipital must make the back of the head meet the neck at an angle rather than a tangent.
