@@ -105,7 +105,7 @@ _VN = np.zeros_like(_V)
 for _i in range(3):
     np.add.at(_VN, _F[:, _i], np.cross(_a, _b))
 _VN /= np.maximum(np.linalg.norm(_VN, axis=1, keepdims=True), 1e-12)
-_P = dict(verts=_V, normals=_VN, faces=_F, colors=(0.72, 0.60, 0.52), spacing=0.0010, rough=0.55)
+_P = dict(verts=_V, normals=_VN, faces=_F, colors=(0.72, 0.60, 0.52), rough=0.55)
 PARTS = [_P]
 import eyes as _EY
 from scipy.spatial import cKDTree as _KD
@@ -120,5 +120,16 @@ if VIEW.startswith('o_'):   # near-orthographic: camera 4 m away, fov scaled so 
     _el = 1.5 if VIEW == 'o_top' else 0.0
     CAM = dict(pos=_c(_az, _el, 4.0), target=(0, -0.01, -0.02), fov=5.2)
 else: CAM = dict(pos=_c(_az, 0.05), target=(0, -0.01, 0.0), fov=22)
-LIGHTS = [dict(dir=(0.35, -0.7, 0.6), color=(1.0, 0.97, 0.92), intensity=1.0, shadow=True), dict(dir=(-0.6, -0.4, 0.2), color=(0.7, 0.7, 0.75), intensity=0.35, shadow=False)]; ENV = {}; EXPOSURE = 1.0
+# THREE-POINT RIG, built by the render lane and shared so both lanes judge form under the same light. The rim is
+# DIRECTIONAL, not a point: at head scale a point light half a metre behind lights the crown and never touches the
+# silhouette. The ambient is deliberately low - the old ambient filled in every shadow the rig made, which killed
+# both the rim and the bounce - so the shadow side of the nose is properly dark from here on.
+LIGHTS = [
+    dict(pos=(0.1242, -0.2584, 0.2129), ref=0.35, color=(1.00, 0.95, 0.88), intensity=1.0, shadow=True),
+    dict(pos=(-0.3372, -0.2991, 0.0723), ref=0.45, color=(0.72, 0.80, 1.00), intensity=0.16, shadow=False),
+    dict(dir=(0.10, 0.95, 0.22), color=(1.00, 0.96, 0.92), intensity=1.4, shadow=False),
+    dict(pos=(0.0000, -0.1621, -0.2586), ref=0.30, color=(1.00, 0.80, 0.62), intensity=0.30, shadow=False),
+]
+ENV = {}
+EXPOSURE = 1.0
 if __name__ == '__main__': print(R.stats); print(M.density_report(R.V, R.F))
