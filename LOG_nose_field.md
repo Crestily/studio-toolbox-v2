@@ -939,3 +939,18 @@ MESH can show it is a separate question with a separate answer: at h 1.7 the ans
 about one cell of displacement. The whole-head p50 will not reach 14.4 deg/mm by adding terms at h 1.7, because a real
 head's median turn implies a curvature radius of about 4 mm and 1.7 mm cells cannot represent a 4 mm radius form
 reliably. That is evidence for the resolution decision, not a failure of the operator.
+
+## 04:01 THE WHOLE-HEAD TERM, AND THE BUILD CAP
+
+`MSC_CURV_ALL=1` adds ONE curvature term to the finished union (`mass1.fillet_fuse(..., term=)`, a new optional
+argument; `term=None` is the old behaviour, so the default rebuild is untouched). It is one term per field evaluation
+instead of one per mass: 451 field evals on 200k points cost 1.11 s plain and 3.62 s with a per-mass ripple, so a
+per-mass version of the whole head is 3.25x the field time and roughly 300 s, while one term on the union is about 2
+percent.
+
+MEASURED, and it is a hard limit on this box: the whole-head build with the term was killed at the 119 s call cap. The
+default build is 108.8 s, the cheek variant 115.8 s, so the term plus mesher variance goes past 120 s. Detached builds
+do not survive either - `setsid nohup` returns "detached child processes were terminated after bash returned". So on
+this box a build longer than one call cannot be run at all, and any h finer than the current one will be far past the
+cap. That is the third independent piece of evidence for the resolution decision and the first one that is about the
+machine rather than the surface.

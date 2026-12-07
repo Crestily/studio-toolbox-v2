@@ -28,7 +28,7 @@ def ellipsoid(center, radii, euler_deg=(0, 0, 0), power=2.0, taper=None):
     return f
 
 
-def fillet_fuse(fields, radii, h=0.0025, carve=None, coarse=4, post=None, min_rim_cells=2.0, slabs=1, workdir=None):
+def fillet_fuse(fields, radii, h=0.0025, carve=None, coarse=4, post=None, min_rim_cells=2.0, slabs=1, workdir=None, term=None):
     """Union fields in order with skin1.fillet_union (exact rounded union, adds material only in the crease, no seam) and
     mesh. radii[i] is the fillet radius where fields[i] joins the union of fields[:i] (radii[0] unused). carve=[(field, k)] subtracts
     with a rounded rim (core41 smooth subtraction); k=0 subtracts with a plain max, which makes a crease rather than a rim. Returns (V, F)."""
@@ -41,6 +41,7 @@ def fillet_fuse(fields, radii, h=0.0025, carve=None, coarse=4, post=None, min_ri
         for f, r in zip(fields[1:], radii[1:]): out = skin1.fillet_union(out, f(Q), r)
         for cf, ck in (carve or []): out = np.maximum(out, -cf(Q)) if ck <= 0 else -C._smin(-out, cf(Q), ck)   # k=0: a plain max, a crease at whatever cell the mesher uses
         for pf, pr in (post or []): out = skin1.fillet_union(out, pf(Q), pr)      # masses added after the carve (ridges inside a bowl)
+        if term is not None: out = out + term(Q)   # ONE global curvature term on the finished surface, not one per mass
         return out
     kmax = max(radii)
     allf = list(fields) + [p for p, _ in (post or [])]
