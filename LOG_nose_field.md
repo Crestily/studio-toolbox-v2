@@ -1396,3 +1396,25 @@ fault we already knew about - the wider chin blend has changed the crease where 
 
 Also: the slab signature now includes the fillet radii. It did not, and a chunk built at 20 mm zygomatic blends would have
 been reused for one built at 24 mm. Fifth silent cache-key fault prevented.
+
+## 05:32 CHIN REVERTED TO 14: THE LIP REGRESSION WAS THE CHIN BLEND, AND THE REST OF THE FILLET GAIN IS KEPT
+
+zygomatic 24, buccal 20, brow 14, chin back to its default 14. 143,989 verts, cache c83915ae, slabs /tmp/slab_fil2.
+
+  measure                  v4     fil1 (chin 18)   fil2 (chin 14)
+  FACE p50                 3.4        3.2              3.2
+  upper lip p50           13.7       13.5             13.9
+  upper lip p90           38.0       68.8             38.0     <- recovered exactly
+  upper lip max          245         278               99.2
+  chin p50                 4.6        4.6              4.6
+  chin p90                31.1       32.7             31.1     <- recovered exactly
+  cheek +1 p50             3.5        3.2              3.2
+  cheek +1 p90            13.5       11.1             11.1
+  brow p90                19.6       15.5             15.5
+
+So the lip's p90 blow-up was the wider chin blend and nothing else: reverting the chin puts the lip back to 38.0 and its max
+from 278 to 99.2, and the chin's own p90 back to 31.1, while the cheek, brow and face numbers keep the whole gain. That is a
+clean attribution rather than a coincidence: the lip meets the chin at the corner, so a wider chin blend changed the crease
+there and did nothing else anywhere.
+
+This is the configuration to keep: zyg 24, buc 20, brow 14, chin 14. Blend lever now closed - three scalars, three tenths.
