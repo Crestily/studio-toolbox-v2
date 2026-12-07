@@ -77,6 +77,69 @@ CURV = os.environ.get('MSC_CURV', '0') == '1'
 # than a ripple on 451 masses. A per-mass term costs 3.25x the field time (451 evals on 200k points: 1.11 s -> 3.62 s,
 # measured 03:58), which puts a build past this box's call cap; one term on the union costs about 2 percent.
 CURV_ALL = os.environ.get('MSC_CURV_ALL', '0') == '1'
+# MSC_FORM: THE SAME QUESTION ASKED WITH FORM INSTEAD OF A PERIOD. The corduroy at 04:24 raised the whole-head p50 5.2x and
+# was still not a face, because a periodic term is a texture: its turning repeats at 5 mm whatever the anatomy is doing.
+# This term is a sum of LOCALISED smooth swells at anatomical scale - brow ridge, cheekbones, chin, menton, nose bridge,
+# temples - each a Gaussian of amplitude A and width sigma, added to the finished union. It is not periodic, its amplitude
+# varies with position, and its correlation length is the width of the swells, not a wavelength. A positive A pushes the
+# surface OUT (the field is negative inside, so subtracting A moves the zero set outward by A).
+FORM = os.environ.get('MSC_FORM', '0') == '1'
+FORM_K = float(os.environ.get('MSC_FORM_K', '1.0'))          # one scale on every amplitude, so the whole term can be swept
+# THE PARAMETERS ARE MEASURED OFF THE HEAD, NOT TYPED. Every position below is a landmark the mesh itself reports - the
+# frontmost point of the brow ridge on the midline, the widest point of the mid-face band, the frontmost point of the
+# symphysis, the lowest point of the chin's front, the least-forward point between brow and nose bridge, the widest
+# point of the temporal band - and every amplitude and width is scaled to the head's own measured height and width. No
+# number here is a value chosen because it looked right on this one head.
+def form_terms(V):
+    """Derive the landmark terms from the head's own geometry. Returns [(x, y, z, A, sigma, name, measured_from)].
+
+    THE HEAD'S OWN FRAME FIRST. The mesh carries the neck down to z -310 mm, so a band taken against the mesh's own
+    z range lands on the neck and reports the nose tip as the brow (measured: it did, y -114.8 mm at z -12). The frame
+    is therefore taken from the FACE: the chin is the lowest midline front vertex, the crown is the highest vertex, and
+    every band below is a fraction of that chin-to-crown height. Widths come from the front half only, so the occiput
+    cannot be reported as the cheekbone."""
+    V = np.asarray(V, float)
+    x, y, z = V[:, 0], V[:, 1], V[:, 2]
+    # THE FACE'S OWN FRAME, ANCHORED ON THE EYE LINE. The neck reaches 60 mm behind the chin, so the mesh's own z range
+    # lands on the neck (measured: it reported the neck bottom as the chin, z -310 mm, and the nose tip as the brow).
+    # The eye line is a landmark this head already carries as a number (eye_center), and every band below is an
+    # anatomical offset from it, not a fraction of a range that the neck can stretch. The face is the front 40 mm.
+    y_front = y.min()
+    front = y < y_front + 0.040
+    midm = (np.abs(x) < 0.015) & front
+    z_eye = eye_center(1)[2]
+    z_chin = z[front].min(); z_crown = z.max(); H = z_crown - z_chin
+    W = x[front].max() - x[front].min()
+    A = 0.012 * H                      # amplitude: 1.2% of the chin-to-crown height (about 2.5 mm here)
+    sg = 0.090 * W                     # width: 9% of the face width
+    T = []
+    def pick(mask, want, key):
+        i = (np.argmin if want == 'min' else np.argmax)(np.where(mask, key, np.inf if want == 'min' else -np.inf))
+        return i
+    i = pick(midm & (z > z_eye + 0.008) & (z < z_eye + 0.030), 'min', y)
+    T.append((x[i], y[i], z[i], +A, sg, 'brow ridge', 'frontmost midline vertex 8-30 mm above the eye line'))
+    j = pick(midm & (z > z_eye - 0.012) & (z < z_eye + 0.008), 'max', y)
+    T.append((x[j], y[j], z[j], -A, 0.8 * sg, 'nasion dip', 'least-forward midline vertex 12 mm below to 8 mm above the eye line'))
+    for s_ in (1, -1):
+        k = pick(front & (np.sign(x) == s_) & (z > z_eye - 0.030) & (z < z_eye + 0.008), 'max', s_ * x)
+        T.append((x[k], y[k], z[k], +A, sg, 'zygomatic %+d' % s_, 'widest front vertex 30 mm below to 8 mm above the eye line'))
+    k = pick(midm & (z > z_chin) & (z < z_chin + 0.030), 'min', y)
+    T.append((x[k], y[k], z[k], +A, sg, 'symphysis', 'frontmost midline vertex 0-30 mm above the lowest front vertex'))
+    near = (np.abs(x - x[k]) < 0.020) & front & (z < z_chin + 0.020)
+    m = pick(near, 'min', z)
+    T.append((x[m], y[m], z[m], +0.6 * A, 0.7 * sg, 'menton', 'lowest front vertex within 20 mm of the symphysis'))
+    for s_ in (1, -1):
+        k = pick(front & (np.sign(x) == s_) & (z > z_eye + 0.012) & (z < z_eye + 0.045), 'max', s_ * x)
+        T.append((x[k], y[k], z[k], -0.6 * A, sg, 'temple %+d' % s_, 'widest front vertex 12-45 mm above the eye line'))
+    return T
+
+def _form(P, terms=None):
+    P = np.asarray(P, float); out = np.zeros(len(P))
+    for x, y, z, a, sg, _n, _m in (terms if terms is not None else _FORM_CACHE[0]):
+        d2 = (P[:, 0] - x) ** 2 + (P[:, 1] - y) ** 2 + (P[:, 2] - z) ** 2
+        out = out - a * np.exp(-d2 / (2.0 * sg ** 2))
+    return FORM_K * out
+_FORM_CACHE = [None]
 def _curv_all(P):
     P = np.asarray(P, float); k = 2.0 * np.pi / CURV_L
     return CURV_A * np.sin(k * P[:, 0]) * np.sin(k * P[:, 2])
@@ -210,7 +273,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -464,7 +527,7 @@ def _head(h, ears=True):
             pts = np.stack([bc[0] + xs, bc[1] + ys, bc[2] + zs], 1)[ok]
             pts = np.vstack([pts, pts[:1]])
             add(mass1.tube(pts, np.full(len(pts), LID_RR * 1e-3)), LID_ROLL_F)      # the lid margin as a body on the ball
-    V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post, slabs=int(os.environ.get('MSC_SLABS', '1')), term=(_curv_all if CURV_ALL else None), workdir=(os.environ.get('MSC_SLABDIR') or None))
+    V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post, slabs=int(os.environ.get('MSC_SLABS', '1')), term=(_form if FORM else (_curv_all if CURV_ALL else None)), workdir=(os.environ.get('MSC_SLABDIR') or None))
     V = _lower_lip_swelling(V, F, mx, zc=-0.0612 - MOUTH_DZ)
     V = _upper_lip_swelling(V, F, mx, zc=-0.0530 - MOUTH_DZ + UP_DZ, sz=UP_SZ)
     V = _philtrum_swelling(V, F, mx, z0=-0.0495 - MOUTH_DZ, z1=-0.0380 - MOUTH_DZ)

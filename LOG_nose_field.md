@@ -1057,3 +1057,35 @@ by a texture:
   level        whole-head p50, the thing being raised
   where        turn share at joins, which must not collapse
   whether      correlation length, which must stay of anatomical scale (5 to 15 mm), not 2 mm
+
+## 04:29 THE FORM TERM AS A RULE: PARAMETERS MEASURED OFF THE HEAD, NOT TYPED
+
+The parent's condition on the landmark term: every parameter must come from the head's own measured geometry, and the
+term must be built as the shape the primitive will take - a list of (position, amplitude, width) applied by one loop.
+`scenes/head_masses.py: form_terms(V)` derives that list from the mesh; nothing in it is a value chosen by eye for this
+head. Amplitudes are 1.2% of the chin-to-crown height, widths 9% of the face width, signs are anatomy (brow, cheekbones,
+chin and menton are swells; the nasion and the temples are hollows).
+
+THREE ATTEMPTS, because the first two measured the neck instead of the face, and the numbers say so:
+  attempt 1, bands from the mesh's own z range: brow reported at y -114.8 mm, z -12.0 (that is the nose tip), nasion at
+    x -163.7, symphysis at z -284.1 (that is the neck). Cause: the mesh carries the neck to z -310 mm, so 0.6 H of the
+    whole range is still the face's middle.
+  attempt 2, the face as the front 30 mm of the mesh: brow 0.4 / -88.8 / 34.9 and nasion -7.5 / -84.9 / 10.1 are right,
+    but the symphysis landed at y -112.3, z -29.7, which is the nose, because the "lower" band was a fraction of a height
+    the neck had stretched.
+  attempt 3, anchored on the EYE LINE (a landmark this head already carries as a number) with anatomical offsets:
+    brow ridge     0.4 / -94.4 /  28.8   A +2.60  sg 10.4   frontmost midline 8-30 mm above the eye line
+    nasion dip   -15.0 / -80.9 /  13.5   A -2.60  sg  8.3   least-forward midline, 12 mm below to 8 mm above
+    zygomatic +1  56.5 / -75.9 /  20.3   A +2.60  sg 10.4   widest front vertex, 30 mm below to 8 mm above
+    zygomatic -1 -59.2 / -75.9 /  20.3   A +2.60  sg 10.4
+    symphysis      0.4 / -111.5 / -71.2  A +2.60  sg 10.4   frontmost midline 0-30 mm above the lowest front vertex
+    menton         0.4 / -74.9 / -97.9   A +1.56  sg  7.3   lowest front vertex within 20 mm of the symphysis
+    temple +1     50.7 / -75.2 /  33.2   A -1.56  sg 10.4   widest front vertex 12-45 mm above the eye line
+    temple -1    -53.4 / -75.2 /  33.1   A -1.56  sg 10.4
+
+STILL WRONG IN TWO PLACES, and the reason is a fact about this head rather than about the rule: the "symphysis" lands at
+y -111.5, z -71.2, which is the LOWER LIP, because on this head the lip stands further forward than the chin does - so
+"frontmost in the chin band" measures the lip. And the "zygomatic" lands at z +20.3, near the eye line rather than the
+cheekbone, because the widest point of the front 40 mm is the temporal region, not the malar. Both are fixable by
+measuring the chin from the mandible's own surface and the malar from a narrower depth band; both are left as they are
+until the next run, because a term placed on the lip would be a term placed by accident.
