@@ -6,7 +6,11 @@ import core41 as C
 from mass1 import ellipsoid as E
 
 HEAD_OFF = {t.strip() for t in os.environ.get('MSC_HEAD_OFF', '').split(',') if t.strip()}   # bisection switch: zygomatic / buccal
-NOSE_OFF = {t.strip() for t in os.environ.get('MSC_NOSE_OFF', '').split(',') if t.strip()}   # bisection switch: nostril / groove / crease / bridges / all
+NOSE_OFF = {t.strip() for t in os.environ.get('MSC_NOSE_OFF', '').split(',') if t.strip()}   # bisection switch: nostril / groove / crease / bridges / masses / all
+# 'all' has to be expanded, because every test below names a specific token and nothing tests for 'all' itself. Without
+# this, MSC_NOSE_OFF=all was a silent no-op: it measured the unmodified head and looked exactly like a cache collision.
+if 'all' in NOSE_OFF: NOSE_OFF |= {'masses', 'nostril', 'groove', 'crease', 'bridges'}
+if 'all' in HEAD_OFF: HEAD_OFF |= {'zygomatic', 'buccal'}
 BROW_Z, NOSE_BASE_Z = 0.032, -0.040
 EYE_R = 0.0125
 NECK_Z = -0.095 - 0.079 + 0.0   # shoulder line: visible neck 0.079 m below the chin (chin z about -0.095)
