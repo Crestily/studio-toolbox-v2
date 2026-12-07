@@ -1455,3 +1455,14 @@ The number rises because a vermilion border IS a place where the surface turns: 
 cannot be driven to zero without deleting the border, and the target is not the minimum - it is one continuous body with a
 border that reads. This is the first version of this mouth that has a border ridge and a mouth line as a valley in the same
 continuous surface. Judging it by p50 alone would prefer the featureless pillow.
+
+## 05:40 MOUTH PROPORTIONS ON THE ONE BODY: WIDER, UPPER AND LOWER LIP BODIES, PHILTRUM AS A GROOVE
+
+MSC_MOUTH_HW 27 mm, MSC_MOUTH_AUP 3.4 (upper lip extra body at z -55), MSC_MOUTH_ALO 2.6 (lower lip extra at z -73),
+MSC_MOUTH_PHIL 2.8 (philtrum groove 2.2 mm half width, from the nose base z -38 to the upper border z -53), border crease
+1.2 mm. Cache 42146299. FACE p50 3.1, upper lip p50 13.8 / p90 46.7.
+
+From the front, which is the frame Crets will judge: the mouth is wider, both lips have body, the border ridge runs along the
+top of the upper lip with a shallow bow, and the philtrum is a groove descending from the nose base rather than a notch in the
+lip. Still wrong from the front: the mouth sits slightly high and small for the lower face, the lower lip is thinner than the
+upper where a real lower lip is fuller, and the corners are still soft.

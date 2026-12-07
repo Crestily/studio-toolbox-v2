@@ -224,6 +224,16 @@ M1_Z = float(os.environ.get('MSC_MOUTH_Z', '-64.5')) / 1000.0   # mm: centre of 
 M1_SZ = float(os.environ.get('MSC_MOUTH_SZ', '11.0')) / 1000.0  # mm: vertical sigma of the whole mouth body
 M1_G = float(os.environ.get('MSC_MOUTH_G', '1.8')) / 1000.0     # mm: depth of the mouth line groove
 M1_GZ = float(os.environ.get('MSC_MOUTH_GZ', '1.9')) / 1000.0   # mm: its sigma
+M1_AUP = float(os.environ.get('MSC_MOUTH_AUP', '0')) / 1000.0    # mm: extra body on the UPPER lip only
+M1_ZUP = float(os.environ.get('MSC_MOUTH_ZUP', '-55.0')) / 1000.0  # mm: its centre
+M1_SZUP = float(os.environ.get('MSC_MOUTH_SZUP', '4.6')) / 1000.0  # mm: its sigma
+M1_ALO = float(os.environ.get('MSC_MOUTH_ALO', '0')) / 1000.0    # mm: extra body on the LOWER lip only
+M1_ZLO = float(os.environ.get('MSC_MOUTH_ZLO', '-73.0')) / 1000.0  # mm: its centre
+M1_SZLO = float(os.environ.get('MSC_MOUTH_SZLO', '4.8')) / 1000.0  # mm: its sigma
+M1_PH = float(os.environ.get('MSC_MOUTH_PHIL', '0')) / 1000.0     # mm: the philtrum groove, depth. 0 = off
+M1_PHW = float(os.environ.get('MSC_MOUTH_PHW', '2.2')) / 1000.0   # mm: its half width
+M1_PZ0 = float(os.environ.get('MSC_MOUTH_PZ0', '-38.0')) / 1000.0  # mm: philtrum top, at the nose base
+M1_PZ1 = float(os.environ.get('MSC_MOUTH_PZ1', '-53.0')) / 1000.0  # mm: philtrum bottom, at the upper border
 M1_B = float(os.environ.get('MSC_MOUTH_BORDER', '0')) / 1000.0    # mm: the vermilion border crease, depth. 0 = off
 M1_BW = float(os.environ.get('MSC_MOUTH_BW', '3.0')) / 1000.0     # mm: its width
 LIP_CREST = []      # 0 = SHARP: the join is a crease, which is the vermilion border
@@ -341,7 +351,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(M1_AUP) + str(M1_ZUP) + str(M1_SZUP) + str(M1_ALO) + str(M1_ZLO) + str(M1_SZLO) + str(M1_PH) + str(M1_PHW) + str(M1_PZ0) + str(M1_PZ1) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -689,6 +699,17 @@ def _mouth_one(V, F, mx):
     groove = np.exp(-((z - M1_Z) / M1_GZ) ** 2)
     front = np.clip((-y - 0.070) / 0.012, 0.0, 1.0)
     A = (M1_A * body - M1_G * groove) * ax * front
+    if M1_AUP > 0:
+        # THE UPPER LIP NEEDS MORE BODY THAN THE LOWER, which one symmetric swell cannot give: a real upper lip is 7 to 8 mm
+        # deep against the lower's 8 to 9, and the first one-body build came out thin and flat across its width.
+        A = A + M1_AUP * np.exp(-((z - M1_ZUP) / M1_SZUP) ** 2) * ax * front
+    if M1_ALO > 0:
+        A = A + M1_ALO * np.exp(-((z - M1_ZLO) / M1_SZLO) ** 2) * ax * front
+    if M1_PH > 0:
+        # THE PHILTRUM AS A GROOVE, not a notch: a narrow valley from the nose base down to the upper border, tapering to
+        # nothing at both ends so it does not cut the nose or the lip.
+        _t = np.clip((z - M1_PZ1) / (M1_PZ0 - M1_PZ1), 0.0, 1.0)
+        A = A - M1_PH * np.exp(-(x / M1_PHW) ** 2) * np.sin(np.pi * _t) * front
     return V + n * A[:, None]
 
 
