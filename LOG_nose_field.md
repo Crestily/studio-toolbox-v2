@@ -1703,3 +1703,23 @@ proportion problem.
 ALSO: the 6M splat artifact is not confined to the outer silhouette. It shows as grey-blue blobs along the nose's
 sidewall, well inside the frame, wherever the surface is nearly edge-on. Consistent with the survey lane's radius-1
 plus-kernel diagnosis.
+
+## 07:12 - the shoulder: the crease softens from p90 39.3 to 26.6, and it is not there yet
+
+Turn rate in deg/mm, same regions, same instrument, on the two builds:
+
+| region | nose1 (13-sphere dorsum) | nose2 (rolled shoulders) |
+|---|---|---|
+| sidewall |x| 12-20 mm | p50 8.2  p90 39.3  max 143.4 | p50 5.9  p90 26.6  max 143.4 |
+| nose-cheek join |x| 18-26 | p50 4.1  p90 14.3  max 46.5 | identical |
+| cheek beside |x| 26-40 | p50 3.1  p90 10.7  max 48.2 | identical |
+| forehead (reference) | p50 2.2  p90 4.1  max 5.9 | identical |
+
+The shoulder moved the sidewall and nothing else - the three control regions are identical to the digit, which is the
+check that the probe is measuring the change and not the build. p90 fell 32 percent, p50 28 percent. But 26.6 is still
+1.9 times the join and 6.5 times the forehead, so by the parent's own criterion (a real nose sits near the join's 14.3,
+a flattened nose near the forehead's 4) this is progress, not the win. The max 143.4 is UNCHANGED, so a cliff survives
+somewhere inside that band - the shoulder covered the dorsum's lateral edge but not the alar crease carve's own edge.
+
+In the frame the crease reads softer and the nose reads wider and rounder, which is the shape of the next question: the
+shoulders add width, so the alar breadth has to be re-measured against the 34-38 band before this can be kept.
