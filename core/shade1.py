@@ -562,6 +562,13 @@ def _shadow_vis(P, ndl, frame, zb_map, soft, spacing, slope_bias=True):
         rvm = np.minimum(np.maximum(1, np.ceil(0.9 * spacing / texel)), 8)
         tan_t = np.sqrt(np.clip(1.0 - ndl * ndl, 0, 1)) / np.maximum(ndl, 0.05)
         bias = bias + _bs * (soft + rvm) * texel * np.minimum(tan_t, 4.0) * np.clip(ndl / 0.1, 0, 1)
+    _GRAD = os.environ.get('STUDIO_SHADOW_GRAD', '0') == '1'
+    _fin = np.isfinite(zb_map)
+    _zf = np.where(_fin, zb_map, 0.0)
+    _gx = np.zeros_like(zb_map); _gy = np.zeros_like(zb_map)
+    _gx[:, 1:-1] = np.abs(_zf[:, 2:] - _zf[:, :-2]) * 0.5
+    _gy[1:-1, :] = np.abs(_zf[2:, :] - _zf[:-2, :]) * 0.5
+    _gx[~_fin] = 0.0; _gy[~_fin] = 0.0
     vis = np.zeros(lz.shape, np.float32)
     # nearest to the light = largest depth along L; a pixel is lit when nothing in the map is nearer.
     # The tap spiral is rotated per pixel so the penumbra dithers instead of banding.
@@ -572,7 +579,7 @@ def _shadow_vis(P, ndl, frame, zb_map, soft, spacing, slope_bias=True):
         _ox = (jx * ca - jy * sa) * soft; _oy = (jx * sa + jy * ca) * soft
         tx = np.clip(np.round(lx + _ox).astype(np.int64), 0, res - 1)
         ty = np.clip(np.round(ly + _oy).astype(np.int64), 0, res - 1)
-        _bt = bias + _gx[ty, tx] * abs(_ox) + _gy[ty, tx] * abs(_oy)
+        _bt = bias + (_gx[ty, tx] * abs(_ox) + _gy[ty, tx] * abs(_oy) if _GRAD else 0.0)
         vis += (lz + _bt >= zb_map[ty, tx]) | ~np.isfinite(zb_map[ty, tx])
     return vis / len(_PCF)
 
@@ -722,7 +729,11 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
         _in = _zz > 0.1
         _nx = (_q @ _r0) / np.maximum(_zz, 1e-9) / _s0; _ny = (_q @ _u0) / np.maximum(_zz, 1e-9) / _s0
         _in &= (np.abs(_nx) < 0.60) & (np.abs(_ny) < 0.60)      # the frame plus 20% margin, so edge casters still land
-        fit = _in if _in.any() else None
+        # OFF BY DEFAULT. Measured on the full face at 800x800: the fitted box makes the texel finer than the point
+        # spacing, every point's splat then hits the 8-texel cap, and the map over-occludes - 641 dark pixels against
+        # 157 unfitted. It helped slightly at 2x zoom (22,161 against 22,423) and costs 4x at the size we ship, so it
+        # is a switch for experiments, not the default.
+        fit = (_in if _in.any() else None) if os.environ.get('STUDIO_SHADOW_FIT', '0') == '1' else None
         # MESH CASTERS: when the scene hands over its triangles, the shadow map is rasterised from them instead of
         # splatted from the shading points. Same fitted frustum, same depth convention; the splat inflation goes away.
         _casters = None
