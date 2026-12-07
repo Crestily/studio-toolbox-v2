@@ -1250,3 +1250,25 @@ its ear and vault are intact. v1 removed the cheek plate and broke the vault and
 was the over-strong taper, so the useful setting is between them: v4 tests PRIM_FRAC 0.25 with PRIM_D 4 mm, with the ear
 and the vault facet as the acceptance test. If 0.25 boxes the vault, the next rule is a taper scaled by the DISTANCE FROM
 THE JOIN rather than by the mass's own size, which is a different rule and should be tested rather than argued.
+
+## 05:07 THE FOURTH NUMBER, MEASURED RETROSPECTIVELY ON THREE CACHES: IT DOES NOT TRACK THE WIN EITHER
+
+`scripts/curv_step.py`: the owning mass of each vertex is the one whose |field| is nearest zero there; an edge whose two
+endpoints have different owners crosses a join. The STEP is |rate_a - rate_b| across such an edge - a flat plate meeting
+a wall has a large step, a blend a small one - and the gradient column is the same difference per mm, over all edges.
+
+  head         verts    crossing edges   STEP median   p90     p99     max    gradient p90
+  committed   144,087   2.7% of edges      2.00      16.44   58.08   159.7      1.90
+  v1 (35%)    148,204   3.2%               2.23      18.64   75.11   277.8      2.29
+  v3 (capped) 144,346   2.7%               2.12      18.89   61.83   172.7      1.94
+
+So the step does NOT fall on v1 - it RISES, by every column. By this measure v1 made the joins worse, which is the
+opposite of what the eye said about the cheek. The step therefore does not register the win either, and the honest
+reading is that v1's improvement was not at a join at all: bending every mass gave the CHEEK ITSELF curvature, and that
+is exactly what the region table already showed - cheek p50 3.8 -> 6.1, brow 4.4 -> 7.7, chin 4.6 -> 8.9 on v1.
+
+WHICH CORRECTS THE PREMISE OF THE QUESTION: the criterion did register the win, in the region rows, and the row that was
+quoted as the headline was the whole-head p50, which cannot see it because 88% of the head is cranium and forehead where
+nothing changed. So the fourth number is worth keeping as a join-discontinuity measure - it is the direct numeric form of
+"hard edges" - but the fix to the reporting is not another number, it is quoting the region rows rather than the
+whole-head p50.
