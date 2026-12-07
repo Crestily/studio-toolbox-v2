@@ -1939,3 +1939,32 @@ The nose on the same build (MSC_AUC and ALA_SCALE 0.80 now default): breadth 34.
 6 edges over 90, RIGHT max 61.3 with 0 over 90 and 1 over 60. The right junction is now clean, which is the undercut
 plus a symmetric sampling; the left at 178.0 is therefore design, not extraction, and is the next thing to look at -
 most likely the 0.45 mm nose_x offset crossing a marginal junction on one side only.
+
+## 09:16 - the lid: a mesh-space ridge is a null; moving the SHEET is what turns the surface
+
+First the null, third instance of the same operator lesson. A ridge behind the margin was cut in the mesh at three
+heights (0.4 / 0.7 / 1.0 mm, 2.0 mm wide, on two loop geometries): 124 to 175 vertices moved, maximum displacement
+0.69 to 1.00 mm, and the 1:1 frame is indistinguishable from the baseline. A normal-direction ridge on a flat sheet
+cannot make a surface that comes forward over an aperture.
+
+The build that did change the read, on the symmetric baseline, is four parameters and no new geometry:
+MSC_LID_D 0.3 -> 0.55 mm (margin crease depth), MSC_LID_W 0.9 -> 1.6 mm (crease width),
+MSC_LID_RIDGE 0 -> 0.5 mm with MSC_LID_RW 1.6 mm (a roll behind the crease, so the fold has an upper edge),
+MSC_LID_CLR 0.2 -> 0.45 mm (the lid sheet stands proud of the ball, which is the part that overhangs).
+
+Lid box, |x| 18-44, y -85..-60, z 5-36, per-edge dihedral:
+
+    build        n      p50    p90    p99    max      >25    >45
+    baseline     5893   8.0    32.8   75.1   176.7     980    291
+    lid build    5896   8.4    37.0   80.5   176.8    1124    398
+
+More turning in the lid region, the maximum unchanged: a crease and a roll cut in, nothing sharpened at the extreme.
+At 1:1 (6M, jitter 12) the upper lid now reads as a surface with a crease above it, and its edge casts a shadow onto
+the ball that the baseline does not. The lower lid gains the same structure.
+
+STILL WRONG, and it is the instrument rather than the geometry: the iris edge and the lower lid carry dashes that
+survive jitter 12 (jitter 16 at 6M does not finish inside a 112 s call, so it needs two slices or 12M at jitter 8).
+Both lid frames are measurement-only until that is resolved.
+
+The lid build is /tmp/lid.npz, 143,979 vertices. The four values are NOT yet defaults - they wait on a judgement of
+the frame.
