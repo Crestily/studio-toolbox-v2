@@ -303,7 +303,7 @@ EAR_ONE = int(os.environ.get('MSC_EAR_ONE', '1'))        # 1: the pinna as conti
 # swept roll. Measured on the shipped ear at 4ae84d98, 13:47.
 EAR_RIM_R = float(os.environ.get('MSC_EAR_RIM_R', '1.0'))   # mm: scale on the helix roll's radius table (1.0 = the table)
 EAR_ONE_F = float(os.environ.get('MSC_EAR_ONE_FILLET', '3')) / 1000.0
-EAR_REFINE = int(os.environ.get('MSC_EAR_REFINE', '2'))
+EAR_REFINE = int(os.environ.get('MSC_EAR_REFINE', '0'))   # 0 because level 2 is SIGKILLed (exit 137) in the lid refine on this box; see scenes/EAR.md
 EAR_REFINE_R = float(os.environ.get('MSC_EAR_REFINE_R', '40')) / 1000.0
 # the pinna outline in the ear's own (y, z) plane, mm from the ear centre, and the roll's radius at each point
 # (dx, dy, dz) mm from the ear centre. dx is OUTWARD. The first and last points sit 22 mm inboard, i.e. buried
