@@ -1758,3 +1758,34 @@ FOLD OR CLIFF, by dihedral ANGLE rather than per-mm rate, in that band (1391 edg
 of 20-40 degrees over a millimetre or two. 157 degrees across a single 1.8 mm edge is the surface folding back on itself.
 So it is a CLIFF, and the fix the split names is the carve's edge: the alar crease carve (E at x +-20.5 mm, z -0.029,
 radii 3 x 7 x 9 mm, fillet 3.5) has to become a GROOVE INSIDE the surface instead of a cut through it.
+
+## 07:34 - the ala fillet is not the cause: at 4.5 mm the fold MOVES from the left to the right
+
+The pair, same environment both sides (see the recovered environment note below), h 1.7 mm, alar band edges
+|x| 12-20 mm, y -105..-80, z -34..-14, split by side:
+
+| build | side | n | p50 | p90 | p99 | max | >45 | >60 | >90 |
+|---|---|---|---|---|---|---|---|---|---|
+| fillet 7 (baseline) | LEFT | 951 | 6.2 | 30.4 | 92.9 | 156.7 | 57 | 35 | 10 |
+| fillet 7 (baseline) | RIGHT | 917 | 6.6 | 22.5 | 71.8 | 93.0 | 41 | 21 | 3 |
+| fillet 4.5 | LEFT | 898 | 6.0 | 27.9 | 79.0 | 145.6 | 52 | 28 | 4 |
+| fillet 4.5 | RIGHT | 888 | 6.4 | 25.9 | 73.7 | 147.2 | 37 | 21 | 1 |
+
+Left max 156.7 -> 145.6, over 90: 10 -> 4. Right max 93.0 -> 147.2, p90 22.5 -> 25.9. The fold did not go
+away; it moved. Both sides now sit at 145-147 degrees, which is the same cliff at the same junction, and the
+margin that decides which side folds is just the nose's 0.45 mm offset. So the fillet radius is NOT the cause
+and 3 mm would only move the margin again. Alar breadth 36.8 -> 36.5 mm, nose_over_ipd 0.593 -> 0.588, both
+in band; nose_x untouched at 0.45 mm.
+
+What this rules out: a blend radius is a parameter of a blend between two parts, and the cliff is the junction
+itself. The named next build is the construction change that has won every time tonight - the ala and the
+sidewall as ONE swept surface, the way the mouth became one mass and the lid margin became one roll.
+
+THE RECOVERED ENVIRONMENT (was missing from my notes, needed for any comparable build):
+MSC_H=0.0017 MSC_PRIM=1 MSC_PRIM_FRAC=0.25 MSC_PRIM_D=0.004 MSC_ZYG_FILLET=24 MSC_BUC_FILLET=20
+MSC_BROW_FILLET=14 MSC_MOUTH1=1 MSC_MOUTH_BORDER=1.2 MSC_MOUTH_HW=27 MSC_MOUTH_AUP=3.4 MSC_MOUTH_ALO=2.6
+MSC_MOUTH_PHIL=2.8 MSC_LID_BALL=1 MSC_SLOT_Z=2.0 MSC_LID_BU=5.8 MSC_LID_BD=7.8 MSC_LID_TUBE=1
+MSC_NOSE_WALL=1 MSC_SLABS=10 MSC_SLABDIR=/tmp/slab_<name>
+With it the baseline hits all ten cached slabs and returns the identical 144,083 vertices with no field
+evaluated, so the baseline is free. A full build is ten minutes here and must be sliced into 105-second calls;
+MSC_SLABDIR is what makes it resumable (without it workdir is None and nothing is kept).
