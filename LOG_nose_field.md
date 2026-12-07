@@ -1272,3 +1272,19 @@ quoted as the headline was the whole-head p50, which cannot see it because 88% o
 nothing changed. So the fourth number is worth keeping as a join-discontinuity measure - it is the direct numeric form of
 "hard edges" - but the fix to the reporting is not another number, it is quoting the region rows rather than the
 whole-head p50.
+
+## 05:09 THE FACE-MASK p50: ONE NUMBER, AND IT SEPARATES THE HEADS THE WAY THE EYE DOES
+
+`scripts/face_mask.py`. The whole-head p50 is 88% cranium and forehead, so it cannot see a face improve - and Crets has
+explicitly rejected a region-by-region table. The mask is the front of the head from the brow ridge down to the menton,
+out to 1.2x the zygomatic half-width, every bound taken from form_terms()'s own measured landmarks, so it is a rule and
+not a rectangle drawn by hand. It covers 14-15% of the surface.
+
+  head                 FACE p50   FACE p90   whole-head p50
+  committed              3.3        17.9          1.2
+  v1 (35%, uncapped)     4.4        21.9          1.2     <- the build whose cheek the eye says improved
+  v3 (min(3 mm, 18%))    3.4        19.0          1.2
+
+So the face mask ranks them the way the frames do: v1 +33% over committed, v3 +3%. It is one number, it is a whole-face
+claim, and it does not ask Crets to read a table of body parts. This is the headline from now on, with the four
+whole-head numbers underneath as the check that nothing outside the face was wrecked.
