@@ -128,7 +128,7 @@ def _head(h, ears=True):
     for sg in (1, -1):
         for _i in range(15):
             _t = _i / 14.0
-            _z = -0.0460 + 0.0080 * _t
+            _z = -0.0495 + 0.0115 * _t
             _y = -0.0900 + 0.0046 * _t
             _r = 0.0012 + 0.0010 * np.sin(np.pi * _t)
             add(E((mx * 0.5 + sg * 0.0040, _y, _z), (_r, _r, 0.75 * _r)), 0.0015)
@@ -204,7 +204,7 @@ def _head(h, ears=True):
     # MENTOLABIAL SULCUS: the hollow between the lower lip and the chin, and the reason the lower lip reads as a body with
     # an underside instead of as a shelf. 26 mm wide, 8.4 mm tall, cut 7 mm into the chin at 3.8 mm of fillet - a trough,
     # which is the one thing a carve CAN make, and the lip above it is a mass so the two do not fight.
-    carve.append((E((mx, -0.0825, -0.0735), (0.0130, 0.0070, 0.0042)), 0.0038))   # mouth corners: a hollow 3-4 mm deep over 8-10 mm of run (it was 10 mm over 4, which read as a cliff), at +-25.5 mm so corner-to-corner is 51 mm, inside 1.4-1.6 x nose_breadth
+    carve.append((E((mx, -0.0860, -0.0705), (0.0130, 0.0075, 0.0045)), 0.0038))   # mouth corners: a hollow 3-4 mm deep over 8-10 mm of run (it was 10 mm over 4, which read as a cliff), at +-25.5 mm so corner-to-corner is 51 mm, inside 1.4-1.6 x nose_breadth
     if ears:
         # ear, 60 mm tall: helix rim (thicker toward the lobe), concha bowl deeper at the front, ear canal, antihelix Y, tragus, lobe
         for s in (1, -1):

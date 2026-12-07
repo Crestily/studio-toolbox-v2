@@ -260,3 +260,29 @@ a mass placed is not a form made until the surface around it turns where the for
 
 Gates after the move: all nine PASS, mouth_over_nose 1.41 unchanged (the move is in y; every gate measures a width or a
 height, which is exactly why none of them saw the muzzle).
+
+## Pad and philtrum (18:00), and a gate that has stopped working
+
+  mentolabial sulcus   top -69.3 -> -66.0 mm, which is the lower lip's own lower edge, and 7 mm further forward, so the
+                       skin under the lip is behind the lip's edge by more than the 2.5 mm fillet and the join turns
+                       inward instead of staying convex all the way round
+  philtrum columns     lower ends start at z -49.5 mm instead of -46.0, inside the lip, so they are buried rather than
+                       ending 3 mm above the lip's top edge at 1.2 mm radius
+
+GATE: 8 of 9 PASS. mouth_over_nose returns nan, and it is an instrument failure of exactly the kind this log now has a
+rule for. The detector asks, column by column, for a z that sits >= 1.2 mm behind the crest with a crest on both sides,
+in the band z -72..-44. Two things broke it: the mentolabial sulcus I added in 734b58d4 sits inside that band and is the
+deeper hollow, and the crease between the lips is now shallower than 1.2 mm because the two crests meet. Neither the band
+nor the threshold has been changed, because changing a gate until it passes is how a gate stops meaning anything. The
+independent measure is the rendered frame: commissure to commissure 50.2 mm calibrated on the 62.0 mm IPD, over a nose
+breadth of 37.05 mm = 1.36, just under the 1.4-1.6 PREFERENCE band. That is a real number and it is low, and it is
+recorded here as a value, not as a pass.
+
+NOSE, PROFILE MEASURES (first time measured from the side):
+  tip projection, subnasale to pronasale horizontally   19.26 mm   (Farkas adult male 18-20 mm: NORMAL)
+  subnasale-to-tip line                                 30.3 deg from vertical, 59.7 from horizontal
+  dorsum against the straight root-to-tip line          -5.3 mm behind it at z 17, +2.3 mm in front of it at z 4
+The projection is not the fault. The fault is that the dorsum is not a line: it is scooped above and humped below, which
+is what reads as an old man's nose. A clinical dorsum deviates under about 1.5 mm from the chord. The nasion landmark in
+my measurement is not trustworthy yet - it lands on the band edge at z 32, which is the forehead - so the angle quoted
+is the subnasale-to-tip line, not a nasion-to-tip chord.
