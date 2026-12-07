@@ -81,6 +81,16 @@ def fillet_fuse(fields, radii, h=0.0025, carve=None, coarse=4, post=None, min_ri
     kmax = max(radii)
     allf = list(fields) + [p for p, _ in (post or [])]
     bmin = np.min([f.bmin for f in allf], 0) - kmax; bmax = np.max([f.bmax for f in allf], 0) + kmax
+    # GRID PHASE: put a grid NODE exactly on x = 0. The masses are mirror-symmetric about x = 0, but the bounding box put
+    # the extraction origin off it, so the two halves were sampled at different phases and the DELIVERED surface came out
+    # 0.584 mm asymmetric in the median (p90 0.824, max 3.93) everywhere, including the back of the cranium where no
+    # mirrored mass exists. Proved on a sphere: symmetric box 0.0000 mm, the same sphere through an off-grid box 0.308 mm.
+    # Snapping the x origin to a multiple of h costs at most one cell of window and makes the halves identical.
+    import os as _os
+    if _os.environ.get('MSC_GRID_X0', '1') == '1':
+        bmin = np.array(bmin, float); bmax = np.array(bmax, float)
+        bmin[0] = np.floor(bmin[0] / h) * h
+        bmax[0] = bmin[0] + np.ceil((bmax[0] - bmin[0]) / h) * h
     if slabs > 1:                                   # same mesh as the whole grid, peak memory divided by slabs (core/slab1.py, test_slab1.py)
         from slab1 import mesh_extract_slabs
         V, F = mesh_extract_slabs(d, bmin, bmax, h=h, coarse=coarse, slabs=slabs, workdir=workdir)

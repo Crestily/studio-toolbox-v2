@@ -264,7 +264,7 @@ AUC_CZ = float(os.environ.get('MSC_AUC_CZ', '-30.5')) / 1000
 AUC_RX = float(os.environ.get('MSC_AUC_RX', '2.0')) / 1000    # mm: how far the carve eats inboard, i.e. how thin the free rim is left (wing outer edge is at |x| 17.2 at 0.80 scale)
 AUC_RY = float(os.environ.get('MSC_AUC_RY', '4.0')) / 1000    # mm: along the junction line
 AUC_RZ = float(os.environ.get('MSC_AUC_RZ', '3.0')) / 1000    # mm: up the sidewall
-AUC_F = float(os.environ.get('MSC_AUC_FILLET', '1.0')) / 1000  # mm: small on purpose - a rim is meant to be crisp; 3.5 on the old groove is what made it a dish
+AUC_F = float(os.environ.get('MSC_AUC_FILLET', '0')) / 1000  # mm: 0 = SHARP, which is the only setting mass1.fillet_fuse allows at h 1.7 anyway (a rolled rim needs two cells = 3.4 mm). A rim is meant to be crisp; 3.5 on the old groove is what made it a dish
 AUC_ROT = float(os.environ.get('MSC_AUC_ROT', '25'))           # deg about x, both sides the same sign: the junction runs back and up, so the carve tilts with it
 ALA_SCALE = float(os.environ.get('MSC_ALA_SCALE', '0.80'))   # the wing's size relative to the ellipsoid that folds into the sidewall. 0.80 is the pair the undercut was measured with: at 1.00 the mass sets breadth 36.8 but folds at 156.7, at 0.65 the junction is sharper still (169.4) AND out of band
 ALA_F = float(os.environ.get('MSC_ALA_FILLET', '7')) / 1000    # mm: the ala's blend into the sidewall. 7 on a mass whose smallest radius is 6.8 is a fillet wider than the form it blends - the mode that deletes a form; the wing/sidewall fold is at 156.7 deg

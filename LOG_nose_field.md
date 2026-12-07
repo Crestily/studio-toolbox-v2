@@ -1917,3 +1917,25 @@ produce. Speckle is present in both frames, so both are measurement frames, not 
 STILL WRONG: the left junction still steps at 156 deg (the carve relieved the right side far more than the
 left, which is the 0.45 mm nose_x offset deciding which side crosses at a marginal junction); the dorsum still
 reads as a slab; the tip and the alae are still separate balls. Next: the grid phase fix, then the lid.
+
+## 09:00 - the grid phase fix: the delivered face is now exactly mirror-symmetric
+
+Cause, as the survey lane found it: the extraction's bounding box put the grid origin off x = 0, so the two halves were
+sampled at different phases. Fix in core/mass1.py (MSC_GRID_X0, default 1): snap the x origin to a multiple of h and
+extend bmax to the next multiple, so a grid NODE sits exactly on x = 0. Costs at most one cell of window: the grid went
+233 -> 237 in x.
+
+Measured by mirroring every vertex through x = 0 and taking its nearest neighbour:
+
+    build                        median      p90       p99      max
+    before (auc.npz)             0.570 mm    0.816 mm  1.422    6.141
+    after  (grid.npz)            0.000 mm    0.010 mm  1.408    6.104
+
+The median and p90 collapse to zero, so the extraction is symmetric. The p99 and max do not move, and that is the
+correct outcome: they are the DESIGN's own asymmetry - nose_x 0.45 mm and whatever else is authored asymmetric - not
+sampling. Two days of bilateral comparisons were being read through a 0.57 mm phase error.
+
+The nose on the same build (MSC_AUC and ALA_SCALE 0.80 now default): breadth 34.8 mm, ratio 0.561, LEFT max 178.0 with
+6 edges over 90, RIGHT max 61.3 with 0 over 90 and 1 over 60. The right junction is now clean, which is the undercut
+plus a symmetric sampling; the left at 178.0 is therefore design, not extraction, and is the next thing to look at -
+most likely the 0.45 mm nose_x offset crossing a marginal junction on one side only.
