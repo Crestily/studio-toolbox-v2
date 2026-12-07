@@ -1404,15 +1404,35 @@ def _check_memory(parts, bud, W, H, ss, point_budget, mem_limit_mb=None, headroo
     room = lim * headroom - fixed
     sugg = int(max(room, 0) * 2 ** 20 / MEM_PER_POINT_B)
     ss_ok = max([k for k in (1, 2, 3, 4) if estimate_peak_mb(n_orig + n_new, W, H, k) <= lim * headroom] or [0])
+    # A REFUSAL THAT NAMES THE WAY OUT. "No" is a wall; the number you can render at is a tool. So work out, from the same
+    # estimate that refused this frame, the largest square side that would pass at this ss, and say which of the two terms
+    # is the actual limit. The frame term is W*H*ss^2*MB_PER_MPX and the point term is linear in n_orig+n_new, so the two are
+    # separable: when the frame alone blows the allowance, lowering point_budget cannot help and saying so saves a run.
+    allow = lim * headroom
+    frame_mb = MEM_BASE_MB + W * H * ss * ss / 1e6 * MEM_PER_MPX_MB
+    pts_mb = (n_orig + n_new) * MEM_PER_POINT_B / 2 ** 20
+    px_room = allow - (MEM_BASE_MB + pts_mb)
+    side_ok = 0
+    if px_room > 0:
+        side_ok = int(np.floor(np.sqrt(px_room * 1e6 / (MEM_PER_MPX_MB * ss * ss)) / 16.0) * 16)
+    limit_is = 'frame' if frame_mb > allow else 'points'
+    if limit_is == 'frame':
+        way_out = ('The FRAME is the limit, not the points: at %dx%d ss=%d the framebuffer plus base cost alone is %.0f MB '
+                   'against an allowance of %.0f MB, so no point budget can make this pass. Largest square side that fits at '
+                   'ss=%d is %s; at %dx%d the largest ss that fits is %s.' % (
+                       W, H, ss, frame_mb, allow, ss, ('%d' % side_ok) if side_ok else 'none',
+                       W, H, ('%d' % ss_ok) if ss_ok else 'none'))
+    else:
+        way_out = ('The POINTS are the limit: lowering point_budget to about %d (currently %d) makes this frame pass, and '
+                   'the same scene passes unchanged at %dx%d ss=%d; at %dx%d the largest ss that fits is %s.' % (
+                       min(sugg, point_budget), point_budget, side_ok, side_ok, ss, W, H,
+                       ('%d' % ss_ok) if ss_ok else 'none'))
     import sys as _sys
-    print('shade1 REFUSED: estimated peak %.0f MB (%d original + %d resampled points, %dx%d ss=%d) against %.0f MB available'
-          % (est, n_orig, n_new, W, H, ss, lim), file=_sys.stderr, flush=True)
+    print('shade1 REFUSED: estimated peak %.0f MB (%d original + %d resampled points, %dx%d ss=%d) against %.0f MB available; '
+          'limit is the %s' % (est, n_orig, n_new, W, H, ss, lim, limit_is), file=_sys.stderr, flush=True)
     raise RenderBudgetError('shade1: estimated peak %.0f MB (%d original + %d resampled points, %dx%d at ss=%d) exceeds %.0f%% of the %.0f MB '
-                            'available. REFUSED rather than risk a silent SIGKILL. %s%s' % (
-        est, n_orig, n_new, W, H, ss, 100 * headroom, lim,
-        ('Lower point_budget to about %d (currently %d)' % (min(sugg, point_budget), point_budget)) if sugg > 0 else
-        'The original vertices and frame alone do not fit: reduce ss or the frame size',
-        ('; or use ss=%d.' % ss_ok) if ss_ok and ss_ok < ss else '.'))
+                            'available. REFUSED rather than risk a silent SIGKILL. %s' % (
+        est, n_orig, n_new, W, H, ss, 100 * headroom, lim, way_out))
 
 
 def screen_pitch_stats(v, cam, W, H, ss, block=32, max_pts=1_000_000):
