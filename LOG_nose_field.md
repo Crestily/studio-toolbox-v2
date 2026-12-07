@@ -2160,3 +2160,30 @@ kept that from biting so far.
 
 WHAT A REAL BLEND NEEDS, for the decision: add the vault later in the union so radii[i] is used, or move the mass so
 the step is smaller, or lower the brow's 14 mm. Each changes the surface at the rim; none is a radius to keep turning.
+
+## The orbital rim is the brow, not the vault (Dec 7, 12:31)
+
+The 11:03 attribution was made against a shortlist of large masses and a shortlist cannot find an owner. Every field in
+the union was evaluated at the ledge point and at the point 2 mm above it - all 115 of them:
+
+  P1 (x 40, y -65.2, z 20)   minimum BROW 3.40 mm   vault 14.87 mm
+  P2 (x 40, y -73.8, z 22)   minimum BROW 2.56 mm   vault 21.36 mm
+
+The brow is head_masses.py:434, E((0,-0.070,0.030), (0.046,0.014,0.013)) with BROW_F 14 mm. It owns the ledge and the
+shelf above it. The vault owns neither and is 15 and 21 mm away, so no taper on that field can reach the surface there,
+and moving the vault would not touch the ledge.
+
+The 40 degree turn is therefore the brow's own fillet: its front reaches y -92 at the ledge where the surrounding
+surface is at -80, and the 14 mm blend is what turns between the two. Candidate fixes are all on the brow - its ry
+(14 mm, lowered from 22 for the nasion), its z, or its fillet - and none is authorised.
+
+## The mouth corner is sub-cell (Dec 7, 12:31)
+
+Dihedral along the upper vermilion border, max within 0.6 mm of each sample every 4.1 mm: 11.6 deg at the left corner,
+60 to 95 through the body of the border, 13.3 at the right corner. The border stops at both ends, as suspected.
+
+The reason it cannot turn is resolution: at the commissure the six nearest vertices are 4.19 to 4.51 mm away and the
+local median edge is 4.48 mm. A mouth corner is about a millimetre across and the mesh there is 4.5 mm, so the corner
+is smaller than one cell - the same finding as the lid crease at 1.7 mm cells, which only became visible at 0.43 mm.
+
+First step is therefore a local refine at the commissure, then the dihedral re-read. A shape change may not be needed.
