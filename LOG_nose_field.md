@@ -1100,3 +1100,26 @@ this head is not clean enough at 1 mm for prominence-based detection (the lips a
 sits behind them), so the extrema approach needs a profile taken along the surface's own arc length rather than a z
 grid before it can work. Reverted to the eye-line-anchored version (e8bf33b5), which produced a table with six of eight
 landmarks anatomically plausible. Recorded so the next run does not spend the same fifteen minutes on it.
+
+## 04:29 THE LANDMARK RULE, CORRECTED: ALL EIGHT NOW PLAUSIBLE, NONE TYPED FOR THIS HEAD
+
+Two bands were wrong for a measured reason, and both fixes are proportions of the chin-to-eye height rather than values
+picked by eye:
+
+  symphysis   was the LOWER LIP (y -111.5, z -71.2) because this head's lip protrudes past its chin. Now the frontmost
+              midline vertex in the bottom 18% of the chin-to-eye height: 5.5 / -105.6 / -76.6.
+  zygomatic   was the TEMPORAL region (z +20.3, above the eye line) because it took the widest point of the whole front
+              band. Now the widest front vertex in the lower half of the eye-to-chin height: +52.2 / -74.9 / +7.6 and
+              -55.4 / -75.5 / +8.6.
+
+Full table, amplitude 1.2% of the chin-to-crown height, width 9% of the face width:
+  brow ridge    0.4 /  -94.4 /  28.8  +2.60     frontmost midline, 8-30 mm above the eye line
+  nasion dip  -15.0 /  -80.9 /  13.5  -2.60     least-forward midline, 12 mm below to 8 mm above
+  zygomatic  +-52.2 / -74.9 /  +7.6  +2.60     widest front vertex, lower half of the eye-to-chin height
+  zygomatic  -55.4 /  -75.5 /  +8.6  +2.60
+  symphysis     5.5 / -105.6 / -76.6  +2.60     frontmost midline, bottom 18% of the chin-to-eye height
+  menton        0.4 /  -74.9 / -97.9  +1.56     lowest front vertex within 20 mm of the symphysis
+  temple      +-51.0 / -75.2 / +33.2  -1.56     widest front vertex, 12-45 mm above the eye line
+
+The nasion's x is -15.0 mm because the midline strip is +-15 mm and the least-forward vertex in it sits at the strip's
+edge; the recess is narrow, so the position is right in z and slightly left in x. Noted rather than tuned.

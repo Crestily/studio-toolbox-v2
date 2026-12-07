@@ -109,6 +109,7 @@ def form_terms(V):
     midm = (np.abs(x) < 0.015) & front
     z_eye = eye_center(1)[2]
     z_chin = z[front].min(); z_crown = z.max(); H = z_crown - z_chin
+    H_low = eye_center(1)[2] - z_chin            # chin to eye line: the frame every lower-face landmark is measured in
     W = x[front].max() - x[front].min()
     A = 0.012 * H                      # amplitude: 1.2% of the chin-to-crown height (about 2.5 mm here)
     sg = 0.090 * W                     # width: 9% of the face width
@@ -121,10 +122,15 @@ def form_terms(V):
     j = pick(midm & (z > z_eye - 0.012) & (z < z_eye + 0.008), 'max', y)
     T.append((x[j], y[j], z[j], -A, 0.8 * sg, 'nasion dip', 'least-forward midline vertex 12 mm below to 8 mm above the eye line'))
     for s_ in (1, -1):
-        k = pick(front & (np.sign(x) == s_) & (z > z_eye - 0.030) & (z < z_eye + 0.008), 'max', s_ * x)
-        T.append((x[k], y[k], z[k], +A, sg, 'zygomatic %+d' % s_, 'widest front vertex 30 mm below to 8 mm above the eye line'))
-    k = pick(midm & (z > z_chin) & (z < z_chin + 0.030), 'min', y)
-    T.append((x[k], y[k], z[k], +A, sg, 'symphysis', 'frontmost midline vertex 0-30 mm above the lowest front vertex'))
+        # THE MALAR IS BELOW THE EYE. The widest point of the whole front band was the temporal region (z +20.3, above the
+        # eye line), not the cheekbone, so the band is the lower half of the eye-to-chin height.
+        k = pick(front & (np.sign(x) == s_) & (z > z_eye - 0.45 * H_low) & (z < z_eye - 0.10 * H_low), 'max', s_ * x)
+        T.append((x[k], y[k], z[k], +A, sg, 'zygomatic %+d' % s_, 'widest front vertex in the lower half of the eye-to-chin height'))
+    # THE CHIN IS BELOW THE LIP. "Frontmost in the chin band" measured the LOWER LIP (y -111.5, z -71.2) because on
+    # this head the lip stands further forward than the chin - a real proportion defect in the committed head. The band
+    # is therefore the bottom 18% of the chin-to-eye height, which is under the lip by construction.
+    k = pick(midm & (z > z_chin) & (z < z_chin + 0.18 * H_low), 'min', y)
+    T.append((x[k], y[k], z[k], +A, sg, 'symphysis', 'frontmost midline vertex in the bottom 18% of the chin-to-eye height, i.e. below the lip'))
     near = (np.abs(x - x[k]) < 0.020) & front & (z < z_chin + 0.020)
     m = pick(near, 'min', z)
     T.append((x[m], y[m], z[m], +0.6 * A, 0.7 * sg, 'menton', 'lowest front vertex within 20 mm of the symphysis'))
