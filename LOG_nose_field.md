@@ -225,3 +225,22 @@ WHAT IS STILL WRONG, from the shaded frames:
      meet the lip's underside directly instead of standing 3 mm below it.
   3. The wet line is straight and runs the full width of the mouth. It should curve down at the corners.
   4. Three-quarter: the mouth reads as a plate, for the same reason as 1 - the upper lip has no depth of its own.
+
+## Lips 2: the border is a step, not a shape (17:44)
+
+The upper lip was 5 mm proud of the subnasale plane (front -93.5 against a floor at -88.5), which is why it read as one
+continuous plane from the nose to the wet line: a border cannot be the edge of something that has no depth. Front is now
+-97.0 mm and the skin above and below it is untouched, so the border is the step that is left between them. Measured on
+the shaded front frame, with the pixel scale calibrated on the 62.0 mm interpupillary distance (0.2588 mm/px):
+
+  commissure to commissure, 734b58d4      51.0 mm
+  commissure to commissure, this commit   50.2 mm   (the constructed tube span did not change: +-29.5 mm before and after)
+  wet line, corner drop below its centre  5.8 mm at 734b58d4, level (0.0) before it
+
+So the mouth did not narrow, and the line already falls at the corners. My "the wet line should fall" was wrong, and the
+10 mm pull-back cannot hold it up because it moves the corner in y, not z; the height of the line is set by the crest
+radii and by the 2.2 / 2.4 mm z terms. The crest fall was left as it was.
+
+Still wrong: the lower lip's border is a bright rim all the way round - a pad - because the tube's edge is convex
+everywhere; the sulcus sits 3 mm below the lip's underside instead of meeting it, so the surface never turns concave at
+the lip's edge. The philtrum's lower end still shows as a small bump at the top-left of the upper lip.

@@ -110,7 +110,7 @@ def _head(h, ears=True):
         for i in range(10):
             xn = 0.02 + 0.98 * i / 9.0
             bow = 0.0018 * np.exp(-((xn - 0.30) / 0.20) ** 2)
-            pts.append((mx + sg * xn * 0.0292, -0.0896 + 0.0100 * xn * xn, -0.0530 + bow - 0.0024 * xn * xn, max(0.0006, 0.0039 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
+            pts.append((mx + sg * xn * 0.0292, -0.0931 + 0.0100 * xn * xn, -0.0530 + bow - 0.0024 * xn * xn, max(0.0006, 0.0039 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
         lip_tube(pts, 0.0025)
     # PHILTRUM AS TWO FORMS. A groove carved between two columns cannot make a philtrum; the columns have to be
     # material standing proud with the valley being the floor between them. Two chains of spheres, 7.6 mm apart,
@@ -132,7 +132,7 @@ def _head(h, ears=True):
             _y = -0.0946 + 0.0046 * _t
             _r = 0.0012 + 0.0010 * np.sin(np.pi * _t)
             add(E((mx * 0.5 + sg * 0.0040, _y, _z), (_r, _r, 0.75 * _r)), 0.0015)
-    add(E((mx, -0.0908, -0.0516), (0.0040, 0.0046, 0.0032), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud, and the dip of the bow sits either side of it
+    add(E((mx, -0.0943, -0.0516), (0.0040, 0.0046, 0.0032), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud, and the dip of the bow sits either side of it
     # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
     # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
     # LIDS SWEPT OVER THE GLOBE. The two thin ellipsoids above sat in front of the ball with nothing joining them to it,
