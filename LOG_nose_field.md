@@ -2409,3 +2409,34 @@ against the cell, not the primitive: a shell is still the right form for a lid, 
 its wall, which is a density question for the fuse and not a shape question.
 
 Next: the nose. Do not build it in this run.
+
+## The nose read: the dorsum is a straight line of spheres, and the tip and alae are three balls on the end (Dec 7, 12:52)
+
+Every field evaluated at seven probe points on the shipping mesh, no shortlist. The front surface of the nose at those
+points belongs to five different fields:
+
+  probe                              owner (+mm)        next
+  tip        (4.3, -116.2, -12.1)    #30 +1.57          #29 +3.42
+  dorsum z -5  (0.8, -114.4, -5.1)   #29 +2.70          #28 +2.89   <- 0.19 mm gap
+  dorsum z -15 (0.9, -115.9, -15.1)  #29 +2.39          #30 +3.98
+  dorsum z -25 (0.8, -113.7, -24.0)  #32 +0.94          #29 +5.85
+  dorsum z -35 (0.9, -109.7, -34.0)  #32 -0.04          #35 +13.11
+  ala right  (15.1, -103.6, -27.3)   #33 +1.86          #32 +2.10   <- 0.24 mm gap
+  ala left  (-14.9, -103.5, -27.3)   #34 +1.70          #32 +2.29   <- 0.59 mm gap
+
+What the source says those fields are. Fields 27 to 31 are consecutive members of a chain of 13 spheres, and the chain's
+front points lie ON a straight chord by construction - head_masses.py line 481, nasion y -90.5 mm at z 30 to tip y
+-114.0 at z -12, with the comment "the front lies on the nasion-tip chord by construction, so there is no curve to get
+wrong - the line is the input". So the dorsum is a slab because it is literally a straight line of spheres. Field 32 is
+the tip ball, E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)) with a 10 mm fillet. Fields 33 and 34 are the alae, each
+E at +-11.8 mm with ALA_F 7 mm - a fillet wider than the form's own smallest radius, 6.8 mm, which is the mode that
+deletes a form.
+
+So the frame's two reads are two facts, not one: the dorsum is a separate mass with a flat front by construction, and
+the tip and the two alae are three ellipsoids stuck on the end of it. The near-ties at the dorsum (0.19 mm) and at each
+ala (0.24 and 0.59 mm) are the seams where those parts meet, and a seam with a 0.2 mm gap is a junction, not a blend.
+
+THE ONE-SURFACE VERSION, and the code already has half of it. NOSE_TUBE=1 makes the dorsum one swept capsule chain
+instead of 13 spheres, and NOSE_WALL=1 (already on in the shipping env) gives the rolled shoulder. What is missing is the
+tip and the alae: they must be part of the same swept form rather than three balls with a 7 mm fillet. That is the build
+to argue next, and it is the same move as the mouth and the lid margin at the scale where it shows.
