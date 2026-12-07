@@ -824,7 +824,53 @@ TOMORROW, in order:
 1. SCLERA RATIO from a photograph: sclera against the same face's lit cheek in the same light. Name the photograph, state
    the ratio, then the term in shade1. The sclera is currently the brightest thing in the frame and that makes every other
    material decision unreadable. It is the highest-value item on the list.
-2. IRIS AND PUPIL built for the size they are seen: 12 mm iris is about 39 display px at 800x800 whole-head. Any
-   striation or collarette that cannot survive 39 px is detail we pay for and never see. Prove it with a crop of the
-   render, not with a close-up. Pupil edge soft enough to read at 39 px, and dark but not absolute.
+2. IRIS AND PUPIL built for the size they are seen: a 12.2 mm iris is 47 display px at 800x800 whole-head.
+   CORRECTION 00:28 - this line used to say 39 display px, and 39 was wrong by 20 per cent. Measured scale is
+   3.863 px/mm: the eye centres sit at x = +/-31 mm, 62 mm apart, and span 239.5 px between the two iris centres
+   in mk_before_front.png, so the frame is 207 mm wide at 800 px. The iris is 12.20 mm from R = 12.5 mm and the
+   0.51 rad iris angle, and it measures 46-51 px in the frame; 47 is the number. 39 px would be a 10.1 mm iris,
+   or this iris in a 250 mm frame.
+   Any striation or collarette that cannot survive 47 px is detail we pay for and never see. Prove it with a crop
+   of the render, not with a close-up. Pupil edge soft enough to read at 47 px, and dark but not absolute.
 3. The adaptive cell test, as a correctness fix.
+
+## Standing operating point: 800x800 ss2
+
+`800x800, ss=2, point_budget=1200000` is the standing point for a front frame on this box, 17.0 s. At the
+library default of 1.5M points the same frame is REFUSED, not slow: estimated peak 1397 MB against 1263 MB
+(85 per cent of 1486 MB). The refusal names the way out, and 1.20M is it. Use it; do not discover it again.
+
+## Standing operating point, corrected 00:41
+
+800x800 ss2 now needs point_budget 1150000, not 1200000: available memory on this box fell from 1486 MB to
+1472 MB, so the 1.20M frame is refused and the refusal names 1181286 as the ceiling. The standing point is a
+moving number, not a constant - read the refusal when it comes rather than trusting this line.
+
+## Eye, 00:40-00:42: three material changes, each measured on the same 800x800 frame
+
+All ratios are sclera / cheek in the same frame, cheek patch (500,390)-(540,430) at Y 0.5964 throughout.
+- pupil 0.18 -> 0.1203 rad in scenes/eyes.py: 4.48 mm at 37 per cent of the iris (41 per cent apparent, the
+  cornea push) became 3.0 mm at 27 per cent. Edge is now a ramp in _eye_material, 0.055 rad wide, albedo
+  0.070 to the iris, with the pupil's angular edge read from the scene's darkest vertices rather than assumed.
+- lid-distance floor 0.55 -> 0.68: temporal crescent 0.801 -> 0.884 of cheek. The photograph gives 0.88.
+- wet shadow weight STUDIO_SHADOW_WET 1.0 (the globe keeps the key its lid blocks; skin keeps its shadow):
+  nasal crescent 0.439 -> 0.779 of cheek. Shadow-off was 0.787, the photograph 0.83. 0.90 gives 0.741.
+The nasal crescent's whole remaining gap was the lid's shadow on the globe, not the albedo: shadow-off moved
+it from 0.439 to 0.787 and did not move the temporal crescent at all.
+Still open, measured but not changed: the catchlight core is 7 px and its half-max footprint 18 px against a
+13 px pupil, so it covers the pupil; and the limbal ring is 0.045 rad (2.2 px) at 0.62 depth, which reads as a
+drawn circle rather than a gradient.
+
+## Cell test: the plan, written before the code
+
+The visibility pass decides per CELL whether a point is hidden, using the cell's depth range. A cell whose depth
+range is wider than the slack can hide a point that is actually in front. The fix, in order:
+1. When a cell's depth range exceeds the slack, SUBDIVIDE that cell rather than accepting or rejecting it, to a
+   depth limit (four levels, then stop).
+2. At the depth limit, fall back to the CAPPED RANGE TEST: use the nearest quarter of the cell's range instead of
+   the whole range, so the test errs toward visible rather than toward a hole. A hole is the failure mode that
+   reads; a missed occlusion is the one that does not.
+3. Prove it with the two frames that already disagree: the front view's pinhole count and the three-quarter view's
+   dark-pixel census, before and after, at the same 1.15M point budget.
+Do not start this with less than a clear half hour: it changes the pass every frame goes through, and a half-done
+version is worse than none.

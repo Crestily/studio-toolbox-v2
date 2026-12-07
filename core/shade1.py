@@ -691,10 +691,27 @@ def _eye_material(verts, normals, colors, rough, wet_max=0.30):
         coll = np.exp(-((ang - 0.235) / 0.055) ** 2)
         stri = 0.90 + 0.20 * (0.5 + 0.5 * np.sin(az * 9.0 + 1.7))
         base = 0.90 * stri + 0.45 * coll
-        limb = np.exp(-((ang - 0.475) / 0.045) ** 2)
-        base = base * (1.0 - 0.62 * limb)
+        # THE LIMBAL RING IS A GRADIENT, NOT A DRAWN CIRCLE. At 0.045 rad it was 2.2 px on a 47 px iris, one vertex
+        # of ramp, and it read as a ring ruled on the eye. 0.09 rad is 4-5 px and the depth comes down with it.
+        limb = np.exp(-((ang - 0.475) / 0.090) ** 2)
+        base = base * (1.0 - 0.45 * limb)
         iris_z = ang < 0.51
         mod[iris_z] = np.repeat(base[iris_z, None], 3, axis=1)
+        # PUPIL EDGE IS A RAMP, NOT A CUT-OUT. The scene paints the pupil as a flat 0.02 disc on the same vertices as
+        # the iris, so the boundary is one vertex wide and reads as a hole punched in the eye. The pupil's angular edge
+        # is taken from the scene itself (its darkest vertices) rather than assumed, and the albedo is blended from a
+        # dark warm grey to the iris across a band 0.055 rad wide, about 2.7 display px at 800x800 and a 47 px iris.
+        _lp = Cq @ _L
+        _pz = _lp < 0.06
+        _pa = float(np.percentile(ang[_pz], 95.0)) if int(_pz.sum()) >= 20 else 0.18
+        _band = 0.055
+        _tt = np.clip((ang - (_pa - 0.35 * _band)) / _band, 0.0, 1.0)
+        _tt = _tt * _tt * (3.0 - 2.0 * _tt)
+        _pupil_t = np.asarray((0.070, 0.060, 0.056))
+        _iris_alb = np.clip(Cq * base[:, None], 0.0, 1.0)
+        _want = _pupil_t[None, :] * (1.0 - _tt)[:, None] + _iris_alb * _tt[:, None]
+        _in = ang < (_pa + _band)
+        mod = np.where(_in[:, None], _want / np.maximum(Cq, 1e-4), mod)
         sc = ~iris_z
         # SCLERA DARKENS INTO THE LID MARGIN, NOT INTO AN ANGLE. An angle from the gaze axis darkens sclera that is out
         # in the open and leaves dark the sclera a narrow aperture exposes, so the white ring is trimmed by the shader
@@ -710,7 +727,12 @@ def _eye_material(verts, normals, colors, rough, wet_max=0.30):
             _dist = _KDT(verts[_near]).query(_q, k=1)[0]
             _t = np.clip(_dist / 0.006, 0.0, 1.0)
             _t = _t * _t * (3.0 - 2.0 * _t)                       # smoothstep, so the ramp has no visible band
-            f = 0.55 + 0.45 * _t
+            # THE FLOOR IS THE SCLERA'S AMBIENT. At 0.55 the near-margin sclera lost almost half its light and the
+            # nasal crescent read 0.36 of the same face's cheek where a real one reads 0.83. The lid does shade the
+            # sclera, but the sclera is white and a soft light fills the aperture, so the floor sits at 0.80 and the
+            # last 20 per cent is the contact line at the margin. f touches the GLOBE only (sc = ~iris_z over the wet
+            # vertices), never the lid or the socket, so raising it cannot flatten the lid shadow.
+            f = 0.68 + 0.32 * _t
             _warm = 1.0 - _t
             tint = np.stack([np.ones_like(_t), 1.0 - 0.10 * _warm, 1.0 - 0.20 * _warm], 1)
         else:
@@ -932,6 +954,15 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
                 vis = _shadow_vis(Px, ndl, sm[1], sm[0], shadow_soft, sph)
             else:
                 vis = np.ones(ndl.shape, f32)
+            # A WET SURFACE KEEPS PART OF A BLOCKED KEY. The globe sits inside the lid's shadow for most of its nasal
+            # half, and a hard key from 0.35 m puts 25 px of sclera at 0.36 of the cheek where an overcast-lit sclera
+            # keeps 0.83: the shadow, not the albedo, is what makes the eye read doll. The lid does shade the globe,
+            # so this is a weight, not a removal, and it is scoped to the roughness the shader already uses to find the
+            # wet surfaces. STUDIO_SHADOW_WET=0 keeps the old behaviour exactly.
+            _ww = float(os.environ.get('STUDIO_SHADOW_WET', '0.9'))
+            if _ww > 0.0:
+                _wsel = np.clip((0.30 - rghx) / 0.05, 0.0, 1.0)      # 1 on the globe (rough 0.15), 0 on skin (0.55)
+                vis = vis + (1.0 - vis) * (_ww * _wsel)
             # wrapped diffuse: grazing faces still catch a fraction of the key, so two-sided
             # foliage and fabric keep form on the shadow side instead of going black
             lam = np.clip((ndl + wrap) / (1.0 + wrap), 0, 1) * vis
@@ -950,7 +981,10 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
             # has a broad soft sheen over a wide angle plus a tight lobe on the specular peaks, and the two do not fall
             # off together. The broad one carries about half the energy and is normalised the same way, so a rough
             # surface gets sheen and a smooth one still gets a highlight.
-            _pb = np.clip(power * 0.16, 2.0, 64.0)
+            # THE BROAD LOBE TIGHTENS ON SMOOTH SURFACES. A 0.15-rough globe put this at power 14, a wash across the
+            # whole iris that fed the catchlight into a white pupil. Scaling by how far the surface is below skin
+            # roughness leaves skin at exactly its old value (factor 1.0) and takes the globe to about power 52.
+            _pb = np.clip(power * 0.16 * np.clip(0.55 / np.maximum(rghx, 0.06), 1.0, 4.0), 2.0, 256.0)
             _lobe = 0.55 * (ndh[..., None] ** _pb[..., None]) * ((_pb + 2) / 25.13)[..., None] \
                   + 0.45 * (ndh[..., None] ** power[..., None]) * ((power + 2) / 25.13)[..., None]
             spec = Fs * _lobe * lam[..., None]
@@ -967,7 +1001,7 @@ def render(verts, normals, colors, cam, W, H, spacing=0.005, ss=2,
             print('[catch] wet max %.2f n_wet %d rough range %.2f..%.2f' % (float(_wet.max()), int((_wet > 0).sum()), float(rghx.min()), float(rghx.max())))
         if np.any(_wet > 0):
             _dd = np.maximum(np.linalg.norm(Px - pos[None, None, :], axis=2), 1e-6)[..., None]
-            for _cu, _cr, _ci, _cp in ((0.21, 0.23, 1.8, 120.0), (-0.19, -0.23, 0.22, 90.0)):
+            for _cu, _cr, _ci, _cp in ((0.21, 0.23, 1.2, 600.0), (-0.19, -0.23, 0.16, 400.0)):
                 _Lp = pos[None, None, :] + (up[None, None, :] * _cu + rt[None, None, :] * _cr) * _dd
                 _Ld = _Lp - Px
                 _Ld /= np.maximum(np.linalg.norm(_Ld, axis=2, keepdims=True), 1e-9)
