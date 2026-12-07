@@ -785,3 +785,24 @@ measurement. Reverted; only STUDIO_VIS_RINGS (19721795) remains.
 
 Practical: at 800x800 ss2 their geometry did not finish a front render inside 105 s here, where our tree takes 17 s.
 ss1 is 5 s. Worth understanding before anyone waits on a frame that never lands.
+
+## 19:11 - two facts established tonight, and the fix to try first
+
+FACT ONE: the scene has exactly ONE part carrying faces. The face is the only caster; the eyes are point clouds and never
+enter the visibility pass. So any "two parts competing for one cell depth" story is false for this scene, and per-part
+minimums are the same array as the global minimum. That is why the per-part test was a measured no-op.
+
+FACT TWO: the defect is intra-part and comes from the depth range a single 8 SS px cell spans at grazing incidence. That
+explains where the patches sit - temple, jaw edge, around the eye, beside the nose - because those are the places the
+surface turns away from the camera, and the eye region is the steepest thing on the head.
+
+THE FIX TO TRY FIRST, before any capped range: make the CELL adaptive instead of the range capped. A cell whose depth
+range is inside the slack is unambiguous and keeps its single test. A cell whose range exceeds the slack is the only
+place the test is lying, so subdivide it and test the children, recursively, until each child is within slack or until
+the cell reaches the resample resolution (0.9 SS px). The cost is then proportional to how much of the frame is actually
+grazing - a thin band around the silhouette and the joins - rather than to the whole frame, and nothing is "kept" the way
+the uncapped range test kept the far end of every grazing cell and blew the budget.
+
+Fallback if that still costs too much: capped range test, with the cap chosen by pinhole count against added triangles
+rather than by feel. Either way the judge is the same three numbers: pinholes closed, frame otherwise unchanged, point
+count and pitch reported.
