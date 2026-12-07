@@ -2035,3 +2035,49 @@ problem) AND the LoG is not the instrument for it. At 1:1 the upper lid now has 
 inner corner over the lid, the surface above the crease comes forward, and the lower lid has a line.
 
 The stipple band is unchanged by density (rms 6.00 -> 5.97, 509 -> 571 px over 6), so it remains its own fault.
+
+## 10:30 The lid drape as a swept band, and the seam map
+
+THE DRAPE IS NOW A SWEPT BAND. The lid sheet was six rings of thirty separate ellipsoids with radii running 1.8 to 4.3 mm
+against a 0.45 mm clearance, so every ring stood about a millimetre proud of the sheet: a lattice of 180 blobs, and a
+lattice cannot carry a continuous feature. The rings are now closed continuous tubes, 48 samples, 10 rings, 1.0 mm
+radial step, band radius 0.62 mm so consecutive rings overlap by 0.24 mm, thinning from the margin roll's 1.6 mm over
+the first three rings (MSC_LID_TUBE=2, MSC_LID_TUBE_R, MSC_LID_TUBE_TAU). Clearance held at LID_CLR.
+
+  radial height profile at the eye centre, z 22 to 34 mm (front surface y, mm, 0.8 mm bins):
+    blobs   -77.6 -81.9 -80.2 -86.8 -86.4 -85.0 -83.8 -82.7 -81.7 -80.5 ...
+    swept   -76.9 -82.9 -82.3 -81.9 -81.4 -80.9 -84.2 -83.2 -82.2 -81.3 ...
+  The blob build jumps 6.6 mm backward between z 26.0 and 26.5 and wanders after; the swept band is monotone from
+  24.5 to 33.5. Refinement cannot manufacture that collapse.
+  Frame, identical 4x crop and filter, upper band: rms 1.67 -> 1.30, pixels over 6: 1522 -> 1024.
+  Lower band unchanged: 1.21 -> 1.21, 544 -> 599. Boundary edges within 30 mm of the eye centre 8 -> 6, none closer
+  than 10 mm, so the seam at the rim holds.
+
+TWO INSTRUMENTS RETIRED, BOTH AGAINST A KNOWN NULL. (1) The LoG is flat at sigma 2, 4 and 6 across a lid change that
+moves the frame by 0.84 to 1.06 grey levels. (2) The vertex-normal-versus-one-ring-average table is invalid in the
+refined eye band: the same region reads 10.18 on the unrefined baseline and 5.81 on the refined build, a factor of two
+from refinement alone, so at 0.43 mm cells it measures triangle-scale normal noise, not the surface.
+
+THE LOWER LID IS NOT THE DRAPE. Its radial profile is identical between the two builds to 0.1 mm across 20 bins, and
+its frame numbers do not move, so the drape's lower rings are buried in the cheek and the skin under the lower lid is
+the head mass's own surface. Cell size is not the explanation either: local edge length there is 0.44 mm median, the
+same as the upper band.
+
+THE SEAM MAP. One measurement per edge: the angle between the two face normals either side of every mesh edge
+(525,759 two-face edges). 58,816 over 5 deg, 16,251 over 20, 8,600 over 30, 1,745 over 60. Clusters over 25 deg:
+n=2274 at (34.2,-79.3,22.2) median 40.3; n=835 at (-31.3,-80.9,25.6) 38.0; n=630 at (-43.7,-73.8,20.9) 40.5;
+n=569 at (37.1,-61.3,22.5) 41.6; n=419 at (-30.6,-67.5,18.5) 49.8; n=371 at (0,-100.8,-60.5) 44.8 (nose base);
+n=339 at (-0.1,-103.1,-72.0) 45.2 (nostril sill); n=324 at (133.8,35.2,-284.7) 37.5 (shoulder).
+The visible rims are one line: the orbital rim from the temple across the upper cheek, plus the nose base.
+
+  region                 edges   median   p90    p99    max    >25deg  >40deg
+  skin under lower lid    1665     0.54  10.53  19.77   21.9       0       0
+  lower lid margin        2739     0.00  17.07  38.60  149.6     138      22
+  skin above upper lid    4024     0.00   7.24  25.99  174.4      41      20
+  orbital rim / temple   27525     0.04  23.91  84.33  178.3    2605    1222
+  cheek                    771     1.38   3.85   5.78    7.2       0       0
+  forehead                3624     1.57   3.26   5.00    8.1       0       0
+
+So the lower-lid stipple is not on a seam and not on a crease: no edge under the lower lid is sharper than 21.9 deg.
+Neither is the forehead corduroy (8.1 deg maximum). Only the lid margins and the orbital rim are seams. The remaining
+stipple has to be answered by shading, not by fusion.
