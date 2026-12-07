@@ -1196,3 +1196,29 @@ The landmark is now 0.35 / -93.97 / -86.31, which sits on the chin's own front (
 Y-BLINDNESS, asked and answered: only the symphysis was affected. The brow ridge and the nasion are also chosen by their
 y, but they are midline surface points, so their y IS the surface. The zygomatic and the temple are chosen by max |x| and
 the menton by min z, so none of them can be fooled by a feature that protrudes in front of the band they live in.
+
+## 04:55 THE PRIMITIVE, FIRST BUILD: THE RULE IS ONE RULE BUT IT IS THE WRONG UNITS
+
+MSC_PRIM=1 gives every mass the two shape terms from its OWN radii: the axis is its longest radius, the perpendicular
+direction it bends along is its second-longest, prof k 0.35 (a 35% taper along the axis) and bend amplitude 0.6 of its
+smallest radius. One rule, no table, no per-mass tuning. Built through the resumable path (10 slabs), 148,204 verts.
+
+THE THREE NUMBERS:
+                     committed     corduroy     form term    PRIMITIVE
+  whole-head p50        1.2          6.4           1.2          1.2
+  turn share at joins   10.7%        3.9%         11.0%        15.8%
+  correlation           0.64@11      0.31@4        0.66@5       0.70@4-6
+  max turn rate         170.6        474.9         338.9        349.9
+  p90                   6.6         21.7           6.6          8.3
+Region p50, committed -> primitive: brow 4.4 -> 7.7, chin 4.6 -> 8.9, cheek 3.8 -> 6.1, upper lip 11.5 -> 16.3,
+nose 7.2 -> 6.9, forehead 2.3 -> 2.6, cranium 2.1 -> 1.7, buccal 2.1 -> 2.6.
+
+WHAT THE FRAMES SHOW, and they disagree with each other in a useful way. Three-quarter: the flat cheek plate is gone, the
+cheek is a curved surface and the plate's hard boundary has softened; that is the first time a change has addressed
+Crets's actual complaint. Profile: the cranium has become BOXY with a flat facet across the top and hard corners at the
+occiput, and the ear reads broken. So the same rule that fixed the cheek damaged the vault.
+
+WHY, and it is a units error rather than a tuning error: the taper is a FRACTION of each mass's own axis, so on the
+cranium (70 mm radius) 35% is a 25 mm change and on a 5 mm mass it is 1.7 mm. A form term should be a fixed DISTANCE at
+the surface, not a fraction of the primitive: k = d / r_axis with d about 3 mm gives the cranium 4% and a 5 mm mass 60%.
+That is the next build, and it is one line.
