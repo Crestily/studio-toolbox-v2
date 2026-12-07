@@ -83,7 +83,7 @@ def _head(h, ears=True):
     if not ({'bridges', 'masses'} & NOSE_OFF):
         for _i in range(13):
             _t = _i / 12.0
-            _r = 0.0040 + 0.0050 * _t
+            _r = 0.0040 + 0.0050 * _t + 0.0022 * np.sin(np.pi * _t)   # +2.2 mm across the middle: the ridge was a blade there
             _fy = -0.0905 - 0.0235 * _t              # the chord: nasion y -90.5 mm at z 30, tip y -114.0 mm at z -12
             _cz = 0.0300 - 0.0420 * _t
             add(E((nx, _fy + _r, _cz), (_r, _r, _r)), 0.006)

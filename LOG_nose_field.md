@@ -368,3 +368,18 @@ detector has found a slit in the middle of the mouth only. A wrong number that l
 it is the same detector: it is still measuring the deepest hollow in a band. The model that was going to replace it was
 derived for tube lips and the lips are displacements now, so the model has to be re-derived before it can be the
 instrument. Gate stays red.
+
+## Dorsum width, measured before and after (18:22)
+
+Width of the ridge, taken as twice the largest |x| within 3 mm of the front line at that height:
+
+  z (mm)     30 root   18 upper   0 middle   -8 lower   -14 tip
+  before       12.0       11.1       12.4       14.5       14.3
+  after        12.3       13.5       13.9       14.7       15.2
+  front y     -94.0     -101.0     -111.6     -114.4     -114.8   (unchanged within 0.2 mm)
+
+So the blade was not as narrow as it looked - the root was already 12.0 mm against a 12-15 target - and what read as a
+blade was the CROSS-SECTION: a 4 mm half-round ridge at the root, whose sides fall away steeply, rather than a wide flat
+dorsum. The chain now grows an extra 2.2 mm of radius through the middle (sin pi t), which widens the upper and middle
+dorsum by 2.4 and 1.5 mm without touching the front line or the tip. Widening was done in x and z only; every front y
+value is within 0.2 mm of where it was, so the straightness is intact.
