@@ -1563,3 +1563,29 @@ iris facing the camera and no lid above or below it.
 `eye_pixels.py` is not trustworthy yet: it renders the globe with zero pixels on every cache, which the depth map and
 the frame both contradict, so its part recolouring or its emissive handling is wrong. Do not quote its numbers until
 that is fixed. The depth-map number needs no such caveat.
+
+## 06:18 - the lid now rides the globe: sclera 724/702 px -> 32/56 px
+
+The lid sheet was a FLAT ring at a constant 8 mm in front of the globe's CENTRE, which is 4.5 mm BEHIND the ball's front
+surface, so the lid lived inside the head and the ball showed whole. It now rides the eyeball's own surface (including
+the cornea's 12 percent bump at its radius) and holds LID_CLR in front of it, then steps back per ring to drape into the
+brow and cheek. The eye-slot carve also came down from a 5.0 mm half-height to 3.8 mm: at 5.0 it was wider than the top
+margin at 4.0 mm and was cutting the upper lid off entirely, which is why the top of the ball had nothing over it.
+
+Both gated: MSC_LID_BALL=1, MSC_SLOT_Z=3.8. Keyed. Cache /tmp/head_cache_lid1.npz, 143756 verts.
+
+Measured on the front frame with a hue test that can tell sclera from skin (sclera is neutral, blue within 13 of red;
+skin is warm, blue 25-45 below red), 110 x 80 px window at each eye:
+
+| | sclera px R / L | sclera vertical extent | iris px R / L | iris vertical extent |
+|---|---|---|---|---|
+| committed m4 | 724 / 702 | 45 / 53 px | 1420 / 1441 | 50 / 49 px |
+| lid rides globe | 32 / 56 | 22 / 23 px | 891 / 845 | 42 / 36 px |
+
+Sclera down 96 and 92 percent, its vertical extent halved: the bare ball is gone from the front. Iris down 37 and 41
+percent, its height down 8 and 13 px, which is the lids cutting the iris top and bottom the way a real eye does.
+
+What is wrong now, in the same frame: the aperture is a LETTERBOX. The upper and lower lids are flat plates meeting the
+ball at a hard straight rim, the corners are two white triangles of sclera, and there is no lid fold above or lid roll
+below. The ball-in-a-bowl fault is replaced by a slot-with-hard-rims fault, which is the next build: the margin has to
+be a rolled edge that turns back on itself, and the corners have to close.
