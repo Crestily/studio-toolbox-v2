@@ -782,3 +782,26 @@ knob. The wall is h, not the operator: h has to be 0.4 mm or less, which is 18x 
 this box cannot mesh it (110 s at 144k).
 The wider variant stays on record as the only version that changes the frame: D 0.70 / W 3.40 moved 373 verts,
 changed 872 px in the 800 px front frame, and reads as a diagonal scratch at the outer canthus, not a margin.
+
+## THE LID IS A MASS ON THE BALL, AND WHY A CARVE ALONE CANNOT MAKE IT (03:29)
+
+Measured on the committed build (h 1.7): eyeball R 12.5 mm at (+-31.0, -73.0, 20.5), cornea apex y -87.0, lid loop
+at y -82.7 / -82.9. Distance from each rim point to the ball surface: min -2.26 mm, mean +1.07, max +4.45 (side +1);
+min -1.57, mean +1.27, max +4.45 (side -1). The globe stands 4.34 mm PROUD of the opening. So the aperture edge
+floats up to 4.4 mm off the ball at the canthi and buries 2.3 mm into it at the top and bottom. A lid margin is the
+one curve on a face that lies ON the globe, so this opening is a hole in a wall, not a lid.
+
+THE SHAPE CONSTRAINT, worked out before touching the code. The fissure is 25.56 x 10.16 mm on a 25 mm ball. A curve
+that wide cannot lie on that sphere except as a LENS: the canthi are at the equator (half-width 12.78 against
+R 12.5, so just past it, where the height is zero) and the centre is 5.08 mm tall, which is 11.4 mm forward of the
+equator plane. That is geometrically consistent - a lens, not an ellipse floating in front of the ball - and it is
+why a carve cannot make it: the eye slot is a 13 x 32 x 5 mm tube through the skin, so its rim is wherever the SKIN
+happens to be, and the skin is 1 to 4.4 mm off the ball.
+
+THE CONSTRUCTION THAT FOLLOWS: the lid has to be a ROLL ON THE SPHERE - a tube of radius about 1.2 mm whose
+centreline is the fissure curve at radius R + clearance, fused to the skin - and then the slot carve cuts its inner
+half, so the edge that survives is the intersection of the roll with the ball's sphere and the gap is the clearance,
+everywhere. mass1.tube already does tapered capsule chains (it is what the lip tube used), so no new primitive is
+needed. Two things to measure before committing: the rim-to-ball gap (want 0 +- 0.2 mm all the way round, measured
+by the same probe as above) and the number of head verts inside the ball (the reason the slot's y half-axis went
+from 20 to 32 mm was 6,130 of 24,933 verts buried at h 0.4; that count must stay at 0).
