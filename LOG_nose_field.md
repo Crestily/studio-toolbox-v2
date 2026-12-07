@@ -39,3 +39,25 @@ IndexError: index 308299 is out of bounds for axis 0 with size 303930 at line 10
 The first commit that hits this is 0a1e20cb (nose alar fix). expected_red.txt and
 check_face_csr.py are not to be touched; the pin is red for the rest of this
 branch until someone fixes the index.
+
+## Instrument fault 7: the head cache ignored the bisection knobs (16:08)
+
+What it was: `HM.head()`'s cache key named h, ears, ASYM, EARF and CRANIUM but not MSC_HEAD_OFF or MSC_NOSE_OFF, so setting a knob returned the unmodified mesh from cache.
+
+How it was caught: a crease probe returned byte-identical tables for default, MSC_NOSE_OFF=crease and MSC_NOSE_OFF=all, and the third run returned in 275 ms, which is a cache load and not a build.
+
+What it invalidates: every bisection through HM.head() that varied a knob. The cranium variants are sound (CRANIUM was in the key). scripts/test_nose_maxilla_g2.py does not read a knob at all, so the G2 result is unaffected. scripts/measure_flank_band.py and the MSC_HEAD_OFF / MSC_NOSE_OFF sweeps behind d1e3840e and 56dca002 are the ones to re-run before anything rests on them.
+
+Fixed in 3027fc70; verified by default vs MSC_NOSE_OFF=masses, which now differ by 18 mm at the ala (y -106.05 -> -87.64 at x 12, z -18).
+
+Second trap found in the same probe: `MSC_NOSE_OFF=all` is a no-op. The module tests for the specific tokens (masses, nostril, groove, crease, bridges) and never for 'all', so a run with =all silently measures the unmodified head. Not yet fixed.
+
+## A form judged on clay is not judged (16:08)
+
+The lid bulks pushed 12.5 mm forward looked like progress on the clay sheet - the ball's outline was gone and the eye read as a slot between two lid masses. The render lane shaded the same commit and it read as goggles: two tubes standing proud of the face, further forward than the brow. Clay has no specular and no colour, so a tube reads as a slot until it catches light. From here, any claim about how a form READS comes off a shaded frame; clay is for measuring and for locating surfaces only.
+
+Reverted in 6fe39742.
+
+## Ear numbers, for the run that builds it (16:08)
+
+55-65 mm tall, 30-35 mm wide, ear plane about 20 degrees off the skull. Two runs: forms (helix rim, antihelix with crura, concha bowl, tragus, lobe), then the root blend and the angle. After the cranium, before the orbital rim sweep.
