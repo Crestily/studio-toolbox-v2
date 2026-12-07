@@ -247,6 +247,9 @@ JAW_PITCH = float(os.environ.get('MSC_JAW_PITCH', '-16'))   # superellipse expon
 EAR_Y = float(os.environ.get('MSC_EAR_Y', '30')) / 1000   # mm: ear group translation BACK (see the ear block)
 EAR_X = float(os.environ.get('MSC_EAR_X', '6')) / 1000    # mm: ear group translation OUT
 JAW_F = float(os.environ.get('MSC_JAW_FILLET', '6')) / 1000    # mm: the mandible's own blends (body and jaw angle). 8 pillow, 6 corner, 4 crease
+ALAR_GY = os.environ.get('MSC_ALAR_GY', '0') == '1'       # a smooth gate in y on the swell, so its TAIL stops reaching the surface behind the wing (the collision at y -84.6) without narrowing the front or the outer edge
+ALAR_GY0 = float(os.environ.get('MSC_ALAR_GY0', '-86.5')) / 1000
+ALAR_GW = float(os.environ.get('MSC_ALAR_GW', '1.2')) / 1000
 ALAR_SILL = os.environ.get('MSC_ALAR_SILL', '0') == '1'   # the groove UNDER the wing: the swell is additive and fills the sill shadow in, so the sill has to be cut back in
 ALAR_SW = float(os.environ.get('MSC_ALAR_SW', '3.0')) / 1000
 ALAR_SD = float(os.environ.get('MSC_ALAR_SD', '0.9')) / 1000
@@ -254,6 +257,16 @@ ALA_ONE = os.environ.get('MSC_ALA_ONE', '0') == '1'   # the wing built as a swel
 ALAR_A = float(os.environ.get('MSC_ALAR_A', '3.0')) / 1000     # mm: how far the wing stands out
 ALAR_Q0 = float(os.environ.get('MSC_ALAR_Q0', '0.55'))          # normalised radius where the swell peaks
 ALAR_W = float(os.environ.get('MSC_ALAR_W', '0.55'))            # width of the swell in the same units; its border is a Gaussian tail, so it lands on smooth surface
+AUC = os.environ.get('MSC_AUC', '0') == '1'    # the alar UNDERCUT: the groove re-cut at the junction the mesh reports (y -85..-89, |x| 14..16, z -28..-32) instead of 7 mm forward of it. A mesh-space carve displaces along normals and can only ADD a discontinuity; an SDF carve removes material in three dimensions, which is the only way to get a surface that turns back under itself
+AUC_CX = float(os.environ.get('MSC_AUC_CX', '14.5')) / 1000   # mm outboard from the nose axis
+AUC_CY = float(os.environ.get('MSC_AUC_CY', '-86.5')) / 1000
+AUC_CZ = float(os.environ.get('MSC_AUC_CZ', '-30.5')) / 1000
+AUC_RX = float(os.environ.get('MSC_AUC_RX', '2.0')) / 1000    # mm: how far the carve eats inboard, i.e. how thin the free rim is left (wing outer edge is at |x| 17.2 at 0.80 scale)
+AUC_RY = float(os.environ.get('MSC_AUC_RY', '4.0')) / 1000    # mm: along the junction line
+AUC_RZ = float(os.environ.get('MSC_AUC_RZ', '3.0')) / 1000    # mm: up the sidewall
+AUC_F = float(os.environ.get('MSC_AUC_FILLET', '1.0')) / 1000  # mm: small on purpose - a rim is meant to be crisp; 3.5 on the old groove is what made it a dish
+AUC_ROT = float(os.environ.get('MSC_AUC_ROT', '25'))           # deg about x, both sides the same sign: the junction runs back and up, so the carve tilts with it
+ALA_SCALE = float(os.environ.get('MSC_ALA_SCALE', '1.0'))   # the wing's size relative to the ellipsoid that folds into the sidewall
 ALA_F = float(os.environ.get('MSC_ALA_FILLET', '7')) / 1000    # mm: the ala's blend into the sidewall. 7 on a mass whose smallest radius is 6.8 is a fillet wider than the form it blends - the mode that deletes a form; the wing/sidewall fold is at 156.7 deg
 BROW_F = float(os.environ.get('MSC_BROW_FILLET', '12')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height; 12 clean, 10 creases at the lateral end, 8 clearly
 ZYG_F  = float(os.environ.get('MSC_ZYG_FILLET', '20')) / 1000   # mm: zygomatic 22 mm wide - 32 was 1.5x; 20 with the buccal at 16 gives a plane with a turn, 16 alone a lump
@@ -377,7 +390,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ALA_F) + str(ALA_ONE) + str(ALAR_SILL) + str(ALAR_SW) + str(ALAR_SD) + str(ALAR_A) + str(ALAR_Q0) + str(ALAR_W) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(EYE_Y) + str(NOSE_WALL) + str(NOSE_TUBE) + str(LID_BALL) + str(LID_TUBE) + str(LID_TR) + str(LID_TRC) + str(LID_RINGS) + str(LID_SAMPLES) + str(LID_STEP) + str(LID_BSTEP) + str(LID_BU) + str(LID_BD) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(M1_AUP) + str(M1_ZUP) + str(M1_SZUP) + str(M1_ALO) + str(M1_ZLO) + str(M1_SZLO) + str(M1_PH) + str(M1_PHW) + str(M1_PZ0) + str(M1_PZ1) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ALA_SCALE) + str(ALA_F) + str(ALA_ONE) + str(ALAR_GY) + str(ALAR_GY0) + str(ALAR_GW) + str(ALAR_SILL) + str(ALAR_SW) + str(ALAR_SD) + str(ALAR_A) + str(ALAR_Q0) + str(ALAR_W) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(EYE_Y) + str(NOSE_WALL) + str(NOSE_TUBE) + str(LID_BALL) + str(LID_TUBE) + str(LID_TR) + str(LID_TRC) + str(LID_RINGS) + str(LID_SAMPLES) + str(LID_STEP) + str(LID_BSTEP) + str(LID_BU) + str(LID_BD) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(M1_AUP) + str(M1_ZUP) + str(M1_SZUP) + str(M1_ALO) + str(M1_ZLO) + str(M1_SZLO) + str(M1_PH) + str(M1_PHW) + str(M1_PZ0) + str(M1_PZ1) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -462,7 +475,7 @@ def _head(h, ears=True):
             add(mass1.tube(np.array(_wp), np.array(_wr)), 0.008)
     if 'masses' not in NOSE_OFF: add(E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)), 0.010)                           # tip ball, above the alae
     if 'masses' not in NOSE_OFF and not ALA_ONE:
-        for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068, 0.0105, 0.0092), (0, 0, s * 15))): add(f, ALA_F)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
+        for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068 * ALA_SCALE, 0.0105 * ALA_SCALE, 0.0092 * ALA_SCALE), (0, 0, s * 15))): add(f, ALA_F)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
     if 'masses' not in NOSE_OFF: add(E((nx, -0.0895, -0.0390), (0.0030, 0.0070, 0.0060)), 0.003)                        # columella: ends AT the subnasale (z -45). It used to reach z -47.5 with its front at -98.5, which ran down the middle of the philtrum and was the single central ridge the profile showed
     mx, mr = o['mouth_x'], o['mouth_roll']
     # THE LIP AS A TAPERED CAPSULE CHAIN ALONG ITS OWN CREST, PLACED ON THE FACE THAT IS THERE.
@@ -664,7 +677,8 @@ def _head(h, ears=True):
     # an orbit 39 mm deep against a real 40, and clears the rear pole by 4.9 mm, about 3 cells at h 1.6. The globe does not shrink: R 12.5 is anatomical and the lids,
     # the aperture and the corneal apex are all built off it.
     if 'nostril' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0078, -0.0955, -0.0385), (0.0028, 0.0085, 0.0060), (0, 0, s * 30)), 0.0035))     # nostrils: slits on the underside, long axis back and out about 30 deg
-    if 'groove' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0125, -0.089, -0.0325), (0.0014, 0.0060, 0.0060), (0, 0, s * 25)), 0.0035))  # alar groove
+    if 'groove' not in NOSE_OFF and not AUC: carve += sym(lambda s: (E((nx + s * 0.0125, -0.089, -0.0325), (0.0014, 0.0060, 0.0060), (0, 0, s * 25)), 0.0035))  # alar groove
+    if AUC: carve += sym(lambda s: (E((nx + s * AUC_CX, AUC_CY, AUC_CZ), (AUC_RX, AUC_RY, AUC_RZ), (AUC_ROT, 0, 0)), AUC_F))  # the undercut: one 3D bite out of the wing/wall junction, leaving the wing's outer 0.7 mm as a free rim over a shadow
     if 'crease' not in NOSE_OFF: carve += sym(lambda s: (E((nx + s * 0.0205, -0.0885, -0.0290), (0.0030, 0.0070, 0.0090), (0, 0, s * 12)), 0.0035))  # alar crease: wing meets cheek
     for sg in (1, -1): carve.append((E((mx + sg * 0.0324, -0.0880, -0.0570), (0.0060, 0.0035, 0.0045)), 0.0035))
     # MENTOLABIAL SULCUS: the hollow between the lower lip and the chin, and the reason the lower lip reads as a body with
@@ -807,12 +821,13 @@ def _ala_one(V, F, nx):
     for i in range(3): np.add.at(n, F[:, i], fn)
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     A = np.zeros(len(V))
+    gy = (0.5 * (1.0 - np.tanh((V[:, 1] - ALAR_GY0) / ALAR_GW))) if ALAR_GY else 1.0
     for s in (1, -1):
         c = np.array([nx + s * 0.0118, -0.094, -0.031]); r = np.array([0.0068, 0.0105, 0.0092])
         t = np.radians(s * 15); R = np.array([[np.cos(t), -np.sin(t), 0], [np.sin(t), np.cos(t), 0], [0, 0, 1]])
         q = (V - c) @ R.T
         qq = np.sqrt(((q / r) ** 2).sum(1))
-        A += ALAR_A * np.exp(-((qq - ALAR_Q0) / ALAR_W) ** 2)
+        A += ALAR_A * np.exp(-((qq - ALAR_Q0) / ALAR_W) ** 2) * gy
     return V + n * A[:, None]
 
 

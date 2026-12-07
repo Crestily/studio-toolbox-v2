@@ -1839,3 +1839,81 @@ disproved: the definition line belongs at the wing's lower REAR boundary, y -85.
 
 ORDER FROM HERE: narrow the tail, then cut the definition line at the rear boundary, then recover breadth to
 34-38 mm / 0.54-0.62. nose_x stays 0.45 mm throughout.
+
+## 08:10-08:50 - the swell's last five levers, the mass at three sizes, and the undercut that had to be cut in the SDF
+
+All numbers per side, dihedral, band |x| 12-20, y -105..-80, z -34..-14, ipd 62.06.
+
+### The swell cannot buy the last half millimetre, in any direction
+Baseline of the whole series is the bare sidewall with the swell: 33.5 mm, 0.539, LEFT 35.4 with no edge over 60.
+
+    A     lateral width x   LEFT max / >60 / >90   breadth / ratio
+    3.6   1.30              85.4 / 2 / 0            33.4 / 0.539
+    3.6   1.55              94.7 / 2 / 1            33.5 / 0.539
+    4.2   1.30              99.5 / 4 / 1            34.6 / 0.558
+    4.2   1.55             112.4 / 4 / 1            34.6 / 0.558
+    4.5   1.30             105.8 / 6 / 1            35.2 / 0.567
+    4.5   1.55             120.6 / 6 / 1            35.2 / 0.568
+
+Anisotropy is a null on breadth (1.30 and 1.55 identical to two decimals) and negative on the step at every
+amplitude. Combined with the earlier isotropic sweep (width 0.55-0.70, peak 0.65/0.75, centre shift 1.2/2.0 mm),
+that is five independent levers, all flat on breadth. Breadth is capped by the underlying surface; the border
+step's height is set by amplitude alone.
+
+### The ala mass folds at every size, and smaller is worse
+     MSC_ALA_SCALE   breadth / ratio   LEFT max / >90   RIGHT max / >90
+     1.00 (base7)    36.8 / 0.593      156.7 / 10       93.0 / 3
+     0.80            34.4 / 0.555      147.2 / 6        142.0 / 1
+     0.65            33.1 / 0.533      169.4 / 12        81.5 / 0
+
+0.65 is under band AND folds harder than 0.80. The fold is the junction, not the mass's size: a smaller wing
+leaves a sharper corner against the same wall.
+
+### A mesh-space groove and roll cannot make an undercut - the operator, not the placement
+The junction line was extracted from the mesh itself (edges over 45 deg in the band): 35 edges left, 34 right,
+spanning 10.8 and 10.4 mm. Groove and roll were cut along that line with crease_field at 0.6 mm spacing.
+
+     variant on the 0.80 mass         LEFT max / >90    RIGHT max / >90
+     baseline                         147.2 / 6         142.0 / 1
+     roll 0.6 h, 2.5 w                125.9 / 4         142.0 / 2
+     roll 1.0 h, 2.5 w                129.6 / 6         142.0 / 5
+     roll 1.0 h, 4.0 w                161.6 / 4         179.5 / 17
+     groove 2.5 w 0.8 d + roll 1.0    152.3 / 11        166.9 / 13
+     groove 4.0 w 0.8 d + roll 1.0    141.4 / 6         144.7 / 4
+     groove 5.5 w 0.8 d + roll 1.0    142.1 / 4         131.7 / 2
+     groove 5.5 w 1.4 d + roll 1.0    160.7 / 10        174.5 / 11
+
+No setting brings the over-90 count below four on either side. THE REASON IS THE OPERATOR: a mesh-space carve
+displaces vertices along their normals, so it can only push the existing surface in or out. It cannot make a
+surface turn back under itself, and it cannot remove a discontinuity that is already there - only add a second
+one beside it. Same structure as the additive swell: a normal-direction operator cannot soften a junction.
+
+Two harness failures, both caught before they were reported as results: the first used crease_field's ridge,
+whose lift is uncapped, so a 1.2 mm setting lifted vertices 11 mm; the second wrote the unmodified mesh and
+returned the baseline as the result for eleven variants (caught only because the numbers were identical to two
+decimals across all of them). The table above is the third version, lift capped, mesh written back.
+
+### The undercut, cut in the SDF at the junction: MSC_AUC
+An SDF carve removes material in three dimensions, so it can leave a surface that turns back under itself.
+New env block in scenes/head_masses.py, default off: MSC_AUC, MSC_AUC_CX/CY/CZ (14.5 / -86.5 / -30.5 mm),
+MSC_AUC_RX/RY/RZ (2.0 / 4.0 / 3.0 mm), MSC_AUC_FILLET (0), MSC_AUC_ROT (25 deg about x). The old groove at
+y -89 is skipped when AUC is on. A 1.0 mm fillet is refused by mass1.fillet_fuse's own gate (a rim needs two
+cells of h, 3.4 mm at h 1.7), so the carve is SHARP: k=0 is a crease, not a rim, and that gate does not apply.
+
+Built on MSC_ALA_SCALE=0.80, h 1.7:
+
+     config                       breadth / ratio   LEFT max / >45 / >60 / >90   RIGHT max / >45 / >60 / >90
+     ala 0.80, no carve           34.4 / 0.555      147.2 / 35 / 24 / 6           142.0 / 34 / 19 / 1
+     ala 0.80 + undercut carve    34.8 / 0.561      156.1 / 26 / 15 / 6            92.1 / 22 / 5 / 1
+
+Right side 142.0 -> 92.1 with the over-60 count 19 -> 5. Left max up 8.9 deg but its over-45 count 35 -> 26 and
+over-60 24 -> 15: the left step got shorter and more localised, not sharper. Breadth 34.4 -> 34.8, still in band.
+
+THE PICTURE, 1:1 at 6M, jitter 4, crop (325,480)-(425,580) upscaled 6x: in the baseline the wing's outer edge is
+a soft grey wash with no boundary; with the carve there is a lit roll down the wing's outer edge and a shadow
+inboard of it, and the wing reads as a flange for the first time. That is the thing six swell builds could not
+produce. Speckle is present in both frames, so both are measurement frames, not frames for Crets.
+
+STILL WRONG: the left junction still steps at 156 deg (the carve relieved the right side far more than the
+left, which is the 0.45 mm nose_x offset deciding which side crosses at a marginal junction); the dorsum still
+reads as a slab; the tip and the alae are still separate balls. Next: the grid phase fix, then the lid.
