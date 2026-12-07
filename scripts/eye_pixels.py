@@ -24,7 +24,7 @@ for p in m.PARTS:
     is_iris, is_pup = near(IRI), near(PUP)
     if is_iris.any():
         C[:] = [1.0, 0.0, 1.0]; C[is_iris] = [0.0, 1.0, 0.0]; C[is_pup] = [0.0, 0.0, 1.0]
-        q['colors'] = C; q['emissive'] = 0.35; q['rough'] = 1.0
+        q['colors'] = C; q['emissive'] = 0.0; q['rough'] = 0.35
     else:
         q['colors'] = np.full((len(C), 3), 0.05); q['emissive'] = 0.0
     parts.append(q)
@@ -32,11 +32,11 @@ import shade1
 kw = dict(m.ENV); kw['bg'] = (0.5, 0.5, 0.5)
 lin, _ = shade1.render_parts(parts, m.CAM, 800, 800, ss=1, lights=m.LIGHTS, return_linear=True,
                              point_budget=1100000, subpixel_coverage=False, **kw)
-a = np.clip(lin, 0, 1)
+a = np.clip(lin, 0, 1); print('render max R %.3f G %.3f B %.3f | bright px %d' % (a[...,0].max(), a[...,1].max(), a[...,2].max(), int((a.max(2) > 0.3).sum())))
 R, G, B = a[..., 0], a[..., 1], a[..., 2]
-scl = (R > 0.15) & (B > 0.15) & (G < 0.08)
-iri = (G > 0.15) & (R < 0.08) & (B < 0.08)
-pup = (B > 0.15) & (R < 0.08) & (G < 0.08)
+scl = (R > 0.02) & (B > 0.02) & (G < 0.45 * np.maximum(R, B))
+iri = (G > 0.02) & (R < 0.45 * G) & (B < 0.45 * G)
+pup = (B > 0.02) & (R < 0.45 * B) & (G < 0.45 * B)
 for nm, mk in (('R', slice(400, 800)), ('L', slice(0, 400))):
     s, i2, p2 = scl[:, mk], iri[:, mk], pup[:, mk]
     ys = np.where(s.any(1))[0]
