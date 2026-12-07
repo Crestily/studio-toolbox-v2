@@ -1663,3 +1663,26 @@ ring's radius grows to meet the tube, or the roll and the first ring become one 
 of two chains that nearly touch.
 
 Kept configuration for the eye is now MSC_LID_BALL=1 MSC_SLOT_Z=2.0 MSC_LID_BU=5.8 MSC_LID_BD=7.8 MSC_LID_TUBE=1.
+
+## 06:49 - the sheet as a swept band (building), and the whole frame at 6M
+
+LID_TUBE=2 makes EVERY ring of the lid sheet a closed capsule chain of its own, so the sheet is continuous both ways
+round - along the margin (the roll) and outward across the drape. That is the fix for the pinhole row, which was the gaps
+between sphere rings; only a continuous ring can close them. Building, 4 of 10 slabs in /tmp/slab_lid6, resumable.
+
+THE WHOLE FRONT FRAME AT 6M (now the standing setting, by the parent's decision: 4.0 s against 3.3 s), faults in the
+order a stranger notices them:
+
+1. NOSE - the dominant fault. A long slab, a hard crease line down each side instead of a sidewall that turns, no alar
+   crease, too wide. The width is also an objective failure: nose_breadth 49.29 against the 34-38 band, nose_over_ipd
+   0.80 against 0.54-0.62, the only two real failures in head_norms.
+2. EYES - they read as eyes now. Left: the sheet's outer edge is a hard ridge across the brow, no fold above the lid, a
+   pinhole row on one side, and a shallow socket so the eye sits on the face rather than in it.
+3. CHEEKS - flat plates with a hard rim from the nose wing to the jaw, and a hollow under each cheekbone.
+4. FOREHEAD - corduroy still present, fainter at 6M.
+5. MOUTH - reads as lips; no philtrum groove from the front; a faint seam at the lower lip's left corner.
+6. JAW AND EARS - hard jawline ridge, head too long and narrow, ears are stuck-on discs.
+
+Estimate given to the parent: five or six builds, 1.5 to 2.5 hours if each lands first time, so not before the 08:00
+handover. Target for 08:00: the nose as one surface at the right width, which removes the largest fault and one of the
+two objective proportion failures.

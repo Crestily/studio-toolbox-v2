@@ -286,7 +286,7 @@ LID_TUBE = int(os.environ.get('MSC_LID_TUBE', '0'))          # 1: the margin is 
 LID_TR = float(os.environ.get('MSC_LID_TR', '1.6')) / 1000.0  # mm: the roll's radius at the middle of the margin
 LID_TRC = float(os.environ.get('MSC_LID_TRC', '1.9')) / 1000.0  # mm: and at the corners, where the lids meet
 LID_RINGS = int(os.environ.get('MSC_LID_RINGS', '6'))          # rings in the lid sheet, margin first
-LID_SAMPLES = int(os.environ.get('MSC_LID_SAMPLES', '30'))     # spheres per ring
+LID_SAMPLES = int(os.environ.get('MSC_LID_SAMPLES', '30'))   # per ring; 96 when the rings are tubes     # spheres per ring
 LID_STEP = float(os.environ.get('MSC_LID_STEP', '2.2')) / 1000.0    # mm: radial step between rings
 LID_BSTEP = float(os.environ.get('MSC_LID_BSTEP', '2.4')) / 1000.0  # mm: how fast the ring grows in height    # 1: the lid sheet rides the GLOBE (offset sphere), not a flat plane    # mm: + moves both eyes BACK into the socket
 
@@ -556,6 +556,24 @@ def _head(h, ears=True):
             _Bd = LID_BD + LID_BSTEP * _k
             _dy = -0.0080 + 0.0016 * _k
             _r = 0.0018 + 0.0005 * _k
+            if LID_TUBE >= 2:
+                # A SWEPT BAND, NOT TWO CHAINS THAT NEARLY TOUCH. Every ring of the sheet becomes a closed capsule chain of
+                # its own, so the lid is continuous BOTH ways round: along the margin (the roll) and outward across the
+                # sheet (the drape). The pinholes were the gaps between sphere rings, which only a continuous ring can close.
+                _P = []
+                for _i in range(LID_SAMPLES):
+                    _t = 2 * np.pi * _i / float(LID_SAMPLES)
+                    _B = _Bu if np.sin(_t) >= 0 else _Bd
+                    _dx = _A * np.cos(_t) - 0.0015; _dz = _B * np.sin(_t)
+                    if LID_BALL:
+                        _rr = float(np.hypot(_dx, _dz)); _ang = float(np.arcsin(min(_rr / EYE_R, 1.0)))
+                        _sc = 1.0 + 0.12 * np.sqrt(max(1.0 - _ang / 0.51, 0.0))
+                        _yy = -np.sqrt(max(EYE_R ** 2 - _rr ** 2, 0.0)) * _sc - LID_CLR
+                    else:
+                        _yy = _dy
+                    _P.append(_ec + np.array([_dx, _yy, _dz]))
+                add(mass1.tube(np.array(_P), _r, closed=True), 0.002)
+                continue
             for _i in range(LID_SAMPLES):
                 _t = 2 * np.pi * _i / float(LID_SAMPLES)
                 _B = _Bu if np.sin(_t) >= 0 else _Bd
