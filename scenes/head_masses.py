@@ -11,6 +11,8 @@ NOSE_OFF = {t.strip() for t in os.environ.get('MSC_NOSE_OFF', '').split(',') if 
 # this, MSC_NOSE_OFF=all was a silent no-op: it measured the unmodified head and looked exactly like a cache collision.
 if 'all' in NOSE_OFF: NOSE_OFF |= {'masses', 'nostril', 'groove', 'crease', 'bridges'}
 if 'all' in HEAD_OFF: HEAD_OFF |= {'zygomatic', 'buccal', 'brow', 'temple'}
+NOLID = os.environ.get('MSC_NO_LID_SHEET') == '1'      # diagnostic switches; in the cache key, or the cache
+NOEYECARVE = os.environ.get('MSC_NO_EYE_CARVE') == '1'  # serves the full mesh back and the bisect tests nothing
 BROW_Z, NOSE_BASE_Z = 0.032, -0.040
 EYE_R = 0.0125
 NECK_Z = -0.095 - 0.079 + 0.0   # shoulder line: visible neck 0.079 m below the chin (chin z about -0.095)
@@ -48,7 +50,7 @@ def head(h=0.0016, ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF))).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -147,7 +149,7 @@ def _head(h, ears=True):
         # lower lid sits at the iris's bottom edge. The canthi taper past the globe's limb (13.0 > 12.5), which is why
         # the corners are lid meeting lid and the middle is eyeball. Each ring outward grows the ellipse and steps the
         # whole curve back in y, so the sheet drapes back into the brow above and the cheek below instead of floating.
-        for _k in range(0 if os.environ.get('MSC_NO_LID_SHEET') == '1' else 6):
+        for _k in range(0 if NOLID else 6):
             _A = 0.0130 + 0.0022 * _k
             _Bu = 0.0040 + 0.0024 * _k
             _Bd = 0.0060 + 0.0024 * _k
@@ -183,7 +185,7 @@ def _head(h, ears=True):
     # the +-6 deg is a rotation about Y, so the fissure tilts in the image plane (outer canthus up, the canthal tilt).
     # It used to be about Z, which swung the 32 mm-deep tube sideways and displaced the visible opening laterally by
     # about 3 mm at the far end - that is what put both irises out toward the outer corners and made him look away.
-    if os.environ.get('MSC_NO_EYE_CARVE') != '1':
+    if not NOEYECARVE:
         carve += sym(lambda s: (E((eye_center(s)[0], -0.088, 0.0205 + o['eye_z'][s]), (0.0130, 0.032, 0.0050), (0, s * 6, 0)), 0.0))   # SHARP: the lid margin is a CREASE, not a rim   # eye slot: a tube through the lid along y, 25.6 x 8.0 mm at the surface, opening past the cornea apex so the ball fills the aperture.
     # y half-axis 20 -> 32 mm: at 20 the socket floor sat at y -66.0 mm and the 12.5 mm globe's rear pole is at y -60.5, so the ball's rear 5.5 mm
     # was buried in the head's solid (scripts/eye_interpenetration.py, h 0.4: 6,130 verts of 24,933 inside the ball). At 32 the floor is at y -55.6,

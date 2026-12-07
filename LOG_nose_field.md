@@ -142,3 +142,42 @@ The location is the clue that has not been used yet: the band runs outboard of e
 Bisect by the CARVE'S EXTENT next - change one carve's x range and see whether the band's outer end follows - or
 turn the rim light off and watch whether the patches flip hard (a carve wall facet would) or barely move (a
 surface sliver would not).
+
+## The patches are not a seam and not the body: the renderer culls grazing triangles (17:30)
+
+Two of the six negatives above were INERT. `MSC_NO_LID_SHEET` and `MSC_NO_EYE_CARVE` were read inside
+`head_masses._head`, but the switches were not in either cache key, so both tests served a cached full mesh and
+returned the same 578 px to the pixel. They proved nothing. Both are now module constants in `head_masses.py` and
+both keys (head and skin_face) carry them; with the switches live, no-lid gives 417 px against 578, so the lid
+sheet is a contributor and not the cause.
+
+The body has no seam, and no hole of any kind:
+
+    skin_face mesh   169,072 verts / 338,158 faces
+    edges used once (boundary)                     0
+    edges used three or more times (non-manifold)  0
+    undirected edges whose two faces are wound the same way (inconsistent winding)  0
+
+A closed, consistently wound mesh cannot show background through itself. So the magenta patches were never the
+surface; they are pixels the renderer never filled. `render_parts` hands each part to `_pixel_resample` with
+`tri_mask=_VIS[part]`, and `_VIS` is the per-triangle visibility mask built by `_demand_and_cover` from a coarse
+z-buffer plus a slack term. A triangle that fails that test is dropped from the resample, so no sample lands on
+its pixels, so the pixel keeps the background. Near a grazing edge the coarse depth and the fine depth differ by
+more than the slack, and the triangles that lose are still the frontmost surface.
+
+Measured at 800x800, ss 1, front and three-quarter, on this mesh, changing nothing but that mask:
+
+    mask as shipped                        578 px / 21 patches   262 px / 6 patches
+    mask dilated one face ring              38 px /  5 patches   -
+    mask dilated two face rings              0 px              11 px / 1 patch
+    mask dropped (budget 1.1 M)              0 px               0 px
+
+Dilation costs nothing: the allocation stays at 422,315 points for the front view and the resampler does not
+refuse. Dropping the mask needs 909,098 points, 2.15x, because it resamples every back-facing triangle too.
+So the fix is in `core/shade1.py`, not in the body, and it belongs to the render lane: either dilate `vis[i]` by
+two face rings before it becomes `tri_mask`, or widen the `slack` term in `_demand_and_cover`. I have not touched
+`shade1.py`. The pictures in `sheet_seam_v1.png` were rendered with the two-ring dilation applied at runtime.
+
+The lesson, again, and worse this time: a defect's colour was read as "the background, so a hole", and the hole
+was then assumed to be in the body. The next question after "what colour is it" is "which stage wrote that
+colour", and a mesh can be asked directly whether it is closed. That check takes a second and settles it.
