@@ -485,15 +485,18 @@ def _head(h, ears=True):
             # wing finished in a hemispherical cap - the ball again, moved to the tip of the wing, and it read as a notch
             # at the columella (measured in the 13:01 frame). The chain now passes through each ala and out to a thin
             # root on the cheek, 3.5 mm, so the wing ends where the surface meets the cheek and that root is the alar
-            # crease: a fold at the end of a roll instead of a cap in the middle of the base.
+            # crease: a fold at the end of a roll instead of a cap in the middle of the base. The root turns UP and IN to
+            # (15.5, -90.5, -25), the alar crease, so the last thing the chain does is disappear into the cheek. The ala
+            # radius drops 6.8 -> 5.8 mm because the measured alar breadth went 34.8 -> 36.8 mm, which is in band but
+            # moved, and the widest point of the wing is 11.8 + r.
             for _x, _y, _z, _r in ((0.0, -0.1060, -0.0205, 0.0080),
                                    (0.0, -0.0977, -0.0300, 0.0075),
-                                   (0.0118, -0.0977, -0.0310, 0.0068),
-                                   (0.0205, -0.0890, -0.0300, 0.0035),
-                                   (0.0118, -0.0977, -0.0310, 0.0068),
+                                   (0.0118, -0.0977, -0.0310, 0.0058),
+                                   (0.0155, -0.0905, -0.0250, 0.0035),
+                                   (0.0118, -0.0977, -0.0310, 0.0058),
                                    (0.0, -0.0977, -0.0300, 0.0075),
-                                   (-0.0118, -0.0977, -0.0310, 0.0068),
-                                   (-0.0205, -0.0890, -0.0300, 0.0035)):
+                                   (-0.0118, -0.0977, -0.0310, 0.0058),
+                                   (-0.0155, -0.0905, -0.0250, 0.0035)):
                 _pts.append((nx + _x, _y, _z)); _rad.append(_r)
         add(mass1.tube(np.array(_pts), np.array(_rad)), 0.006)
     elif not ({'bridges', 'masses'} & NOSE_OFF):
