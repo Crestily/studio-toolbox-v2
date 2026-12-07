@@ -126,3 +126,31 @@ CONSEQUENCE FOR THE BUILD. The cheek mass from CHEEK.md (centre z -10, rz 50.3) 
 the zygomatic already owns the surface at z -12 to -7. It does not reach x 52-54 z +6 to +12. Expect the
 2-4 deg run to fall and the corner break to survive. The corner needs either a mass that reaches that window
 or the rise and the ring made one swept surface, the way the eyelid margin is one swept roll.
+
+## THE OUTER CORNER IS A CLIFF, NOT A GAP (Dec 7 14:58, field read on d6a5c1a1)
+
+Measured the surface itself, not only the ownership. The orbital rim's face at x 45-52 mm sits at y -78 to -81 mm.
+Between x 52 and x 54 the surface falls away to y -69 mm: 9 to 12 mm of depth over about 2 mm of x. The 11.4 deg
+break at x 53.5, z 9 is on the edge of that cliff.
+
+The lid ring's chain ends before it: outermost balls c(48.9,-73.0,9.9), c(51.4,-73.0,13.2), c(53.0,-73.0,16.8),
+c(53.5,-73.0,20.5), all 4.3 mm radius. None crosses x 53.2. So the blend is not bridging a gap between two masses,
+it is draping a cliff no mass crosses.
+
+Two designs tested numerically (body added to the 451-field union, surface re-solved):
+1. Ring's chain continued at its own depth, y -73.6, 4.3-4.5 mm, buried in the rise: own distance falls toward
+   zero but the surface comes FORWARD 8.7 mm at x 53.5, z 11 - the no-bulge constraint broken.
+2. Ring's roll swept along the rim's own surface, (45,-81,2) to (51.8,-78,14) at 4.3 mm, then over the cliff with
+   radii tapering to 3.0: own distance stays 2.9 to 1.7 mm at x 54-56 (still blend) and the canthus still comes
+   forward 8.9 mm.
+
+CONCLUSION: the corner cannot be fixed by extending the ring. A 4.3 mm roll cannot turn through a 2 mm cliff without
+standing proud of the temple or leaving the blend to span it. The turn needs a surface that owns it: a mass that
+reaches the cliff (CHEEK.md's rz 50.3 centred at z -10 does not), a temple/zygomatic-arch mass brought forward
+(changes the outer-eye silhouette, needs a decision), or accepting the edge as the orbital rim's outer crease and
+making it consistent instead of fading in and out.
+
+INSTRUMENT CAVEAT: the field tangent probe here reads 48-55 deg per 0.5 mm on the cliff where the mesh vertex-normal
+probe reads 11-14. Different instruments on the same surface (field differentiated at 0.4 mm against vertex normals
+on a 1.2 mm grid). Both agree on the position and on the discontinuity; neither number should be quoted against the
+other.
