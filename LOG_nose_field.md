@@ -74,3 +74,31 @@ The lid has to be a curtain over the globe, not a ring round a hole. `head_masse
 - the whole thing must sit BEHIND the brow ridge in y. The brow front is at y -84; anything on the lid in front of that reads as a goggle.
 
 Judge every iteration on a shaded 400x400 frame, never clay. The 12.5 mm push looked like progress in clay and read as goggles in shade.
+
+## What resolution the face can hold: h and the 1/h^3 cost (16:48)
+
+The head is meshed at h = 1.6 mm. A feature needs about two cells to exist, so nothing sharper than roughly
+1.6-2.5 mm can appear on this face - lid margin, vermilion border, nostril rim, lash line. At 800x800 across a
+150 mm head one pixel is about 0.19 mm, so 2.5 mm is about 13 pixels: the mesh floor is visible at the size we
+judge at.
+
+What a 0.5 mm margin would cost. It needs h about 0.25 mm, six and a bit times finer. The cost is the field
+grid, which scales as 1/h^3. The head's bounding box is about 0.15 x 0.20 x 0.22 m = 0.0066 m^3:
+
+  h = 1.6 mm   0.0066 / (1.6e-3)^3  =  1.6 million cells
+  h = 0.25 mm  0.0066 / (2.5e-4)^3  =  426 million cells   ->  260x
+
+Build is about 100 s at h 1.6 mm, so order 7 hours at 0.25 mm, and the float32 field alone is about 1.7 GB
+before meshing. A true 0.5 mm margin is therefore not available at this mesher, and the correct answer is a
+carve: a rim cut is sharp to within one cell (1.6 mm) and costs nothing.
+
+## The speckle is not the lid and not the eyeball (16:50)
+
+Grey patches above and outboard of each eye. Three tests:
+- outer lid rings stepped back 2.8 mm per ring: patches unmoved, opening shrank.
+- four rings instead of six, stopping at the orbital rim: patches unmoved.
+- the whole eyeball PARTS entry hidden: patches STILL there, same places.
+
+So it is in the head mesh, not in the lid placement and not in the eyeball part. Next suspects: a sliver of the
+lid sheet or the brow/temple junction poking through the surface, or a shading artefact at grazing incidence.
+Do not keep changing the lid to chase it.
