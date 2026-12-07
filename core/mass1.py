@@ -74,10 +74,29 @@ def column(zs, hw, hd, yc, xc=None):
 
 def tube(points, radius, closed=False):
     """Capsule chain: distance to a polyline minus radius. A rolled edge or a cord of tissue, closed form, so the mesher resolves its diameter
-    (about 1.2 cells) and not two sheets. Returns a field with bmin/bmax."""
+    (about 1.2 cells) and not two sheets. Returns a field with bmin/bmax.
+
+    RADIUS IS A SCALAR OR ONE VALUE PER POINT. A capsule chain with one radius ends in hemispherical caps, so a cord that has to taper to
+    nothing at its ends - a lip's crest into its corners, a rim into its root - could only be approximated by unioning constant-radius
+    chains. With one radius per point the radius is interpolated along each segment and the taper is in the primitive. The scalar path is
+    the original code, unchanged, so every existing caller gets the same field it had."""
     P = np.asarray(points, float)
     if closed: P = np.vstack([P, P[:1]])
     A, B = P[:-1], P[1:]; AB = B - A; L2 = np.maximum((AB * AB).sum(1), 1e-18)
+    if np.ndim(radius) > 0:
+        rr = np.asarray(radius, float).ravel()
+        if rr.size == len(P) - 1: rr = np.append(rr, rr[-1])
+        if rr.size != len(P): raise ValueError('tube: radius must be a scalar or one value per point (%d given, %d points)' % (rr.size, len(P)))
+        if closed: rr = np.append(rr, rr[0])
+        RA, RB = rr[:-1], rr[1:]
+        def f(Q):
+            Q = np.asarray(Q); out = np.full(len(Q), np.inf)
+            for a, ab, l2, ra, rb in zip(A, AB, L2, RA, RB):
+                t = np.clip(((Q - a) @ ab) / l2, 0, 1)
+                out = np.minimum(out, np.sqrt(((Q - (a + t[:, None] * ab)) ** 2).sum(1)) - (ra + t * (rb - ra)))
+            return out
+        f.bmin = P.min(0) - rr.max() - 1e-3; f.bmax = P.max(0) + rr.max() + 1e-3
+        return f
     def f(Q):
         Q = np.asarray(Q); d2 = np.full(len(Q), np.inf)
         for a, ab, l2 in zip(A, AB, L2):
