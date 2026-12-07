@@ -677,7 +677,7 @@ def _head(h, ears=True):
             for _i in range(_NT):
                 _t = 2 * np.pi * _i / float(_NT)
                 _B = LID_BU if np.sin(_t) >= 0 else LID_BD
-                _dx = 0.0130 * np.cos(_t) - 0.0015; _dz = _B * np.sin(_t)
+                _dx = 0.0130 * np.cos(_t) - _s * 0.0015; _dz = _B * np.sin(_t)   # IN THE EYE'S OWN FRAME, not world x: see the band and ladder notes
                 _rr = float(np.hypot(_dx, _dz)); _ang = float(np.arcsin(min(_rr / EYE_R, 1.0)))
                 _sc = 1.0 + 0.12 * np.sqrt(max(1.0 - _ang / 0.51, 0.0))
                 _yy = -np.sqrt(max(EYE_R ** 2 - _rr ** 2, 0.0)) * _sc - LID_CLR
@@ -697,11 +697,11 @@ def _head(h, ears=True):
                 # the outer canthus (a pinhole and a hard plate, measured 12:47). A shell whose mid-surface is an
                 # ellipsoid with the ladder's footprint and the globe's depth has the ball-riding front AND the flat
                 # skirt in one surface, with no ring seam anywhere.
-                add(mass1.shell((_ec[0] - 0.0015, _ec[1], _ec[2] + 0.5 * (_Bu - _Bd)),
+                add(mass1.shell((_ec[0] - _s * 0.0015, _ec[1], _ec[2] + 0.5 * (_Bu - _Bd)),
                                 (_A, EYE_R + LID_CLR, 0.5 * (_Bu + _Bd)), 2 * _t), 0.002)
                 print('lid sheet v2: shell %.1f x %.1f x %.1f mm, wall %.2f mm' % (_A * 1e3, (EYE_R + LID_CLR) * 1e3, 0.5 * (_Bu + _Bd) * 1e3, 2 * _t * 1e3))
             else:
-                add(E((_ec[0] - 0.0015, _ec[1] - LID_CLR + _t, _ec[2] + 0.5 * (_Bu - _Bd)), (_A, _t, 0.5 * (_Bu + _Bd))), 0.002)
+                add(E((_ec[0] - _s * 0.0015, _ec[1] - LID_CLR + _t, _ec[2] + 0.5 * (_Bu - _Bd)), (_A, _t, 0.5 * (_Bu + _Bd))), 0.002)
                 print('lid sheet: one ellipsoid %.1f x %.2f x %.1f mm at y %.1f, thickness %.2f mm' % (_A * 1e3, _t * 1e3, 0.5 * (_Bu + _Bd) * 1e3, (_ec[1] - LID_CLR + _t) * 1e3, 2 * _t * 1e3))
         for _k in range(0 if NOLID else (0 if LID_SHEET else LID_RINGS)):
             _A = 0.0130 + LID_STEP * _k
@@ -721,7 +721,7 @@ def _head(h, ears=True):
                 for _i in range(LID_SAMPLES):
                     _t = 2 * np.pi * _i / float(LID_SAMPLES)
                     _B = _Bu if np.sin(_t) >= 0 else _Bd
-                    _dx = _A * np.cos(_t) - 0.0015; _dz = _B * np.sin(_t)
+                    _dx = _A * np.cos(_t) - _s * 0.0015; _dz = _B * np.sin(_t)
                     if LID_BALL:
                         _rr = float(np.hypot(_dx, _dz)); _ang = float(np.arcsin(min(_rr / EYE_R, 1.0)))
                         _sc = 1.0 + 0.12 * np.sqrt(max(1.0 - _ang / 0.51, 0.0))
@@ -734,7 +734,12 @@ def _head(h, ears=True):
             for _i in range(LID_SAMPLES):
                 _t = 2 * np.pi * _i / float(LID_SAMPLES)
                 _B = _Bu if np.sin(_t) >= 0 else _Bd
-                _dx = _A * np.cos(_t) - 0.0015; _dz = _B * np.sin(_t)
+                # THE 1.5 mm IS IN THE EYE'S FRAME, NOT IN WORLD X. Written as world x it pulled the right lid 1.5 mm
+                # toward the midline and pushed the left lid 1.5 mm away, a 3 mm asymmetry between the two lids, in
+                # every frame since the ladder went in. Measured on the other lane's field read at 14:50: D at
+                # (+30,-75,+20) 3.273 mm against 6.647 at its mirror, 9,928 vertices in the eye band, and in the frame
+                # the eye band was 6.56 luma mean on a mirrored difference against 1.30 on the forehead.
+                _dx = _A * np.cos(_t) - _s * 0.0015; _dz = _B * np.sin(_t)
                 if LID_BALL:
                     # THE SHEET MUST SIT ON THE BALL, NOT ON A PLANE. The margin was a flat ring at a constant 8 mm in front of
                     # the globe's CENTRE, which is 4.5 mm BEHIND the ball's front, so the lid was inside the head and the ball
