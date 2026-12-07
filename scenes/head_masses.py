@@ -115,8 +115,8 @@ def _head(h, ears=True):
             _y = -0.0946 - 0.0040 * _t
             add(E((mx * 0.5 + sg * 0.0040, _y, _z), (0.0024, 0.0024, 0.0018)), 0.002)
     add(E((mx, -0.0905, -0.0518), (0.0042, 0.0048, 0.0034), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud
-    for f in sym(lambda s: E((eye_center(s)[0], -0.0705, 0.0283 + o['eye_z'][s]), (0.0165, 0.0095, 0.0042))): add(f, 0.004)   # upper lid bulk: pulled back 5 mm in y so its front sits BEHIND the swept margin ring. It used to reach y -85 mm against the ring's -79.9, so the bulk covered the margin and its own lower edge - which is 1.5 mm above the eye axis, not 3.7 - became the visible top of the opening, which is what made the iris sit high in the fissure
-    for f in sym(lambda s: E((eye_center(s)[0], -0.0710, 0.0131 + o['eye_z'][s]), (0.0175, 0.0090, 0.0038))): add(f, 0.004)  # lower lid bulk: same pull-back, so the ring is the margin on both sides
+    for f in sym(lambda s: E((eye_center(s)[0], -0.0830, 0.0283 + o['eye_z'][s]), (0.0165, 0.0095, 0.0042))): add(f, 0.004)   # upper lid bulk: pulled back 5 mm in y so its front sits BEHIND the swept margin ring. It used to reach y -85 mm against the ring's -79.9, so the bulk covered the margin and its own lower edge - which is 1.5 mm above the eye axis, not 3.7 - became the visible top of the opening, which is what made the iris sit high in the fissure
+    for f in sym(lambda s: E((eye_center(s)[0], -0.0835, 0.0131 + o['eye_z'][s]), (0.0175, 0.0090, 0.0038))): add(f, 0.004)  # lower lid bulk: same pull-back, so the ring is the margin on both sides
     # LIDS SWEPT OVER THE GLOBE. The two thin ellipsoids above sat in front of the ball with nothing joining them to it,
     # so the aperture showed the socket wall between the lid edge and the globe - the marble-in-a-socket read. The margin
     # is now a ring of spheres at a constant distance from the globe centre: centre R + 2.4 mm, radius 2.0 mm, so the
@@ -155,7 +155,7 @@ def _head(h, ears=True):
     # the +-6 deg is a rotation about Y, so the fissure tilts in the image plane (outer canthus up, the canthal tilt).
     # It used to be about Z, which swung the 32 mm-deep tube sideways and displaced the visible opening laterally by
     # about 3 mm at the far end - that is what put both irises out toward the outer corners and made him look away.
-    carve += sym(lambda s: (E((eye_center(s)[0], -0.088, 0.0205 + o['eye_z'][s]), (0.0130, 0.032, 0.0050), (0, s * 6, 0)), 0.0))   # SHARP: the lid margin is a CREASE, not a rim   # eye slot: a tube through the lid along y, 25.6 x 8.0 mm at the surface, opening past the cornea apex so the ball fills the aperture.
+    carve += sym(lambda s: (E((eye_center(s)[0], -0.090, 0.0205 + o['eye_z'][s]), (0.0143, 0.032, 0.0058), (0, s * 6, 0)), 0.0))   # SHARP: the lid margin is a CREASE, not a rim   # eye slot: a tube through the lid along y, 25.6 x 8.0 mm at the surface, opening past the cornea apex so the ball fills the aperture.
     # y half-axis 20 -> 32 mm: at 20 the socket floor sat at y -66.0 mm and the 12.5 mm globe's rear pole is at y -60.5, so the ball's rear 5.5 mm
     # was buried in the head's solid (scripts/eye_interpenetration.py, h 0.4: 6,130 verts of 24,933 inside the ball). At 32 the floor is at y -55.6,
     # an orbit 39 mm deep against a real 40, and clears the rear pole by 4.9 mm, about 3 cells at h 1.6. The globe does not shrink: R 12.5 is anatomical and the lids,
