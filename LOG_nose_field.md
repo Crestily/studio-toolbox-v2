@@ -2479,3 +2479,32 @@ is not.
 Next: the chain must pass THROUGH each ala and continue, or the ala must be the middle of the chain and not its end. And
 the alar breadth must be re-measured with head_norms (34.8 mm before), which did not fit in this run - the 51.8 mm in the
 quick box is cheek-dominated and identical between the two builds, so it says nothing.
+
+## The nose chain through the ala: breadth back in band, the notch stays (Dec 7, 13:16)
+
+The chain now goes out through each ala past its widest point and turns UP and IN to a 3.5 mm root at the alar crease,
+(15.5, -90.5, -25), so it disappears into the cheek instead of closing on itself. The ala radius drops 6.8 to 5.8 mm.
+
+  build                    nose_breadth   seams >35 / >100   front by z (-5, -10, -15, -20, -25)
+  m31 (13 spheres+balls)   34.8           350 / 17            -114.4 -116.0 -115.9 -114.9 -113.7
+  n1  (chain, ala = end)   36.8           231 /  4            -114.1 -115.9 -115.8 -114.7 -113.1
+  n3  (chain through ala)  35.0           266 /  4            -114.1 -115.9 -115.8 -114.7 -113.1
+
+Breadth is back: 36.8 to 35.0 against 34.8, in band. The seam count sits between the two, 266 against 350, and the
+>100 count stays at 4.
+
+PROFILE, corrected sign: more negative y is further FORWARD, so the 13:01 "-4.0 mm at z -5" was 4 mm in front of the
+chord, not behind it. The real profile fault is different and the table shows it: the frontmost point of the nose is at
+z -10 in all three builds, and the tip at z -5 is 1.8 mm BEHIND it. The ridge peaks above the tip, so the nose has no
+tip prominence - it is a straight run that ends. That is a shape fault in the chain's radii, not in its path.
+
+THE DARK REGION UNDER THE COLUMELLA is not a hole this build made: the same box holds 1,691 background pixels on m31 and
+1,699 on n3, and both meshes carry the same 8 boundary edges and 4 non-manifold edges, which are pre-existing. It is the
+nostril openings plus the shadow of the notch.
+
+STILL WRONG: the notch between the wings at the base persists, and the wings read as flaps standing off the dorsum
+rather than as the end of one roll. Better than n1, not right.
+
+INSTRUMENT NOTE: the close-up camera (MSC_CPOS/MSC_FOV) did not finish inside this run - the renderer's pixel rule scales
+with depth, so a close-up at fov 12 demands far more points than the standing frame. The nose crops here are 3x crops of
+the standing 800 x 800 frame, which is not the same instrument.
