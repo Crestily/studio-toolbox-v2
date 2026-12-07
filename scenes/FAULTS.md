@@ -83,3 +83,19 @@ It needs a refine BOX over the ears, 2 x about 60 x 40 mm against the eye's 2 x 
 Measured with the field cached: refine 0 builds in 4.0 s (163,057 verts), refine 2 in about 15.5 s (188,263 verts).
 So the eye's refine costs about 11.5 s and 25,206 verts; at 2.7x the area expect about 30 s and 65-70k verts, an ear
 build of about 45 s instead of 15.5 s.
+
+## INSTRUMENTS LIE, entry 7: a cache that returns before evaluating (Dec 7, 14:23)
+
+core/slab1.py keys a resume directory on the extraction plan only - h, coarse, pad, slabs, axis, bmin,
+bmax and the owned-cell edges - and nothing about the field. When every chunk exists it returns before
+any field evaluation, so a warm MSC_SLABDIR serves the PREVIOUS geometry, in every region at once,
+silently. Measured twice on one warm directory: MSC_EAR_ONE flipped 1 -> 0 stitched the ear's chunks
+in 14.4 s and reported the ear (width 50.1, max|x| 85.1 against the shipped ear's 48.9 / 85.3), and
+MSC_ALA_SCALE=1.6 returned the same mesh with the same vertex count.
+
+The consequence is not a stale number, it is an unsupported one: any measurement whose only support is
+"it built in 15 seconds" is now unsupported, because a stitch is fast and computes nothing. Do not
+re-derive them; treat the class as known.
+
+Fixed in commit 0cde9100: the slab workdir is MSC_SLABDIR/<head cache key>, so a code or flag change
+gets its own directory. The cost is a full re-evaluation after every edit, which is the point.
