@@ -59,7 +59,7 @@ def _head(h, ears=True):
     add(E((0, -0.038, -0.028), (0.044, 0.046, 0.044), (0, -10, 0)), 0.030)                 # maxilla / midface
     add(E((0, -0.036, -0.066), (0.036 if TAPER else 0.043, 0.050, 0.041), (0, -16, 0), power=2.6), 0.026)      # mandible body, chin is its front
     for f in sym(lambda s: E((s * (0.031 if TAPER else 0.040), -0.004, -0.056), (0.011 if TAPER else 0.014, 0.034, 0.022), (s * 10, -8, s * 10))): add(f, 0.020)   # jaw angles
-    add(E((0, -0.070, 0.030), (0.046, 0.022, 0.013)), 0.022)                               # brow ridge: protrudes, so the nasion can be a dip
+    add(E((0, -0.070, 0.030), (0.046, 0.014, 0.013)), 0.022)                               # brow ridge: protrudes, so the nasion can be a dip. ry 22 -> 14 mm: at 22 its front reached y -92 against the lid mass front at -80, which is the shelf it stepped down onto the lid from
     if 'zygomatic' not in HEAD_OFF:
         for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, 0.032)       # zygomatics (broad, blended)
     if 'buccal' not in HEAD_OFF:
@@ -73,9 +73,9 @@ def _head(h, ears=True):
     if 'masses' not in NOSE_OFF: add(E((nx, -0.099, -0.026), (0.0135, 0.014, 0.0125)), 0.010)                           # tip ball, above the alae
     if 'masses' not in NOSE_OFF:
         for f in sym(lambda s: E((nx + s * 0.0118, -0.094, -0.031), (0.0068, 0.0105, 0.0092), (0, 0, s * 15))): add(f, 0.007)   # alae: lateral to and below the tip. Outer edge 18.6 mm a side = 37.2 mm of alar breadth; at 17.0 + 8.5 they were 25.5 a side and set the nose breadth at 49.3
-    if 'masses' not in NOSE_OFF: add(E((nx, -0.0910, -0.0400), (0.0032, 0.0075, 0.0075)), 0.003)                        # columella: ridge from tip back to philtrum
+    if 'masses' not in NOSE_OFF: add(E((nx, -0.0895, -0.0390), (0.0030, 0.0070, 0.0060)), 0.003)                        # columella: ends AT the subnasale (z -45). It used to reach z -47.5 with its front at -98.5, which ran down the middle of the philtrum and was the single central ridge the profile showed
     mx, mr = o['mouth_x'], o['mouth_roll']
-    add(E((mx * 0.5, -0.0815, -0.0455), (0.011, 0.0080, 0.009)), 0.008)                    # subnasale base: pulled back and in (was 0.016/0.0100/0.012 at y -83.5, which filled the philtrum and made the upper lip one wide pad)
+    add(E((mx * 0.5, -0.0820, -0.0455), (0.0085, 0.0080, 0.0085)), 0.008)                  # subnasale floor: front y -88.5, so it is the valley floor between the two philtrum columns and 3 mm behind them
     # LIPS AS VOLUMES, NOT CARVES. A carve into the muzzle can only make a trough and a rim: it cannot make a roll,
     # because a roll needs material in FRONT of the surface that the surface does not have. So each lip is a chain of
     # spheres along its own arc, the radius falling to nothing at both ends so the lip tapers into the corner hollow.
@@ -99,7 +99,21 @@ def _head(h, ears=True):
             bow = 0.0016 * np.exp(-((xn - 0.30) / 0.22) ** 2)
             pts.append((mx + sg * xn * 0.0290, -0.0892 + 0.0075 * xn * xn, -0.0525 + bow - 0.0012 * xn * xn, max(0.0005, 0.0032 * np.sqrt(max(0.0, 1.0 - xn ** 4)))))
         lip_tube(pts, 0.004)
-    for sg in (1, -1): add(E((mx * 0.5 + sg * 0.0038, -0.0845, -0.0430), (0.0032, 0.0060, 0.0072)), 0.003)     # philtrum columns: the groove is the gap between them. 7.6 mm apart, not 14.4: a philtrum is 7-8 mm wide total, and at 14.4 the two ridges sat at the edge of the lip where nothing can see them
+    # PHILTRUM AS TWO FORMS. A groove carved between two columns cannot make a philtrum; the columns have to be
+    # material standing proud with the valley being the floor between them. Two chains of spheres, 7.6 mm apart,
+    # r 2.4 mm, from the subnasale floor down to the upper vermilion border (z -46 to -37.5). Front y -91.5 mm,
+    # 3 mm proud of the floor. The floor had to rise to -93.5 and the columns to -97.5: at -91.5 the columns sat
+    # behind the upper lip's own top edge (-95.2 at z -44) and the profile showed no ridges at all
+    # point of the lower face. At r 3.4 the two columns merged into one pad (7.6 mm centres with 6.8 mm width).
+    # The columns have to follow the upper lip down: the lip's own surface runs from -95.2 at z -44 to -98.4 at
+    # z -42, so a column at constant y stood proud only at its bottom end and read as two beads on the lip. Each
+    # sphere's y is now the lip surface at that z plus 2 mm of stand-off.
+    for sg in (1, -1):
+        for _i in range(7):
+            _t = _i / 6.0
+            _z = -0.0460 + 0.0060 * _t
+            _y = -0.0946 - 0.0040 * _t
+            add(E((mx * 0.5 + sg * 0.0040, _y, _z), (0.0024, 0.0024, 0.0018)), 0.002)
     add(E((mx, -0.0905, -0.0518), (0.0042, 0.0048, 0.0034), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud
     for f in sym(lambda s: E((eye_center(s)[0], -0.0705, 0.0283 + o['eye_z'][s]), (0.0165, 0.0095, 0.0042))): add(f, 0.004)   # upper lid bulk: pulled back 5 mm in y so its front sits BEHIND the swept margin ring. It used to reach y -85 mm against the ring's -79.9, so the bulk covered the margin and its own lower edge - which is 1.5 mm above the eye axis, not 3.7 - became the visible top of the opening, which is what made the iris sit high in the fissure
     for f in sym(lambda s: E((eye_center(s)[0], -0.0710, 0.0131 + o['eye_z'][s]), (0.0175, 0.0090, 0.0038))): add(f, 0.004)  # lower lid bulk: same pull-back, so the ring is the margin on both sides
