@@ -1181,3 +1181,18 @@ there (3.3 mm at the malar) and the mesh carries it; it is invisible because the
 order of magnitude more. A 3 mm swell on a flat cheek plate whose own boundary is 10-20 mm off cannot read as a
 cheekbone. The base form is the binding constraint, not the resolution, and the primitive is the thing that changes the
 base form.
+
+## 04:43 THE PROFILE FRAME, AND THE NUMBER THE THREE-QUARTER VIEW WAS HIDING
+
+`MSC_VIEW=o_side` (near-orthographic side, 800 px, same rig): /downloads/msc/profile_committed_new.png. The profile
+shows at a glance what the three-quarter could not: the lips stand 16.0 mm forward of the chin (midline front surface
+y -111.47 mm at z -70, -95.48 mm at z -85, -84.35 mm at z -95), the cheek is a flat plate with a hard edge, the forehead
+is a flat slope with no brow ridge above it, and the ear is a small tube. Those are profile facts, and they are the
+defects the primitive has to remove.
+
+SYMPHYSIS FIXED: the band is the bottom 10% of the chin-to-eye height, not 18% (18% still caught the lip's underside).
+The landmark is now 0.35 / -93.97 / -86.31, which sits on the chin's own front (the surface there is y -95.48).
+
+Y-BLINDNESS, asked and answered: only the symphysis was affected. The brow ridge and the nasion are also chosen by their
+y, but they are midline surface points, so their y IS the surface. The zygomatic and the temple are chosen by max |x| and
+the menton by min z, so none of them can be fooled by a feature that protrudes in front of the band they live in.

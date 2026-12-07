@@ -10,11 +10,29 @@ def rot(euler_deg):
     Ry = np.array([[np.cos(c), 0, np.sin(c)], [0, 1, 0], [-np.sin(c), 0, np.cos(c)]])
     return Rz @ Rx @ Ry
 
-def ellipsoid(center, radii, euler_deg=(0, 0, 0), power=2.0, taper=None):
+def ellipsoid(center, radii, euler_deg=(0, 0, 0), power=2.0, taper=None, prof=None, bend=None):
+    """An ellipsoid or superellipsoid, with two optional SHAPE terms that give the mass a curvature profile of its own.
+
+    prof=(axis, k): the two radii perpendicular to `axis` scale along it as 1 + k * p[axis]/r[axis], clipped. This is a
+    mass that is fat at one end and tight at the other - a wedge - where `taper` only ever scaled one radius by another
+    axis. bend=(axis, shift_axis, amp): the cross-section centre at `axis` shifts along `shift_axis` by amp * t^2, t
+    being the normalised axial coordinate, so the mass is curved along its own length instead of straight. Both default
+    to None and the code path is the old one when they are, so the default build is byte-identical."""
     c = np.asarray(center, float); r0 = np.asarray(radii, float); r = r0; R = rot(euler_deg); m = r0.min()
     def f(P):
         p = ((np.asarray(P) - c) @ R)
         r = r0
+        if bend is not None:                               # bend=(axis, shift_axis, amp): the axis curves, t^2 in the normalised coordinate
+            ba, sa, amp = bend
+            t = np.clip(p[:, ba] / r0[ba], -2.0, 2.0)
+            p = p.copy(); p[:, sa] = p[:, sa] - amp * t * t
+        if prof is not None:                               # prof=(axis, k): the perpendicular radii scale along the axis
+            pa, k = prof
+            t = np.clip(p[:, pa] / r0[pa], -2.0, 2.0)
+            sc = np.clip(1.0 + k * t, 0.25, 2.0)
+            r = np.tile(r0, (len(p), 1))
+            for ax in range(3):
+                if ax != pa: r[:, ax] = r0[ax] * sc
         if taper is not None:                              # taper=(src, dst, k): radius along dst scales by 1 + k * p[src]/r[src]
             sa, da, k = taper; r = np.tile(r0, (len(p), 1)); r[:, da] = r0[da] * np.clip(1 + k * p[:, sa] / r0[sa], 0.25, 2.0)
         if power == 2.0 and taper is None:                                  # iq's ellipsoid distance bound: much closer to a true distance than |q|-1
@@ -23,7 +41,12 @@ def ellipsoid(center, radii, euler_deg=(0, 0, 0), power=2.0, taper=None):
         q = np.abs(p / r)
         if power == 2.0: return ((q ** 2).sum(1) ** 0.5 - 1.0) * m
         return ((q ** power).sum(1) ** (1.0 / power) - 1.0) * m
-    ext = np.abs(R) @ r0 * (1.4 if taper is not None else 1.0)
+    _grow = 1.0
+    if taper is not None: _grow = max(_grow, 1.4)
+    if prof is not None: _grow = max(_grow, 1.0 + abs(prof[1]))
+    ext = np.abs(R) @ r0 * _grow
+    if bend is not None:
+        _b = np.zeros(3); _b[bend[1]] = abs(bend[2]) * 2.0; ext = ext + _b
     f.bmin = c - ext - 1e-3; f.bmax = c + ext + 1e-3
     return f
 

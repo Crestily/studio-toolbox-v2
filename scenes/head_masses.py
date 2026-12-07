@@ -130,8 +130,8 @@ def form_terms(V):
     # THE CHIN IS BELOW THE LIP. "Frontmost in the chin band" measured the LOWER LIP (y -111.5, z -71.2) because on
     # this head the lip stands further forward than the chin - a real proportion defect in the committed head. The band
     # is therefore the bottom 18% of the chin-to-eye height, which is under the lip by construction.
-    k = pick(midm & (z > z_chin) & (z < z_chin + 0.18 * H_low), 'min', y)
-    T.append((x[k], y[k], z[k], +A, sg, 'symphysis', 'frontmost midline vertex in the bottom 18% of the chin-to-eye height, i.e. below the lip'))
+    k = pick(midm & (z > z_chin) & (z < z_chin + 0.10 * H_low), 'min', y)   # 0.18 still caught the lip's underside
+    T.append((x[k], y[k], z[k], +A, sg, 'symphysis', 'frontmost midline vertex in the bottom 10% of the chin-to-eye height, below the lip'))
     near = (np.abs(x - x[k]) < 0.020) & front & (z < z_chin + 0.020)
     m = pick(near, 'min', z)
     T.append((x[m], y[m], z[m], +0.6 * A, 0.7 * sg, 'menton', 'lowest front vertex within 20 mm of the symphysis'))
