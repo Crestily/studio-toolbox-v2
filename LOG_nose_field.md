@@ -2187,3 +2187,16 @@ local median edge is 4.48 mm. A mouth corner is about a millimetre across and th
 is smaller than one cell - the same finding as the lid crease at 1.7 mm cells, which only became visible at 0.43 mm.
 
 First step is therefore a local refine at the commissure, then the dihedral re-read. A shape change may not be needed.
+
+## LAW (verbatim, parent, Dec 7 12:31): never attribute a surface from a shortlist of the obvious candidates; evaluate every field, and let the minimum tell you
+
+The 11:03 attribution of the ledge to the vault was made by comparing the masses near the point that looked big enough
+to own it. A shortlist cannot find an owner: it can only return one of its own members. Evaluating all 115 fields at the
+ledge moved the owner from the vault, 14.87 mm away, to the brow at 3.40 mm - a field the shortlist never contained.
+
+The rule, for every attribution from now on: list no candidates. Evaluate every field in the union at the point, order
+them by signed distance, and let the minimum name the owner. The second and third matter too - the gap between them is
+a fact about the junction, and a 3 mm first-to-second gap says the surface there is one field's, not a blend.
+
+An attribution is a measurement, so it carries the same duty as any other: point the instrument at an answer that is
+known before trusting it on an answer that is not. A shortlist has no known-null.
