@@ -700,7 +700,7 @@ def _head(h, ears=True):
                 _pts.append(_ec + (_C[_j, :3] * (1 - _f) + _C[_j + 1, :3] * _f))
                 _rad.append(_C[_j, 3] * (1 - _f) + _C[_j + 1, 3] * _f)
             _sp = float(_Ltot / _NT) * 1e3
-            print('lid tube: margin %.1f mm of arc, %d samples, %.2f mm apart, radius %.2f-%.2f mm' % (_Ltot * 1e3, _NT, _sp, min(_rad), max(_rad)))
+            print('lid tube: margin %.1f mm of arc, %d samples, %.2f mm apart, radius %.2f-%.2f mm' % (_Ltot * 1e3, _NT, _sp, 1e3 * min(_rad), 1e3 * max(_rad)))
             add(mass1.tube(np.array(_pts), np.array(_rad), closed=True), 0.002)
         if LID_SHEET and not NOLID:
             # ONE SHEET. The rings' flat part (every ring whose radius is past the globe's limb, which is the whole canthus
