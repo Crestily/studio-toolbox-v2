@@ -1123,3 +1123,17 @@ Full table, amplitude 1.2% of the chin-to-crown height, width 9% of the face wid
 
 The nasion's x is -15.0 mm because the midline strip is +-15 mm and the least-forward vertex in it sits at the strip's
 edge; the recess is narrow, so the position is right in z and slightly left in x. Noted rather than tuned.
+
+## 04:31 TWO FAULTS FOUND BY RUNNING IT, BOTH OF THE KIND THAT WOULD HAVE LIED QUIETLY
+
+1. THE FORM TERM HAD NO PARAMETERS AT BUILD TIME. `form_terms(V)` measures the landmarks on a mesh, and the term is
+   applied to a field that exists before that mesh does, so `_FORM_CACHE[0]` was None and the term raised. Fixed by
+   deriving the terms from the TERM-FREE build of the same head first (it is cached, so it costs a load), with a
+   `_DERIVING` flag to stop the recursion.
+
+2. SLAB CHUNKS WERE REUSED ACROSS DIFFERENT FIELDS. slab1's plan identity carries the grid - h, coarse, pad, slabs,
+   axis, bounds - and not the field, so five chunks built at 04:25 with a TYPED-IN landmark table were stitched straight
+   into a build of the MEASURED table at 04:29: same grid, different surface, no error. That is the exact failure the
+   plan gate was written to prevent, one level up from where it looks. Fixed by putting a hash of the term's own
+   parameters in the workdir path, so a different term cannot see another term's chunks. The stale directory is kept at
+   /tmp/slab_form_stale_typed_term rather than deleted.

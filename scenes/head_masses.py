@@ -146,6 +146,7 @@ def _form(P, terms=None):
         out = out - a * np.exp(-d2 / (2.0 * sg ** 2))
     return FORM_K * out
 _FORM_CACHE = [None]
+_DERIVING = [False]
 def _curv_all(P):
     P = np.asarray(P, float); k = 2.0 * np.pi / CURV_L
     return CURV_A * np.sin(k * P[:, 0]) * np.sin(k * P[:, 2])
@@ -533,7 +534,24 @@ def _head(h, ears=True):
             pts = np.stack([bc[0] + xs, bc[1] + ys, bc[2] + zs], 1)[ok]
             pts = np.vstack([pts, pts[:1]])
             add(mass1.tube(pts, np.full(len(pts), LID_RR * 1e-3)), LID_ROLL_F)      # the lid margin as a body on the ball
-    V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post, slabs=int(os.environ.get('MSC_SLABS', '1')), term=(_form if FORM else (_curv_all if CURV_ALL else None)), workdir=(os.environ.get('MSC_SLABDIR') or None))
+    # THE FORM TERM'S PARAMETERS COME FROM THE HEAD ITSELF, so the term-free build of the same head is made first (it is
+    # cached, so this costs a load) and the landmarks are measured on it. _DERIVING stops the recursion.
+    if FORM and _FORM_CACHE[0] is None and not _DERIVING[0]:
+        _DERIVING[0] = True
+        try: _Vc, _Fc = head(h, ears)
+        finally: _DERIVING[0] = False
+        _FORM_CACHE[0] = form_terms(_Vc)
+        import hashlib as _hl
+        print('form terms derived from the head (%d): %s' % (len(_FORM_CACHE[0]), _hl.md5(repr([(round(t[0],6), round(t[1],6), round(t[2],6), round(t[3],6), round(t[4],6)) for t in _FORM_CACHE[0]]).encode()).hexdigest()[:8]))
+    _wd = os.environ.get('MSC_SLABDIR') or None
+    if _wd and ((FORM and _FORM_CACHE[0] is not None) or CURV_ALL):
+        # THE CHUNKS MUST BELONG TO THIS FIELD. slab1's plan identity carries the grid, not the field, so two different
+        # terms on the same grid would share chunks: measured at 04:29, five chunks built with a typed-in term were
+        # reused for a measured one. The term's own signature is part of the directory instead.
+        import hashlib as _hl
+        _sig = _hl.md5(repr([(round(t[0],6), round(t[1],6), round(t[2],6), round(t[3],6), round(t[4],6)) for t in _FORM_CACHE[0]]).encode() if FORM else b'curv_all').hexdigest()[:8]
+        _wd = os.path.join(_wd, _sig)
+    V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post, slabs=int(os.environ.get('MSC_SLABS', '1')), term=(None if _DERIVING[0] else (_form if FORM else (_curv_all if CURV_ALL else None))), workdir=_wd)
     V = _lower_lip_swelling(V, F, mx, zc=-0.0612 - MOUTH_DZ)
     V = _upper_lip_swelling(V, F, mx, zc=-0.0530 - MOUTH_DZ + UP_DZ, sz=UP_SZ)
     V = _philtrum_swelling(V, F, mx, z0=-0.0495 - MOUTH_DZ, z1=-0.0380 - MOUTH_DZ)
