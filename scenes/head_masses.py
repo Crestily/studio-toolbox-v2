@@ -296,7 +296,7 @@ BUC_F  = float(os.environ.get('MSC_BUC_FILLET', '16')) / 1000   # mm: buccal + m
 NECK_HW = float(os.environ.get('MSC_NECK_HW', '56')) / 1000   # mm: neck half-width UNDER THE JAW (was 49 = 98 mm breadth at every band, a column)
 NECK_HD = float(os.environ.get('MSC_NECK_HD', '54')) / 1000   # mm: neck half-depth under the jaw
 NECK_F = float(os.environ.get('MSC_NECK_FILLET', '16')) / 1000  # mm: neck column into the head - 30 deleted the jaw-to-throat turn, 16 restores it
-EAR_ONE = int(os.environ.get('MSC_EAR_ONE', '0'))        # 1: the pinna as continuous swept bodies (one helix roll, one concha plate,
+EAR_ONE = int(os.environ.get('MSC_EAR_ONE', '1'))        # 1: the pinna as continuous swept bodies (one helix roll, one concha plate,
 # one antihelix fold, one tragus) instead of 3 masses + 3 carves + 4 posts. The shipped ear's rim alternates between the
 # helix's own surface and a concha carve's wall 6.2 mm inside it, and its bowl has no owner at all (4.4 to 10.1 mm inside
 # the nearest mass). Here nothing is carved: the bowl floor is one plate whose own surface IS the bowl, and the rim is one

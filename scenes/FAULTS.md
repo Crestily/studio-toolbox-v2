@@ -99,3 +99,30 @@ re-derive them; treat the class as known.
 
 Fixed in commit 0cde9100: the slab workdir is MSC_SLABDIR/<head cache key>, so a code or flag change
 gets its own directory. The cost is a full re-evaluation after every edit, which is the point.
+
+## THE CHEEK LINE: a field read, Dec 7 14:52, on the lane's head d6a5c1a1
+
+Method: all 451 fields the build passes to the fuser, no shortlist, evaluated on the union's own zero level
+set by bisection along +y from in front of the face. 442 samples over x 38-62 mm and z -56 to +12 mm, 369 of
+them landing on the surface.
+
+WHO OWNS IT. Buccal c(+27,-40,-34) r(20,32,30) from the jaw to z -28; zygomatic c(+46,-48,-8) r(22,28,18)
+from z -27 to z +2; temporal c(+60,-38,+20) r(14,30,34) from z +7 up. Two owner changes, at z -27 and at
+z +4 to +7. Neither is where the break is.
+
+BLEND, NOT HANDOVER. 286 of 369 surface samples sit more than 0.5 mm inside the nearest mass: median 2.28 mm,
+p90 4.90, max 7.20. Along the break's diagonal own distance is 4.25 mm at the jaw, 3.0-4.6 through the
+buccal, peaks at 5.54 at z -27, falls to 0.12-0.18 only in a narrow band at z -12 to -7, then climbs to
+1.79 at z -2.6, 3.26 at z +2.3 and 2.79 at z +7.1. One short stretch of that line has a mass on it; the rest
+is blend material with a mass 2 to 5.5 mm behind it.
+
+THE CORNER IS TWO SURFACES AND NEITHER REACHES THE SURFACE. The infraorbital rise is c(+31,-73,+6)
+r(20,13.5,8.5); the lid ring is a chain of 4.3 mm balls, c(+49,-73,+10) and c(+51,-73,+13) in this window.
+At x 52-54, z +6 to +10 the delivered surface is 0.8 to 2.9 mm outside the nearest of them. So the corner
+break at 11.4 deg per 0.5 mm is the tangent break at the EDGE OF THE BLEND that bridges them, not a step
+between two surfaces that both arrive.
+
+CONSEQUENCE FOR THE BUILD. The cheek mass from CHEEK.md (centre z -10, rz 50.3) reaches the mid-cheek, where
+the zygomatic already owns the surface at z -12 to -7. It does not reach x 52-54 z +6 to +12. Expect the
+2-4 deg run to fall and the corner break to survive. The corner needs either a mass that reaches that window
+or the rise and the ring made one swept surface, the way the eyelid margin is one swept roll.
