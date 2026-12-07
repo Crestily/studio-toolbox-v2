@@ -426,3 +426,18 @@ Six blends on the cranium, the cheek, the jaw and the ear are wider than the for
 is a feature that "does not read": the egg, the shelf, the missing cheekbone edge, the missing jaw, the blob ear. The
 cranium is an egg because a 30 mm blend on the plane carve removes the plane change; the ear is a blob because its
 antihelix is 3.2 mm under a 3 mm blend. This is one fault, not five.
+
+## Jaw fillet: 8, 6, 4 mm (18:33)
+
+`MSC_JAW_FILLET` drives the mandible body and both jaw-angle blends (26 and 20 mm before this). Rendered at 800x800, same rig,
+`sheet_jaw_fillet.png`.
+
+  8 mm  the angle is a bulge. The lower border rolls up into the ramus with no corner. Pillow jaw.
+  6 mm  the angle reads: there is a corner where the jaw turns to the ramus, the lower border is an edge, and the cheek
+        plane above it is separate. No crease above the border.
+  4 mm  sharper angle, but a hard crease appears along the mandible's upper border and the masseter region steps out as a
+        plane with a visible edge in the side view. The extra sharpness is bought by exposing the next fault up.
+
+Read: 6 mm. The angle is present and nothing above it is stepped. What is still wrong at 6: the masseter/buccal fill is
+still at 30 mm on an 11 mm form, so the jaw's upper border is still a pillow even with the angle correct - that is the next
+one off the audit list, not a reason to move the jaw fillet further.
