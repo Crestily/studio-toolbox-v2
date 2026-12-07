@@ -157,7 +157,22 @@ def splat_cam(verts, normals, cam, W, H, spacing, ss, two_sided=True, see_throug
         # So the floor stays at 4 until the shadow term can carry a finer camera splat, and the real lever is density
         # and the shadow map's architecture, not this radius.
         _floor = int(os.environ.get('STUDIO_SPLAT_FLOOR', '4'))
-        rv = np.minimum(rv_decl, np.maximum(np.where(_map > 0.5, _floor, 1), np.ceil(0.9 * _map).astype(np.int64)))
+        _need = np.maximum(np.where(_map > 0.5, _floor, 1), np.ceil(0.9 * _map).astype(np.int64))
+        # THE TILING FLOOR IS NOT THE DECLARATION'S TO OVERRIDE, and at a fine budget it was. rv_decl is ceil(0.9 * sp /
+        # pxm), and for a MESH sp is the SAMPLER'S OWN PITCH (scale_px * pixel footprint), not an author's softness. At
+        # scale_px 0.9 that is ceil(0.81) = 1, so the whole 6M frame was drawn with radius-1 PLUS kernels, and a plus
+        # cannot tile a plane: the four diagonal neighbours sit at dx^2 + dy^2 = 2, outside the <= 1.5 the kernel keeps,
+        # so the surface comes out as grain and the SILHOUETTE comes out as a dashed dark line - the pixels the plus
+        # misses are filled from a neighbour by the hole pass, and at a grazing edge that neighbour is often a
+        # back-facing or shadowed sample. Radius 2 is the smallest disc that tiles (its diagonals are inside 4.5), so
+        # the tiling floor is 2 and it now wins over a ceiling that was only the sampler's pitch.
+        # MEASURED, 800x800 ss2 pb 1.15M, the same frame at radius 1 and at radius 2 (STUDIO_SPLAT_FLOOR=1 forces the
+        # old path): radius 1 gives a notched, dotted silhouette, 324392 face pixels and 339 dark; radius 2 gives a
+        # clean edge, 324708 face pixels and 256 dark. STUDIO_SPLAT_FLOOR=4 goes further still (202 dark) but fattens
+        # the silhouette by about 2 px a side (326530 face pixels), so 4 stays a knob and not the default: one point
+        # per pixel means a wider disc FILLS gaps rather than averaging, which is why 4 looks smoother without looking
+        # softer, and it is the fatter edge that keeps it off by default.
+        rv = np.maximum(np.minimum(rv_decl, _need), np.where(_map > 0.5, min(_floor, 2), 1))
         rv = np.maximum(1, rv)
     rv = np.minimum(rv, 24)
     if os.environ.get('STUDIO_SPLAT_REPORT') == '1':

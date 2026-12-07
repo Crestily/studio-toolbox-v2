@@ -874,3 +874,187 @@ range is wider than the slack can hide a point that is actually in front. The fi
    dark-pixel census, before and after, at the same 1.15M point budget.
 Do not start this with less than a clear half hour: it changes the pass every frame goes through, and a half-done
 version is worse than none.
+
+## 284264d8 - UNGATED on purpose, at Main's direction, feature branch only
+
+Pushed to Crestily/studio-toolbox-v2, branch render-instrument, 00:49. The commit message says "UNGAINED NOTE";
+that is a typo for UNGATED. The tree is right, the word is wrong, and this line is the corrected record.
+
+## Tooling gap: commit.sh has no ungated push path
+
+--push refuses when the gate stamp belongs to an earlier commit ("the gate stamped commit X and HEAD is Y"), and
+--allow-drift only clears tree drift inside a stamped commit. There is no --ungated flag, so an agent that
+legitimately needs to push without a stamp has to go AROUND the guard with a plain git push rather than THROUGH it.
+A guard should not be the thing that forces that choice. The fix, when the box is quiet and not before the muzzle
+work: `--ungated --reason "<why>"` writing the reason into the commit or an adjacent record, so the bypass is
+logged instead of invisible.
+
+## Merge trial, 00:49: render-instrument 284264d8 <- nose-proportions c4c2270c
+
+Scratch worktree /tmp/mrg, detached at 284264d8, `git merge --no-commit --no-ff c4c2270c`. NOT RESOLVED, at
+Main's direction: conflicts are routed by hand, not settled at 1am. Two conflicts:
+- LOG_nose_field.md, add/add: both lanes created the file. Log only, no code.
+- scenes/skin_face.py, content: the geometry lane's file, and render-instrument also carries changes to it (the
+  DETAIL / cache-key work), so the two lanes meet there and not in the shader.
+Everything else auto-merged, including core/shade1.py, scenes/eyes.py and scripts/render2.py.
+
+## Forehead bands: pitch test, 01:40 (geometry tip b8839c42)
+
+The question: are the horizontal bands on the forehead a resampling pattern from the row-aligned sample grid.
+Method: the same tree at three point budgets, so the relaxed pitch changes and nothing else does. Frames
+mk_geo_tip_front (pb 1.10M), mk_geo_pb1230000_front, mk_geo_pb800000_front, all 800x800 ss2, this lane's light rig.
+
+- pb 1100000 -> pitch 1.23 px
+- pb 1230000 -> pitch 1.16 px
+- pb 800000  -> pitch 1.44 px (needs max_relax 1.65; at 1.60 the x1.60 ratio hits the limit exactly and is refused)
+- pb 1400000 -> REFUSED: estimated peak 1359 MB against 1512 MB available. The ceiling at 800x800 ss2 is about
+  1238655, so 1.16 px is the finest pitch this box can render at this frame size.
+
+Row-mean luminance residual from a degree-4 fit, box (340,150)-(510,265), 115 rows:
+
+| pitch | rms | % of mean 0.5656 | largest periodic component |
+| 1.16 px | 0.00440 | 0.78 | 0.00269 at 38.3 px |
+| 1.23 px | 0.00442 | 0.78 | 0.00269 at 38.3 px |
+| 1.44 px | 0.00443 | 0.78 | 0.00270 at 38.3 px |
+
+The frames DO differ between budgets (mean absolute difference 0.0006 to 0.0008, max 0.35 to 0.40 in 0-1
+units), so the pitch change reached the render. The row structure is simply not sensitive to it: the period
+does not move with the pitch, so this is not the resampling grid.
+
+What the metric actually sees: the residual is a smooth three-cycle wave, amplitude about 0.011 in Y, roughly
+1 per cent of the mean, not fine striping. A row-aligned striation would appear in a row-mean FFT at its own
+amplitude, so "no row-aligned striation above about 0.0005" is a real statement and "the bands are a 38 px
+stripe pattern" is not what this measures. The 38.3 px figure is the largest surviving component of a
+low-frequency undulation across the forehead, about 9 mm of surface.
+
+### Two measurements of two different objects
+
+Both of these are true and they are not in conflict:
+
+- The geometry lane measured the forehead SURFACE: 0.26 mm rms against a smooth fit, largest FFT peak
+  0.003 mm, no periodic component. That says the sampled height field is smooth.
+- This measures the PICTURE: 0.78 per cent row-mean residual at a 38.3 px period. That says what the eye
+  receives after lighting, shading and tonemap.
+
+A surface can be smooth to a quarter of a millimetre and still be lit into visible bands when the thing
+producing the bands is the shading rather than the height. Worth remembering as a rule: a geometry metric
+and a picture metric disagreeing is a signal that they are answering different questions, not that one is
+wrong. Second time tonight (the first was the iris diameter: 39 px computed from a wrong eye-centre span
+against 47 px measured on the frame).
+
+Cross-tree caveat: the earlier 0.00079 rms figure for the same box on render-instrument 284264d8 was
+rendered with that tree's own lights. Different trees carry different light rigs, so that 5x difference is
+a difference between two pictures, not a measurement of the geometry.
+
+## Cell test, 05:40: built, measured, NOT KEPT
+
+The plan above was implemented in core/shade1.py `_demand_and_cover` and measured on the two frames it named.
+Tree is back at HEAD (284264d8) with the experiment saved at /tmp/shade1_cell_instr.py, because the result is
+negative and a change that costs a third of the pitch for nothing should not sit in the renderer overnight.
+
+What was built, exactly as planned plus two corrections the measurements forced:
+- Every coarse sample point now keeps its full-res SS pixel, so it can be re-binned into a finer cell.
+- A cell whose depth RANGE (max minus min over all parts) exceeds the per-point slack is subdivided, up to four
+  levels (8, 4, 2, 1 SS px); at each level every point in the cell is accumulated, not only the ambiguous ones.
+- At the depth limit, the fallback is the nearest quarter of the remaining range, capped: the quarter applies
+  only when the range is within 4 slacks of the slack. Without that cap a silhouette cell one SS pixel wide still
+  spans the whole depth of the head, and a quarter of a 200 mm range is 50 mm of the near half of the head
+  admitted for nothing.
+
+DEMAND, which is what this costs. Front view part 0: 1871390 points at 0.90 px before, 3536966 after, +89 per
+cent. Three-quarter: 2582091 before, 4213884 after, +63 per cent. The subdivision admits geometry the coarse test
+was culling, and that geometry takes budget from the front of the face.
+
+THE TWO PROOF FRAMES, all at 800x800 ss2, holes and dark pixels from the same metric throughout:
+
+| view | code | pitch | bg holes | dark pixels (patches) |
+| front | HEAD | 1.23 px | 0 | 233 (17) |
+| front | HEAD | 1.74 px | 0 | 268 (20) |
+| front | cell test | 1.66 px | 0 | 276 (17) |
+| three | HEAD | 1.48 px | 0 | 350 (23) |
+| three | HEAD | 1.99 px | 0 | 400 (19) |
+| three | cell test | 1.89 px | 0 | 416 (22) |
+
+The middle row of each block is the control: the same HEAD code at a coarser budget, so the pitch effect is
+separated from the fix effect. Read across, the dark census follows the PITCH (233 -> 268, 350 -> 400) and the
+cell test adds nothing at matched pitch: 276 against 268 on the front at a FINER pitch, 416 against 400 on the
+three-quarter at a finer pitch. Holes are zero in every configuration, so the front view cannot demonstrate this
+fix at all: there is no hole for it to remove.
+
+Why the fix does not show: the failure it targets is a visible point culled by a nearer surface that shares its
+coarse cell, and the frame's evidence for that is grey specks along grazing edges, which the two-ring dilation
+already covers. A whole-frame dark census cannot see the difference, and the fix's cost is paid everywhere.
+If this is worth another attempt, the metric has to be the specks along grazing edges, counted where the surface
+normal turns past about 70 degrees, not the whole frame.
+
+Box note: available memory fell from 1713 MB to 1441 MB between 01:40 and 05:40, so the three-quarter view at
+1.15M points was refused ("estimated peak 1237 MB against 1441 MB"). The 3/4 comparisons above run at 1.05M.
+
+## The pin gate can complete now (06:00), and the command is here so it is not re-derived
+
+At 05:30 the stamp attempt on nose-proportions c4c2270c died at group 2 of 12 on scripts/check_face_csr.py,
+RED with IndexError. Two separate faults, both fixed by the geometry lane at 65fba1df (their branch tip, pushed
+ungated):
+
+1. The pin hardcoded triangles 5917 and 308299 and asserted they share a vertex. On nose-proportions they no
+   longer do; on origin/main b2965a0b the second index does not exist at all (303680 faces). The check now takes
+   the first vertex with two or more faces and asserts the CSR lists both, so it follows the mesh.
+2. The script built the symmetric head itself at h 0.0016, which does not fit a call cap and is not resumable,
+   so on this box the test could never run at all. It now takes --cache. Measured here at 05:31: the build is
+   58.0 s of a 118 s window (162206 verts, 324468 faces, cell 0.0016 m), so it does fit in one call on a quiet
+   box, but with a cache the whole test is 0.2 s and the question stops mattering.
+
+The command that produces the verdict:
+
+    python3 scripts/check_face_csr.py --cache /tmp/head_cache_df6842dc.npz
+
+ALL OK: membership agrees with brute force at every spot-checked vertex and on every vertex pair by pair, face
+counts agree on every vertex (0 of 144087 disagree), and the spot check uses triangles 0 and 48023, which share
+vertex 0 with 6 faces meeting there, found at run time.
+
+The stamped run, when someone wants it, is still the same two commands in order on nose-proportions:
+`bash scripts/commit.sh --gates` until every unit has run, then `bash scripts/commit.sh --push`. Do not call a
+gate green until a run has printed ALL OK for every unit.
+
+## The dashed silhouette at 6M: radius 1 cannot tile, and the floor never applied
+
+Symptom, from Main at 06:49: at a 6M point budget the frame carries a dashed dark line following the silhouette;
+absent at 1.1M, which instead has a chewed lower-lip edge.
+
+CAUSE, found in the radius rule and not in the shading. `rv_decl = ceil(0.9 * sp / pxm)` where sp is the
+SAMPLER'S OWN PITCH for a mesh (scale_px * pixel footprint), not an authored softness. At scale_px 0.9 that is
+ceil(0.81) = 1, so the 6M frame is drawn entirely with radius-1 kernels. A radius-1 kernel keeps only
+dx^2 + dy^2 <= 1.5, which is a PLUS: the four diagonal neighbours are outside it, so a plus cannot tile a plane.
+The pixels it misses are then filled by the hole pass from a neighbour, and at a grazing edge that neighbour is
+often a back-facing or shadowed sample - a dark dash. At 1.1M scale_px is 1.23, rv_decl is 2, the diagonals are
+inside 4.5, and the discs meet.
+
+The floor that was supposed to prevent this (STUDIO_SPLAT_FLOOR, default 4, with its own measured note above)
+never applied at ANY pitch, because `rv = np.minimum(rv_decl, ...)` capped the result at rv_decl, which is 2 at
+1.1M and 1 at 6M. The floor has been dead code since the radius started following the measured pitch.
+
+FIX: the tiling floor is 2 (the smallest disc whose diagonals are covered) and it now wins over a ceiling that is
+only the sampler's pitch. One line plus the comment; STUDIO_SPLAT_FLOOR still raises it.
+
+REPRODUCED AT 800x800, because a 6M frame cannot be rendered on this box: 6M points at 800x800 ss2 needs about
+3.1 GB of peak and the box has 1.4 GB available, so the refusal is a hard stop, not a slow render. The condition
+was forced instead with STUDIO_SPLAT_FLOOR=1, which reproduces the radius the 6M frame gets:
+
+| radius | face px | dark px (patches) | silhouette |
+| 1 ss px (the 6M condition) | 324392 | 339 (21) | notched, dotted, dark teeth along the edge |
+| 2 ss px (after the fix)    | 324708 | 256 (21) | clean edge |
+| 4 ss px (knob, not default)| 326530 | 202 (19) | cleanest, but the head is about 2 px fatter a side |
+
+At the standing 1.1M point the frame is UNCHANGED (radius 2 before and after, 233 dark in 17 patches), so this
+carries no regression at the operating point. At a fine pitch (600x600, pb 1.1M, pitch 0.97 px, the same radius-1
+condition) the fix takes dark from 275 to 227 and adds 726 px of silhouette coverage.
+
+Ruled out along the way, measured, so nobody re-derives it: the shadow bias is NOT the mechanism. STUDIO_SHADOW_BIAS
+1.35 on the radius-1 frame moves dark from 275 to 272, i.e. nothing. Shadow off moves 275 to 189, so the shadow
+term owns about a third of the dark pixels at a fine pitch, but tightening or loosening the bias does not touch
+them.
+
+NOT VERIFIED ON A REAL 6M FRAME. The radius is now 2 there by construction, which is the condition measured above,
+but nobody has seen a 6M frame with this change. The check, when a box that can host it is free: render at pb 6M
+and look at the jaw and temple silhouette at 1:1; if the dashes are still there, the next suspect is the hole
+fill taking a back-facing neighbour, not the radius.
