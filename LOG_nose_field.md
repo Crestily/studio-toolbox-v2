@@ -2131,3 +2131,32 @@ NOT DONE, and the first thing when this is picked up: the compositor-side repair
 pixels is a conditional erosion of the aperture fringe (an eye pixel whose 3x3 is majority skin gives way to the skin
 vertex), not a connectivity test. That was not built. The trade is one or two pixels of aperture rim for the specks,
 and the aperture count has to stay near 4,773.
+
+## The vault fillet is inert (Dec 7, 11:40)
+
+The orbital rim's ledge sits where the vault mass meets the brow's 14 mm blend, and the vault is added with fillet 0.
+Putting a radius on it changes nothing: mass1.fillet_fuse unions with skin1.fillet_union over radii[1:], and its
+docstring says "radii[0] unused", because the first field is the base and has nothing to blend against. The vault is
+field 0.
+
+Proof, both ways. A capture harness on _head() reads the radius that actually reaches the fusion: MSC_VAULT_FILLET=0
+gives 0.0000 at index 0, =10 gives 0.0100, =16 gives 0.0160. And the meshes: /tmp/fil10.npz and /tmp/fil16.npz are
+identical byte for byte, md5 bbc304a8ba1b1d6285494d7258056757, 175,173 vertices, 350,394 faces.
+
+So the rim numbers quoted at 11:31 (2,274 -> 1,301 largest cluster, 7,962 -> 7,747 in the box) are NOT the fillet and
+are void as a fillet result. They are a difference between the shipping build /tmp/band.npz (175,231 v) and the current
+code (175,173 v), and it is confined to one region: 5,975 vertices, bbox x -51.8..50.1, y -89.0..-55.9, z 7.0..34.3,
+centroid (1.9, -78.9, 22.0), max displacement 1.34 mm. That is the orbital rim band and nothing else. Not yet
+attributed; the candidates are the vault's own radii under the MSC_VAULT branch and an env difference between the two
+sessions. Rebuild the baseline with today's exact env before quoting a rim number again.
+
+A CACHE FAULT CAUGHT IN THE ACT, the sixth of the family the file already warns about twice. The whole-build cache key
+(/tmp/head_cache_<key>.npz) did not name MSC_VAULT_FILLET, so the 16 mm attempt returned the 10 mm mesh in 156 ms with
+no slabs built. The knob was then dropped rather than committed inert: while the vault is field 0 there is no input for
+the key to name, and a dead knob in a builder is how the next person loses an afternoon. When the vault is reordered so
+its radius is used, the value goes into the cache key in the same commit that adds the knob - not after. The slab
+signature likewise does not carry the fillet radii of masses outside its payload list; a fresh MSC_SLABDIR is what has
+kept that from biting so far.
+
+WHAT A REAL BLEND NEEDS, for the decision: add the vault later in the union so radii[i] is used, or move the mass so
+the step is smaller, or lower the brow's 14 mm. Each changes the surface at the rim; none is a radius to keep turning.
