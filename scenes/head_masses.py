@@ -312,7 +312,9 @@ LID_TR = float(os.environ.get('MSC_LID_TR', '1.6')) / 1000.0  # mm: the roll's r
 LID_TRC = float(os.environ.get('MSC_LID_TRC', '1.9')) / 1000.0  # mm: and at the corners, where the lids meet
 LID_RINGS = int(os.environ.get('MSC_LID_RINGS', '6'))          # rings in the lid sheet, margin first
 LID_SAMPLES = int(os.environ.get('MSC_LID_SAMPLES', '30'))   # per ring; 96 when the rings are tubes     # spheres per ring
-LID_STEP = float(os.environ.get('MSC_LID_STEP', '2.2')) / 1000.0    # mm: radial step between rings
+LID_STEP = float(os.environ.get('MSC_LID_STEP', '2.2')) / 1000.0
+LID_TUBE_R = float(os.environ.get('MSC_LID_TUBE_R', '0.55')) / 1000.0   # mm: the swept band's own radius. Tied to the radial step so consecutive rings overlap (step 0.9, radius 0.55)
+LID_TUBE_TAU = float(os.environ.get('MSC_LID_TUBE_TAU', '3.0'))   # rings over which the band thins from the margin roll's radius to the band radius, so the sheet meets the roll without a step    # mm: radial step between rings
 LID_BSTEP = float(os.environ.get('MSC_LID_BSTEP', '2.4')) / 1000.0  # mm: how fast the ring grows in height    # 1: the lid sheet rides the GLOBE (offset sphere), not a flat plane    # mm: + moves both eyes BACK into the socket
 
 
@@ -609,6 +611,10 @@ def _head(h, ears=True):
             _Bd = LID_BD + LID_BSTEP * _k
             _dy = -0.0080 + 0.0016 * _k
             _r = 0.0018 + 0.0005 * _k
+            if LID_TUBE >= 2:
+                # THE BAND'S RADIUS IS TIED TO THE RING SPACING, not grown per ring. Six rings of fat blobs (r 1.8 -> 4.3 mm)
+                # were a lattice, and a lattice cannot carry a continuous feature. Thin, overlapping, continuous rings can.
+                _r = max(LID_TUBE_R, LID_TR * max(0.0, 1.0 - _k / max(LID_TUBE_TAU, 1e-6)))
             if LID_TUBE >= 2:
                 # A SWEPT BAND, NOT TWO CHAINS THAT NEARLY TOUCH. Every ring of the sheet becomes a closed capsule chain of
                 # its own, so the lid is continuous BOTH ways round: along the margin (the roll) and outward across the
