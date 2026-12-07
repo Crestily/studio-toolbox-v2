@@ -286,7 +286,7 @@ ALA_F = float(os.environ.get('MSC_ALA_FILLET', '7')) / 1000    # mm: the ala's b
 BROW_F = float(os.environ.get('MSC_BROW_FILLET', '12')) / 1000  # mm: brow ridge 46 x 14 x 13 mm - 22 was 1.7x its height; 12 clean, 10 creases at the lateral end, 8 clearly
 CHEEK = os.environ.get('MSC_CHEEK', '0') == '1'   # 1: one cheek mass replaces the zygomatic+buccal pair (default 0, the shipped head)
 CHEEK_C = (float(os.environ.get('MSC_CHEEK_CX', '30')) / 1000, float(os.environ.get('MSC_CHEEK_CY', '-28')) / 1000, float(os.environ.get('MSC_CHEEK_CZ', '-10')) / 1000)
-CHEEK_R = (float(os.environ.get('MSC_CHEEK_RX', '42')) / 1000, float(os.environ.get('MSC_CHEEK_RY', '48')) / 1000, float(os.environ.get('MSC_CHEEK_RZ', '55')) / 1000)
+CHEEK_R = (float(os.environ.get('MSC_CHEEK_RX', '40')) / 1000, float(os.environ.get('MSC_CHEEK_RY', '48')) / 1000, float(os.environ.get('MSC_CHEEK_RZ', '51')) / 1000)
 CHEEK_F = float(os.environ.get('MSC_CHEEK_FILLET', '14')) / 1000
 ZYG_F  = float(os.environ.get('MSC_ZYG_FILLET', '20')) / 1000   # mm: zygomatic 22 mm wide - 32 was 1.5x; 20 with the buccal at 16 gives a plane with a turn, 16 alone a lump
 BUC_F  = float(os.environ.get('MSC_BUC_FILLET', '16')) / 1000   # mm: buccal + masseter fills, 11-24 mm wide - 30 was up to 2.7x; 16 shows its own lower edge
