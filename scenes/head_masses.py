@@ -762,6 +762,11 @@ def _head(h, ears=True):
                 if not m.any(): return None
                 return V[np.where(m)[0][np.argmin(V[m, 1])]]
             for _z0, _hw, _rise, _dip in ((-0.0530, 0.0215, 0.0045, 0.0016), (-0.0762, 0.0195, 0.0035, 0.0)):
+                # THE BORDER WIDTH IS A FRACTION OF THE MOUTH, not a constant: the two half-widths above are the ones
+                # measured at MSC_MOUTH_HW 27, so they scale with the swell. Without this a wider mouth has its border
+                # crease stop short and the corners are bare swell - the border has to be a scale of the one mass, not
+                # a second shape drawn on top of it.
+                _hw = _hw * (M1_HW / 0.027)
                 _pts = []
                 for _x in np.linspace(-_hw, _hw, 15):
                     _u = _x / _hw
