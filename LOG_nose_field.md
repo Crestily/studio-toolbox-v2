@@ -457,3 +457,19 @@ into the fault.
 
 Recorded as what came out right on this head: at jaw 6, brow 12 the lower third reads as a head - the jaw angle is present,
 the lower border is an edge, and the turn into the ramus is a corner rather than a roll.
+
+## Zygomatic 32 -> 20, buccal-masseter 30 -> 16 (18:52)
+
+The zygomatic alone, 24 / 20 / 16 on a 22 x 28 x 18 mm mass:
+  24 - cheek is one convex ball, no lower edge.
+  20 - a faint lower edge appears; the form is present but the ball is unchanged in silhouette.
+  16 - the edge is a line and the form is a lump with a border, not a plane with a turn. The cheek in profile is still a sphere.
+So the zygomatic alone does not pass the test at any of the three: the number that shows a form is also the number that shows a lump.
+
+The pair, zygomatic 20 with buccal-masseter 16 (from 30):
+  The cheek flattens. In the three-quarter the cheekbone is a broad low form with a turn at its lower edge and a plane above it;
+  in profile the mass is no longer a sphere and the hollow behind it starts to read. This is the first frame where the cheek is
+  a plane rather than a ball.
+What it costs: the buccal fill now shows its own lower edge as a line running down toward the jaw. That is the second ball
+arriving next door - the fill is doing the work the mandible and the maxilla should do where they meet. Narrowing it further
+tunes the edge; it does not remove the need. It goes on the field list with the brow and the zygomatic.
