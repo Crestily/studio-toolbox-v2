@@ -132,6 +132,8 @@ LIGHTS = [
 ]
 ENV = {}
 EXPOSURE = 1.0
+if os.environ.get('MSC_NORIM') == '1':   # diagnostic: drop the directional rim, keep everything else
+    LIGHTS = [l for l in LIGHTS if 'dir' not in l]
 if os.environ.get('MSC_FLATLIGHT') == '1':   # diagnostic: one frontal light, no shadow, no rim. Separates geometry
     LIGHTS = [dict(dir=(0.0, -1.0, 0.0), color=(1.0, 1.0, 1.0), intensity=1.0, shadow=False)]   # facets from shading.
 if __name__ == '__main__': print(R.stats); print(M.density_report(R.V, R.F))

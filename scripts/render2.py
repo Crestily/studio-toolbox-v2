@@ -61,6 +61,8 @@ t = time.time()
 kw = dict(ENV)
 if '--flat-bg' in sys.argv:                   # shape-only rule: flat neutral background
     kw['bg'] = (0.5, 0.5, 0.5)
+if os.environ.get('MSC_BG'):                   # diagnostic: any background colour, so a hole can be told from a facet
+    kw['bg'] = tuple(float(v) for v in os.environ['MSC_BG'].split(','))
 if '--no-bloom' in sys.argv:                  # shape-only rule: no post-processing
     kw['bloom'] = 0.0
 lin, hitm = shade1.render_parts(PARTS, CAM, W, H, ss=SS, lights=LIGHTS, return_linear=True, **kw)
