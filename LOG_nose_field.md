@@ -2329,3 +2329,34 @@ for the drape, its cross-section swept once instead of ten rings, which is the c
 reached five times and the only one that removes the seam. (2) A ring-overlap test first, LID_TUBE_R 0.62 -> 0.90, one
 knob and one build, which does not remove the seam but shows whether the lap is the cause by cutting the fold count. My
 reading is (2) is worth one build as the proof and (1) is the fix.
+
+## The one-surface drape, built: it fixes the lid and breaks the canthus (Dec 7, 12:47)
+
+MSC_LID_SHEET=1 replaces the ten tube rings with one ellipsoid over the same footprint: 22.0 x 0.62 x 13.1 mm at y -72.6,
+1.24 mm thick, same clearance and same thickness as the ladder, one change. Both sheet knobs are in the cache key in the
+same commit (2b179f48); 136 env vars, none missing.
+
+CENSUS, same boxes, same instrument:
+
+                            over 35 deg      over 100 deg
+  global m31 / sheet        6221 / 6097      554 / 487
+  outer canthus             879 / 798        108 / 67
+  inner canthus             181 / 182        11 / 7
+  upper lid                 108 / 2          29 / 0
+  lower lid                 3 / 4            2 / 2
+
+The ring seam over the upper lid is gone: 108 to 2 and 29 to 0. The outer canthus fold is cut by 38 per cent and not
+removed, and the inner canthus and the lower lid do not move.
+
+THE FRAME SAYS WHY, and it is worse than the numbers: at the outer canthus the sheet's own edge is now an exposed rim
+behind the lid, reading as a hard pale plate, and there is a pinhole at the corner where background shows through. The
+flat lens replaced the wrong part of the ladder. The ladder's outer rings lie flat at y -LID_CLR, but its inner rings
+ride the eyeball to y -85.6, and THOSE are what close the aperture's rim against the ball. Removing them opened the
+corner, and the lens's edge became a visible rim.
+
+So the sheet has to be a shell ON the ball, radius R + clearance, not a flat lens. mass1 has no shell primitive: it has
+ellipsoid, tube and column, and prof/bulge only scale radii. The next build is either a shell term in mass1 (radius
+R + clr with a thickness, exact) or an ellipsoid concentric with the globe whose front is cut back to R + clr, and it
+must keep the rings' ball-riding behaviour or the corner opens again.
+
+The result stands as measured: one surface fixes the seam where the surface is flat and exposes a rim where it is not.
