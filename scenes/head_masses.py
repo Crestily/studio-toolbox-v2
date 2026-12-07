@@ -514,6 +514,18 @@ def _head(h, ears=True):
                                    (-0.0155, -0.0905, -0.0250, 0.0026)):
                 _pts.append((nx + _x, _y, _z)); _rad.append(_r)
         add(mass1.tube(np.array(_pts), np.array(_rad)), 0.006)
+        # THE SHOULDER ROLL. The chain has to turn from a 10 mm tip roll into a 5 mm alar leg, and the two barely touch:
+        # the tip ball's lower back surface and the ala's front-upper surface meet at a sliver, so the surface between
+        # them dives back and the dive is the canyon the 13:16 frame shows (wing front y -104 against tip flank -118).
+        # A second short roll bridges them, 8.0 -> 6.8 -> 5.0 mm, so the turn is spread over two segments instead of
+        # one and there is nothing left to dive. Both ends terminate INSIDE existing masses (the first inside the tip
+        # ball, the last at the ala's own centre), so the roll has no exposed end to cap - the fault that has moved three
+        # times already tonight. The ala's centre and radius are untouched, so the 34.8 mm breadth cannot move.
+        for _s in (1, -1):
+            add(mass1.tube(np.array([(_s * 0.0045, -0.1105, -0.0215),
+                                     (_s * 0.0095, -0.1055, -0.0265),
+                                     (_s * 0.0126, -0.0995, -0.0310)]),
+                           np.array([0.0080, 0.0068, 0.0050])), 0.006)
     elif not ({'bridges', 'masses'} & NOSE_OFF):
         for _i in range(13):
             _t = _i / 12.0
