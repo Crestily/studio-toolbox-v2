@@ -1114,3 +1114,32 @@ on memory - it was 1713 MB at 01:40 and 1441 at 06:40):
 14 per cent fewer dark pixels for 4x the time. That is the honest number at a condition where the speckle is mild; at
 6M, where the fault is 18x larger, the reduction should be proportionally larger, but nobody has run it there and this
 box cannot.
+
+## The memory gate: an audit line, and one re-read before it refuses
+
+Main asked what was eating the box's memory, because available read 1713 MB at 01:40, 1441 at 06:40 and 1128 at 07:15,
+and at 07:16 the gate refused an 800x800 N>1 frame with "estimated peak 1237 MB ... exceeds 85% of the 1128 MB available".
+
+It is not a leak. Measured: available was 1686 MB and flat within 1 MB across 60 s idle, then 1679 before a full
+600x600 render and 1706 after it, and flat again for 30 s. No process on the box holds more than 7 MB RSS (the agent
+runtime), and /tmp is on /dev/root, not tmpfs, so the ~4.8 GB of git worktrees there cost disk and no RAM at all. The
+three readings were three samples of a quantity that swings about half a gigabyte with page-cache churn from renders
+and comes back within minutes. Same frame, same estimate, one hour apart: 1237 MB against 85% of 1128 MB = refused at
+07:16; 1237 MB against 85% of 1604 MB = passes at 07:25. The estimate did not change, the box did.
+
+So the gate was not wrong about arithmetic, it was wrong about what a single reading of MemAvailable means. Two changes,
+both to core/shade1.py only (no pixel path touched):
+
+1. EVERY CALL PRINTS WHAT IT READ, pass or refuse:
+   `shade1 MEM GATE: need 1237 MB (275690 original + 1150001 resampled points, 800x800 ss=2) against an allowance of
+   1363 MB (85% of 1604 MB read from /proc/meminfo MemAvailable) -> pass`
+   A refusal can now be checked against the box instead of taken on trust, and _mem_limit_mb_src() records where the
+   number came from (STUDIO_MEM_MB, a cgroup file, or /proc/meminfo).
+2. A REFUSAL IS NOT FINAL ON THE FIRST READING. The gate waits once (STUDIO_MEM_RETRY_WAIT seconds, default 20) and
+   re-reads before it refuses, and both readings appear in the error. The wait happens only for a live reading (/proc,
+   /sys); when the limit is a fixed argument or STUDIO_MEM_MB, re-reading a constant settles nothing, so it refuses at
+   once. A gate that refuses work it could have done is worse than no gate; one that refuses silently is worse than both.
+
+Verified on the three paths: pass (audit line above), live reading over allowance (two readings, refusal naming the
+points as the limit and the largest budget and side that fit), fixed STUDIO_MEM_MB=300 (no re-read, refusal naming the
+frame as the limit). The refusal message keeps the way-out computation it already had.

@@ -1573,20 +1573,25 @@ def _allocate_budget(parts, cam, W, H, ss, sample_px, total, mode='uniform'):
     return bud
 
 
-def _mem_limit_mb():
-    """Memory the process may use: STUDIO_MEM_MB, else the cgroup limit, else MemAvailable."""
+def _mem_limit_mb_src():
+    """(limit MB, where it was read from). Same order as _mem_limit_mb: env, cgroup, MemAvailable."""
     import os
-    if os.environ.get('STUDIO_MEM_MB'): return float(os.environ['STUDIO_MEM_MB'])
+    if os.environ.get('STUDIO_MEM_MB'): return float(os.environ['STUDIO_MEM_MB']), 'STUDIO_MEM_MB'
     for f in ('/sys/fs/cgroup/memory.max', '/sys/fs/cgroup/memory/memory.limit_in_bytes'):
         try:
             x = open(f).read().strip()
-            if x.isdigit() and int(x) < 1 << 50: return int(x) / 2 ** 20
+            if x.isdigit() and int(x) < 1 << 50: return int(x) / 2 ** 20, f
         except OSError: pass
     try:
         for ln in open('/proc/meminfo'):
-            if ln.startswith('MemAvailable'): return int(ln.split()[1]) / 1024
+            if ln.startswith('MemAvailable'): return int(ln.split()[1]) / 1024, '/proc/meminfo MemAvailable'
     except OSError: pass
-    return None
+    return None, 'unreadable'
+
+
+def _mem_limit_mb():
+    """Memory the process may use: STUDIO_MEM_MB, else the cgroup limit, else MemAvailable."""
+    return _mem_limit_mb_src()[0]
 
 
 # peak MB = base + per-point + per-SS-megapixel. Fit to measured peaks (trunk 720x760 SS1/2/3: 892/1114/1594 MB with 1.59M points;
@@ -1598,14 +1603,52 @@ def estimate_peak_mb(n_points, W, H, ss):
     return MEM_BASE_MB + n_points * MEM_PER_POINT_B / 2 ** 20 + W * H * ss * ss / 1e6 * MEM_PER_MPX_MB
 
 
-def _check_memory(parts, bud, W, H, ss, point_budget, mem_limit_mb=None, headroom=0.85):
-    """Refuse loudly, with a number, instead of being OOM-killed (SIGKILL leaves no traceback and the scene looks like it ran)."""
-    lim = mem_limit_mb or _mem_limit_mb()
-    if not lim: return
+def _check_memory(parts, bud, W, H, ss, point_budget, mem_limit_mb=None, headroom=0.85, retry_wait=None):
+    """Refuse loudly, with a number, instead of being OOM-killed (SIGKILL leaves no traceback and the scene looks like it ran).
+
+    AUDITABLE, AND NOT FINAL ON THE FIRST READING. Two corrections after a night in which MemAvailable read 1713 MB at
+    01:40, 1441 at 06:40 and 1128 at 07:15, then came back to 1706 with no process growth at all (measured: flat within
+    1 MB over 90 s idle, and unchanged across a full 600x600 render): the figure is page-cache churn, and it swings by
+    about half a gigabyte. So (1) every call prints the figure it read and where it read it, pass or refuse, so a
+    refusal can be checked against the box instead of taken on trust; (2) a refusal is not final on the first reading -
+    the gate waits once (STUDIO_MEM_RETRY_WAIT seconds, default 20) and re-reads before it refuses. A gate that refuses
+    work it could have done is worse than no gate, and one that refuses silently is worse than both. The wait happens only
+    for a live reading (/proc or /sys); when the limit is a fixed argument or STUDIO_MEM_MB, re-reading a constant would
+    settle nothing, so the gate refuses at once.
+    """
+    import os
+    import sys as _sys
+    import time
     n_orig = sum(len(p['verts']) for p in parts)   # still held in memory by the scene while render_parts runs, even if the resample replaces them
     n_new = sum(bud.values()) if bud else 0
     est = estimate_peak_mb(n_orig + n_new, W, H, ss)
-    if est <= lim * headroom: return
+    fixed_lim = mem_limit_mb is not None
+    live_reading = lambda s: s.startswith('/proc/') or s.startswith('/sys/')   # only a live reading can move; an env budget cannot
+    if retry_wait is None:
+        try: retry_wait = float(os.environ.get('STUDIO_MEM_RETRY_WAIT', 20))
+        except ValueError: retry_wait = 20.0
+    lim, src = (float(mem_limit_mb), 'mem_limit_mb argument') if fixed_lim else _mem_limit_mb_src()
+    first_lim, first_src = lim, src
+    for attempt in (0, 1):
+        if not lim:
+            print('shade1 MEM GATE: no limit readable (no STUDIO_MEM_MB, no cgroup limit, no MemAvailable); not gating',
+                  file=_sys.stderr, flush=True)
+            return
+        allow = lim * headroom
+        passed = est <= allow
+        print('shade1 MEM GATE%s: need %.0f MB (%d original + %d resampled points, %dx%d ss=%d) against an allowance of %.0f MB '
+              '(%.0f%% of %.0f MB read from %s) -> %s' % (
+                  '' if attempt == 0 else ' (re-read)', est, n_orig, n_new, W, H, ss, allow, 100 * headroom, lim, src,
+                  'pass' if passed else 'OVER'), file=_sys.stderr, flush=True)
+        if passed: return
+        if attempt == 1 or not live_reading(src) or retry_wait <= 0: break
+        print('shade1 MEM GATE: %.0f MB over the allowance on the first reading; waiting %.0f s and re-reading %s before refusing'
+              % (est - allow, retry_wait, src), file=_sys.stderr, flush=True)
+        time.sleep(retry_wait)
+        lim, src = _mem_limit_mb_src()
+    # --- refused on both readings: name the way out from the same estimate that refused this frame
+    _hist = ('' if (first_lim, first_src) == (lim, src) or first_lim is None
+             else ' The first reading was %.0f MB from %s.' % (first_lim, first_src))
     fixed = MEM_BASE_MB + W * H * ss * ss / 1e6 * MEM_PER_MPX_MB + n_orig * MEM_PER_POINT_B / 2 ** 20
     room = lim * headroom - fixed
     sugg = int(max(room, 0) * 2 ** 20 / MEM_PER_POINT_B)
@@ -1634,11 +1677,16 @@ def _check_memory(parts, bud, W, H, ss, point_budget, mem_limit_mb=None, headroo
                        min(sugg, point_budget), point_budget, side_ok, side_ok, ss, W, H,
                        ('%d' % ss_ok) if ss_ok else 'none'))
     import sys as _sys
-    print('shade1 REFUSED: estimated peak %.0f MB (%d original + %d resampled points, %dx%d ss=%d) against %.0f MB available; '
-          'limit is the %s' % (est, n_orig, n_new, W, H, ss, lim, limit_is), file=_sys.stderr, flush=True)
+    print('shade1 REFUSED: estimated peak %.0f MB (%d original + %d resampled points, %dx%d ss=%d) against %.0f MB available '
+          '(read from %s, %s); limit is the %s' % (
+              est, n_orig, n_new, W, H, ss, lim, src,
+              ('re-read after %.0f s' % retry_wait) if live_reading(src) else 'not a live reading, so no re-read',
+              limit_is), file=_sys.stderr, flush=True)
     raise RenderBudgetError('shade1: estimated peak %.0f MB (%d original + %d resampled points, %dx%d at ss=%d) exceeds %.0f%% of the %.0f MB '
-                            'available. REFUSED rather than risk a silent SIGKILL. %s' % (
-        est, n_orig, n_new, W, H, ss, 100 * headroom, lim, way_out))
+                            'available (read from %s%s).%s REFUSED rather than risk a silent SIGKILL. %s' % (
+        est, n_orig, n_new, W, H, ss, 100 * headroom, lim, src,
+        (', re-read after %.0f s' % retry_wait) if live_reading(src) else ', not a live reading so no re-read',
+        _hist, way_out))
 
 
 def screen_pitch_stats(v, cam, W, H, ss, block=32, max_pts=1_000_000):
