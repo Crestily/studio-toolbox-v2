@@ -11,8 +11,12 @@ from mass1 import ellipsoid as E
 # its longest radius, the perpendicular direction it bends along is its second-longest, the taper is a fixed fraction and
 # the bend amplitude a fixed fraction of its smallest radius. No per-mass tuning, no table of numbers for this face.
 PRIM = os.environ.get('MSC_PRIM', '0') == '1'
-PRIM_K = float(os.environ.get('MSC_PRIM_K', '0.35'))
-PRIM_B = float(os.environ.get('MSC_PRIM_B', '0.60'))
+# THE TERMS ARE DISTANCES, NOT FRACTIONS. Measured at 04:55: a 35% taper is 25 mm on the cranium (70 mm radius) and 1.7 mm
+# on a 5 mm mass, so one rule boxed the vault and barely touched the small masses. A form at a surface is a distance, so the
+# taper is PRIM_D mm of radius change along the mass's own axis (k = PRIM_D / r_axis) and the bend is PRIM_DB mm.
+PRIM_D = float(os.environ.get('MSC_PRIM_D', '3.0')) / 1000.0     # absolute taper distance, mm
+PRIM_DB = float(os.environ.get('MSC_PRIM_DB', '2.0')) / 1000.0    # absolute bend, mm
+PRIM_FRAC = float(os.environ.get('MSC_PRIM_FRAC', '0.18'))        # and never more than this fraction of the mass's own axis
 if PRIM:
     _E0 = E
     def E(*a, **kw):
@@ -21,8 +25,12 @@ if PRIM:
         perp = [i for i in range(3) if i != ax]
         sa = perp[int(np.argmax(rr[perp]))]
         kw = dict(kw)
-        kw.setdefault('prof', (ax, PRIM_K))
-        kw.setdefault('bend', (ax, sa, PRIM_B * float(rr.min())))
+        # THE SMALLER OF THE TWO, so a 70 mm cranium gets the fixed distance and a 5 mm mass gets a gentle relative one and
+        # nothing is asked to deform by more than PRIM_FRAC of its own size. The ear is the test case: it is a compound of
+        # small masses, and an uncapped distance broke it at 04:55.
+        rax = max(float(rr[ax]), 1e-6)
+        kw.setdefault('prof', (ax, min(PRIM_D, PRIM_FRAC * rax) / rax))
+        kw.setdefault('bend', (ax, sa, min(PRIM_DB, PRIM_FRAC * rax)))
         return _E0(*a, **kw)
 
 HEAD_OFF = {t.strip() for t in os.environ.get('MSC_HEAD_OFF', '').split(',') if t.strip()}   # bisection switch: zygomatic / buccal
@@ -300,7 +308,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_K) + str(PRIM_B) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -564,12 +572,15 @@ def _head(h, ears=True):
         import hashlib as _hl
         print('form terms derived from the head (%d): %s' % (len(_FORM_CACHE[0]), _hl.md5(repr([(round(t[0],6), round(t[1],6), round(t[2],6), round(t[3],6), round(t[4],6)) for t in _FORM_CACHE[0]]).encode()).hexdigest()[:8]))
     _wd = os.environ.get('MSC_SLABDIR') or None
-    if _wd and ((FORM and _FORM_CACHE[0] is not None) or CURV_ALL):
+    if _wd and (PRIM or (FORM and _FORM_CACHE[0] is not None) or CURV_ALL):
         # THE CHUNKS MUST BELONG TO THIS FIELD. slab1's plan identity carries the grid, not the field, so two different
         # terms on the same grid would share chunks: measured at 04:29, five chunks built with a typed-in term were
         # reused for a measured one. The term's own signature is part of the directory instead.
         import hashlib as _hl
-        _sig = _hl.md5(repr([(round(t[0],6), round(t[1],6), round(t[2],6), round(t[3],6), round(t[4],6)) for t in _FORM_CACHE[0]]).encode() if FORM else b'curv_all').hexdigest()[:8]
+        if PRIM: _payload = repr(('prim', PRIM_D, PRIM_DB, PRIM_FRAC)).encode()
+        elif FORM: _payload = repr([(round(t[0],6), round(t[1],6), round(t[2],6), round(t[3],6), round(t[4],6)) for t in _FORM_CACHE[0]]).encode()
+        else: _payload = b'curv_all'
+        _sig = _hl.md5(_payload).hexdigest()[:8]
         _wd = os.path.join(_wd, _sig)
     V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post, slabs=int(os.environ.get('MSC_SLABS', '1')), term=(None if _DERIVING[0] else (_form if FORM else (_curv_all if CURV_ALL else None))), workdir=_wd)
     V = _lower_lip_swelling(V, F, mx, zc=-0.0612 - MOUTH_DZ)

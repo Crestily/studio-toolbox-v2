@@ -1222,3 +1222,15 @@ WHY, and it is a units error rather than a tuning error: the taper is a FRACTION
 cranium (70 mm radius) 35% is a 25 mm change and on a 5 mm mass it is 1.7 mm. A form term should be a fixed DISTANCE at
 the surface, not a fraction of the primitive: k = d / r_axis with d about 3 mm gives the cranium 4% and a 5 mm mass 60%.
 That is the next build, and it is one line.
+
+## 04:57 THE RULE, THIRD FORM: min(distance, fraction) - AND THE PRIM PARAMETERS NOW KEY THE CHUNKS
+
+Parent's addition at 04:55, taken as given: a pure fixed distance wrecks the small masses (3 mm on a 5 mm mass is 60%),
+and the ear is a compound of small masses, which is why it broke. So the taper distance is min(PRIM_D 3 mm,
+PRIM_FRAC 0.18 * the mass's own axis) and the bend is min(PRIM_DB 2 mm, 0.18 * axis): a 70 mm cranium gets the fixed
+distance, a 5 mm mass gets 0.9 mm, and nothing is asked to deform by more than a fifth of its own size.
+
+AND A FAULT CAUGHT BEFORE IT BIT: the chunk signature covered the FORM and CURV terms but not the PRIM parameters, so the
+three slabs built at 04:55 with the uncapped rule would have been stitched silently into a build of the capped one. The
+signature now covers PRIM_D, PRIM_DB and PRIM_FRAC, and the uncapped directory is deleted rather than left to be found
+later. That is the fourth fault of the night in the same family: a key that names some of the inputs.
