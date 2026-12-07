@@ -1789,3 +1789,17 @@ MSC_NOSE_WALL=1 MSC_SLABS=10 MSC_SLABDIR=/tmp/slab_<name>
 With it the baseline hits all ten cached slabs and returns the identical 144,083 vertices with no field
 evaluated, so the baseline is free. A full build is ten minutes here and must be sliced into 105-second calls;
 MSC_SLABDIR is what makes it resumable (without it workdir is None and nothing is kept).
+
+## 07:40 - the sweep build, and the check the dihedral table cannot make
+
+MSC_ALA_ONE=1 (default off): the ala ellipsoid is not added at all. After the fuse, _ala_one() displaces the surface
+along the vertex normal by ALAR_A * exp(-((q - ALAR_Q0)/ALAR_W)^2), q being the ala's own normalised ellipsoid radius,
+peak 3 mm at q 0.55 with width 0.55. The falloff is a tail in radius, so its border lands on surface that is already
+smooth: there is no junction to blend. The alar crease stays a groove cut inside the swell - the mouth-line pattern.
+
+THE CHECK THE DIHEDRAL TABLE CANNOT MAKE (parent, 07:38): a normal-direction swell is purely ADDITIVE, it can push
+surface out but never undercut. A real ala reads as a wing partly through the shadow line UNDER it, where the wing
+overhangs the nostril sill. If the swell fills that in, the crease table reads excellent and the ala becomes a bulb -
+a soft nose instead of a defined one, and the probe cannot see it. So every frame of this build is read for the dark
+line under the wing, and if it is gone the answer is NOT more amplitude: it is keeping a groove under the wing as
+well as the crease in front of it.
