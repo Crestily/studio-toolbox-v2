@@ -1407,7 +1407,7 @@ def _demand_and_cover(parts_idx, parts, cam, W, H, ss, sample_px):
         # DILATE BEFORE IT BECOMES tri_mask. A triangle that loses the coarse visibility test gets no sample, so its
         # pixels keep the background and read as grey specks along every grazing edge. demand below is computed from the
         # undilated vt, so the allocation does not move.
-        vis[i] = _dilate_faces(mask, parts[i]['faces'], rings=2)
+        vis[i] = _dilate_faces(mask, parts[i]['faces'], rings=int(os.environ.get('STUDIO_VIS_RINGS', '2')))
         demand[i] = float((r['area'][vt] / (sample_px * r['zmin'][vt] * sc / Hf) ** 2).sum())
     return demand, cover, vis
 
