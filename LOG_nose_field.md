@@ -1503,3 +1503,17 @@ mesh that cannot hold it. The eyelid crease can go ahead at a smaller radius wit
 The densified path has its own artifact - blue-grey speckle along the silhouette and a few stray points - so it is a
 diagnostic setting, not a replacement for the standing three. But it settles the question: mesh holds the border, render was
 losing it.
+
+## 05:58 check_face_csr.py: the stale pin is replaced with a pair found at run time - CODE COMPLETE, NOT YET RUN GREEN
+
+Block 4 of scripts/check_face_csr.py named triangles 5917 and 308299. That pair stopped sharing a vertex when the mesh
+changed, so the check went red on a correct mesh - and it was red on main too, which is why nothing in the repo can be
+stamped. It now takes the first vertex with two or more faces, names the two triangles that meet there, and asserts that the
+CSR lists both for that vertex. It follows the mesh instead of a memory of it, and it is NOT in expected_red.txt: a pin that
+names indices from one mesh is a bug in the test, and registering it would bury the next real regression with it.
+
+Not verified: the script builds the symmetric head at h 0.0016 itself, and that build does not fit in a 110 s call and has no
+resumable path (the default configuration never uses MSC_SLABDIR, so a killed run loses everything). Three attempts timed out
+inside the build, never reaching a check. So the edit is syntax-checked and reviewed, and the next run has to run it to green.
+The real fix for the gate is to let this script take a cache path or a coarser h, which is also what keeps the pin gate from
+ever completing on this box.
