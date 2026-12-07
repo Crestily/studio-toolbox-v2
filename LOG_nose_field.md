@@ -2361,6 +2361,21 @@ must keep the rings' ball-riding behaviour or the corner opens again.
 
 The result stands as measured: one surface fixes the seam where the surface is flat and exposes a rim where it is not.
 
+## RULE: a flat wall thinner than a cell is not built at all; a rounded one of the same size survives (Dec 7, 12:51)
+
+Measured on the lid drape, three meshes at h 1.7 mm. Ten tube rings of 0.62 mm radius: folds 487 over 100 deg. One flat
+lens 1.24 mm thick: 2652. One shell with a 1.24 mm wall: 2652-class, 13035 edges over 35 deg.
+
+The wall and the tube are the same thickness. The tube survives because a capsule is curved, so marching cubes still has
+a curved iso-surface to place vertices on; a flat wall has no curvature to hang a surface on and aliases into slivers.
+So the cell-size rule has a second half, and it is the half that decides whether a sheet can exist at all:
+
+  a FEATURE thinner than a cell must be ROUNDED to survive; a FLAT one thinner than a cell is not built at all.
+
+Consequence for every sheet in this head: a sheet is a flat thing by nature, so a sheet's thickness is a fuse-density
+requirement before it is a shape decision. At h 1.7 mm nothing flat under about 2 cells (3.4 mm) will come out; at
+0.43 mm the floor is about 0.9 mm. The refine runs after the fuse and cannot rescue what the fuse never resolved.
+
 ## The shell term: built, measured, and it is sub-cell - sheet parked at 0, the ladder stays (Dec 7, 12:50)
 
 mass1.shell(center, radii, thickness) is new: the set of points within thickness/2 of an ellipsoid's surface, |d| - t/2
