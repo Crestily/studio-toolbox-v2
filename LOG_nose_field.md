@@ -1234,3 +1234,19 @@ AND A FAULT CAUGHT BEFORE IT BIT: the chunk signature covered the FORM and CURV 
 three slabs built at 04:55 with the uncapped rule would have been stitched silently into a build of the capped one. The
 signature now covers PRIM_D, PRIM_DB and PRIM_FRAC, and the uncapped directory is deleted rather than left to be found
 later. That is the fourth fault of the night in the same family: a key that names some of the inputs.
+
+## 05:06 RULE v3 (CAPPED) MEASURED: SAFE AND NEARLY INERT, SO THE USEFUL SETTING IS BETWEEN v1 AND v3
+
+  rule                                   verts     p50   joins   join band   corr      p90    max
+  committed                              144,087   1.2   10.7%    2.2%      0.64@11   6.6    170.6
+  v1  35% of axis, uncapped              148,204   1.2   15.8%    4.0%      0.70@4-6  8.3    349.9
+  v3  min(3 mm, 18% of axis)             144,346   1.2   11.5%    2.7%      0.67@5-6  6.8    254.5
+
+Region p50 committed -> v3: brow 4.4 -> 4.5, chin 4.6 -> 4.7, cheek 3.8 -> 3.9, upper lip 11.5 -> 13.7, nose 7.2 -> 6.9,
+forehead 2.3 -> 2.4, cranium 2.1 -> 2.1.
+
+The frames say the same thing the numbers do: v3's three-quarter view is the committed head with the cheek plate back, and
+its ear and vault are intact. v1 removed the cheek plate and broke the vault and the ear. The effect that fixed the cheek
+was the over-strong taper, so the useful setting is between them: v4 tests PRIM_FRAC 0.25 with PRIM_D 4 mm, with the ear
+and the vault facet as the acceptance test. If 0.25 boxes the vault, the next rule is a taper scaled by the DISTANCE FROM
+THE JOIN rather than by the mass's own size, which is a different rule and should be tested rather than argued.
