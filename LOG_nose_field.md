@@ -1686,3 +1686,20 @@ order a stranger notices them:
 Estimate given to the parent: five or six builds, 1.5 to 2.5 hours if each lands first time, so not before the 08:00
 handover. Target for 08:00: the nose as one surface at the right width, which removes the largest fault and one of the
 two objective proportion failures.
+
+## 07:00 - the dorsum as one swept chain: no visible change, and the nose's proportions are already in band
+
+NOSE_TUBE replaces the thirteen-sphere dorsum chain with one capsule chain (25 points, radius 4.0 to 9.0 mm along the
+same chord). Cache /tmp/head_cache_nose1.npz, 143586 verts. Result: INVISIBLE. Nose front -114.1 mm on both builds, the
+6M frames are indistinguishable, so the chain was already smooth at those radii and the hard crease line down each side
+of the nose is NOT the chain. Gate kept, default off. The crease is the nose-to-cheek join or a carve's edge; not yet
+measured which.
+
+THE PROPORTIONS ARE IN BAND, measured at the alar level (z -0.036 to -0.026, y < -0.090): alar breadth 36.8 mm, and
+against the 62 mm interpupillary distance nose_over_ipd 0.593. The 34-38 band and the 0.54-0.62 band both hold. head_norms'
+49.29 and 0.80 were measured on an older geometry; the alar masses moved since. So the nose is a FORM problem now, not a
+proportion problem.
+
+ALSO: the 6M splat artifact is not confined to the outer silhouette. It shows as grey-blue blobs along the nose's
+sidewall, well inside the frame, wherever the surface is nearly edge-on. Consistent with the survey lane's radius-1
+plus-kernel diagnosis.
