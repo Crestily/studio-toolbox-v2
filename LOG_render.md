@@ -583,3 +583,34 @@ the zones want to be built there, from the same (x, z) frame, gated on a forward
 core/shade1.py as a new `zones` kwarg of per-point masks with a tint and a strength. Cheeks and nose tip are a broad
 falloff around the same anchors; sockets, nasolabial folds and the brow line can come from the ambient occlusion factor
 that shade() already computes. Nothing there needs a texture map.
+
+## 16:27 - adaptive splat density: the 2x speckle is a density problem and the renderer already had the fix
+
+Camera-adaptive spacing was implemented and measured rather than designed: `render_parts` already resamples any part
+that carries faces at the projected pixel footprint (0.9 ss px) and ignores that part's metre spacing. The face part
+in `scenes/skin_face.py` is pre-sampled to a 1.27M point cloud at a fixed 0.5 mm and passes no faces, so the pixel rule
+never applied to it. Feeding the same camera the same geometry as a mesh part isolates the whole effect.
+
+800x800, ss=2, eye-disc census (`/tmp/base.py` mask), wall clock = `render_parts` only, commit b4e2a345:
+
+| path | view | shadow | dark px | face px | wall |
+|---|---|---|---|---|---|
+| cloud (shipped) | 2x | ON | 24196 | 604663 | 13.1 s |
+| cloud (shipped) | 2x | OFF | 1032 | 607627 | 12.1 s |
+| pixel rule (mesh) | 2x | ON | 298 | 610200 | 13.2 s |
+| pixel rule (mesh) | 2x | OFF | 141 | 609391 | 12.2 s |
+| cloud (shipped) | full | ON | 631 | 326094 | 12.8 s |
+| cloud (shipped) | full | OFF | 598 | 326094 | 12.0 s |
+| pixel rule (mesh) | full | ON | 703 | 323147 | 13.0 s |
+| pixel rule (mesh) | full | OFF | 600 | 323147 | 11.9 s |
+
+2x: 24,196 -> 298 (81x fewer); shadow-added dark pixels 23,164 -> 157. Cost: +0.1 s at 2x, +0.2 s at full face.
+Full face: 631 -> 703, i.e. not improved, because at full face the cloud is already denser (its points measure 0.66 ss px
+apart) than the 1.0 px resample the budget relaxes to. The full-face residual is shadow-map bias, not density.
+
+Unseparated: the mesh splat is 1 px while a cloud splat follows the measured pitch up to a 4 px ceiling, so part of the
+81x is radius, not placement. Not worth a run now that the count is below the shadow-off count.
+
+Shipping it is a scene change, not a renderer change: `scenes/skin_face.py` must pass `verts=m.R.V, faces=m.R.F` for the
+face instead of the sampled cloud. `_vertex_normals` in `shade1` now derives normals from the faces, so those two keys
+are the whole edit. Frames: `ad_lid2x_pair.png` (2x, cloud | mesh), `ad_face_pair.png`, `ad_cheek_pair.png`.
