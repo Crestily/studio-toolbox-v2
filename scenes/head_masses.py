@@ -281,7 +281,14 @@ LID_BD = float(os.environ.get('MSC_LID_BD', '6.0')) / 1000.0    # mm: and below 
 #                                                                  centre minus its 1.8 mm roll radius. So 5.8 / 7.8 put the
 #                                                                  aperture's edges at the fissure's 4.0 / 6.0 mm and leave
 #                                                                  the eye-slot carve (2.0 mm) cutting nothing but socket wall.
-LID_BALL = int(os.environ.get('MSC_LID_BALL', '0'))    # 1: the lid sheet rides the GLOBE (offset sphere), not a flat plane    # mm: + moves both eyes BACK into the socket
+LID_BALL = int(os.environ.get('MSC_LID_BALL', '0'))
+LID_TUBE = int(os.environ.get('MSC_LID_TUBE', '0'))          # 1: the margin is ONE closed capsule chain, not a ring of balls
+LID_TR = float(os.environ.get('MSC_LID_TR', '1.6')) / 1000.0  # mm: the roll's radius at the middle of the margin
+LID_TRC = float(os.environ.get('MSC_LID_TRC', '1.9')) / 1000.0  # mm: and at the corners, where the lids meet
+LID_RINGS = int(os.environ.get('MSC_LID_RINGS', '6'))          # rings in the lid sheet, margin first
+LID_SAMPLES = int(os.environ.get('MSC_LID_SAMPLES', '30'))     # spheres per ring
+LID_STEP = float(os.environ.get('MSC_LID_STEP', '2.2')) / 1000.0    # mm: radial step between rings
+LID_BSTEP = float(os.environ.get('MSC_LID_BSTEP', '2.4')) / 1000.0  # mm: how fast the ring grows in height    # 1: the lid sheet rides the GLOBE (offset sphere), not a flat plane    # mm: + moves both eyes BACK into the socket
 
 
 def eye_center(s, a=None):
@@ -360,7 +367,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(EYE_Y) + str(LID_BALL) + str(LID_BU) + str(LID_BD) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(M1_AUP) + str(M1_ZUP) + str(M1_SZUP) + str(M1_ALO) + str(M1_ZLO) + str(M1_SZLO) + str(M1_PH) + str(M1_PHW) + str(M1_PZ0) + str(M1_PZ1) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + str(CURV) + str(CURV_ALL) + str(FORM) + str(FORM_K) + str(_DERIVING[0]) + str(PRIM) + str(PRIM_D) + str(PRIM_DB) + str(PRIM_FRAC) + str(BULGE) + str(BULGE_F) + str(JOINFILL) + str(JOINL) + str(JOIN_MM) + str(EYE_Y) + str(LID_BALL) + str(LID_TUBE) + str(LID_TR) + str(LID_TRC) + str(LID_RINGS) + str(LID_SAMPLES) + str(LID_STEP) + str(LID_BSTEP) + str(LID_BU) + str(LID_BD) + str(MOUTH1) + str(M1_A) + str(M1_HW) + str(M1_Z) + str(M1_SZ) + str(M1_G) + str(M1_GZ) + str(M1_B) + str(M1_BW) + str(M1_AUP) + str(M1_ZUP) + str(M1_SZUP) + str(M1_ALO) + str(M1_ZLO) + str(M1_SZLO) + str(M1_PH) + str(M1_PHW) + str(M1_PZ0) + str(M1_PZ1) + str(CURV_A) + str(CURV_L) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -526,14 +533,31 @@ def _head(h, ears=True):
         # lower lid sits at the iris's bottom edge. The canthi taper past the globe's limb (13.0 > 12.5), which is why
         # the corners are lid meeting lid and the middle is eyeball. Each ring outward grows the ellipse and steps the
         # whole curve back in y, so the sheet drapes back into the brow above and the cheek below instead of floating.
-        for _k in range(0 if NOLID else 6):
-            _A = 0.0130 + 0.0022 * _k
-            _Bu = LID_BU + 0.0024 * _k
-            _Bd = LID_BD + 0.0024 * _k
+        if LID_TUBE and not NOLID:
+            # THE MARGIN IS ONE SURFACE, NOT A RING OF BALLS. Thirty spheres round the margin leave a row of scallops that
+            # survives densification, because the scallops are geometry: a sphere every 1.9 mm with a 1.8 mm radius is a
+            # beaded edge by construction. This is one closed capsule chain along the same margin curve, radius per point
+            # (thicker at the corners where the lids meet, thinner over the iris), so the edge is a continuous roll.
+            _pts, _rad = [], []
+            _NT = 96
+            for _i in range(_NT):
+                _t = 2 * np.pi * _i / float(_NT)
+                _B = LID_BU if np.sin(_t) >= 0 else LID_BD
+                _dx = 0.0130 * np.cos(_t) - 0.0015; _dz = _B * np.sin(_t)
+                _rr = float(np.hypot(_dx, _dz)); _ang = float(np.arcsin(min(_rr / EYE_R, 1.0)))
+                _sc = 1.0 + 0.12 * np.sqrt(max(1.0 - _ang / 0.51, 0.0))
+                _yy = -np.sqrt(max(EYE_R ** 2 - _rr ** 2, 0.0)) * _sc - LID_CLR
+                _pts.append(_ec + np.array([_dx, _yy, _dz]))
+                _rad.append(LID_TRC if abs(np.cos(_t)) > 0.80 else LID_TR)
+            add(mass1.tube(np.array(_pts), np.array(_rad), closed=True), 0.002)
+        for _k in range(0 if NOLID else LID_RINGS):
+            _A = 0.0130 + LID_STEP * _k
+            _Bu = LID_BU + LID_BSTEP * _k
+            _Bd = LID_BD + LID_BSTEP * _k
             _dy = -0.0080 + 0.0016 * _k
             _r = 0.0018 + 0.0005 * _k
-            for _i in range(30):
-                _t = 2 * np.pi * _i / 30.0
+            for _i in range(LID_SAMPLES):
+                _t = 2 * np.pi * _i / float(LID_SAMPLES)
                 _B = _Bu if np.sin(_t) >= 0 else _Bd
                 _dx = _A * np.cos(_t) - 0.0015; _dz = _B * np.sin(_t)
                 if LID_BALL:

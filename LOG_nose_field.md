@@ -1611,3 +1611,30 @@ The sheet is 30 spheres per ring at 1.8-4.3 mm radius and the rings are 2.2 mm a
 little balls and the lid surface above it is lumpy. That is the same class of fault as the lower lip's chewed border and
 it is the next thing to fix in the lid: more samples round the ring, a smaller radial step, and a roll that turns back
 on itself rather than stopping.
+
+## 06:33 - mesh or render, per fault, and the margin as one continuous roll
+
+The parent's question was whether each fine-edge fault is mesh or render, because a standing 800 px frame throws geometry
+away (splat radius capped) and a fault that disappears at a bigger budget is the renderer's, not the mesh's. Same cache
+(/tmp/head_cache_lid2.npz), same camera, 1.1M points against 6M:
+
+- LOWER LIP BORDER: RENDER. Speckle and holes at 1.1M, smooth and continuous at 6M. The lip mesh is clean. Building lip
+  geometry to fix the chewed border would have been a build on the wrong object.
+- LID MARGIN: MESH, with a little render on top. The iris's upper edge is stepped at 1.1M AND still stepped at 6M, so the
+  scallops are geometry: 30 spheres at 1.8 mm radius every 1.9 mm is a beaded edge by construction.
+
+Consequence: every standing frame tonight is slightly pessimistic about fine edges, so fine-edge defects read off them are
+suspect. The gross faults (plates, slab, corduroy, bare ball) are far above that scale and unaffected.
+
+THE CONTINUOUS VERSION FIRST, as ordered. core/mass1.py has the primitive: `tube(points, radius, closed=True)` is a
+closed capsule chain with a radius per point. The margin is now one continuous roll swept along the margin curve - 96
+points, 1.6 mm over the iris, 1.9 mm at the corners - instead of a ring of 30 balls. Gate MSC_LID_TUBE, keyed.
+
+lid4 (tube replacing the margin ring, cache /tmp/head_cache_lid4.npz, 143487 verts): the beaded edge is GONE - the iris is
+cut by a continuous curve instead of a row of scallops - but the aperture opened up (sclera 1709/1824 -> 2233/2186, iris
+1520/1500 -> 1430/1379, white share 53 -> 61 percent) and a row of white PINHOLES appeared above the margin, which the
+densified frame shows as a cluster of dots. Both are the same cause: the sphere rings started at k=1, so the sheet's
+first ring no longer overlapped the roll and left a gap.
+
+lid5 (rings start at k=0 again, so the tube sits over the beaded ring and hides it): building. If it lands, its numbers
+go in the next section. Slabs are resumable in /tmp/slab_lid5.
