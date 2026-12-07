@@ -849,3 +849,33 @@ AN ANALYTIC CREASE IS FREE. A 40-capsule distance-to-curve term (the crease as a
 in a mesh) costs 0.266 s per 100,000 points, 5.8% of one union evaluation; throughput 20,644 vs 21,845 evaluations/s.
 So a border carried in the field is exact at any resolution and costs nothing. The mesh path cannot use that: it
 samples the field, so the crease is quantised by h whatever it costs. That is the whole difference.
+
+## THE CULL WORKS AND THE TRACER LIES: WHAT IS MEASURED SO FAR (03:50)
+
+scripts/raymarch_boxes.py, raymarch_rayfields.py, raymarch_trace.py, raymarch_shade.py. 800 x 800, the committed
+union of 451 masses, no mesh, no point cache, same camera as scenes/skin_face.py.
+
+THE CULL, MEASURED. Per-field bounding boxes from a 44^3 sample of each field (3.7 s). Slab test of 640,000 camera
+rays against all 451 boxes: fields a ray can reach - median 1, mean 2.95, p10 0, p90 8, p99 14, max 20; 73.9% of
+rays hit at least one box. So the cull leaves about THREE fields per ray instead of 451, which is the whole
+argument: the cost is the field count, and a ray only ever sees the handful of masses in front of it.
+
+TIMING AT 800 x 800, one view: ray->field lists 35.8 s; march 58.7 s at mean 18.3 steps (max step 3 mm, 60-step
+cap, 39,400 rays hit the cap); normals by central differences 2.2 s. Total 97 s for one field-only view, no build.
+With the analytic crease term (56 capsules on the lid loop) the march alone went 18.3 -> 53.0 s in the earlier
+no-bisection run, i.e. the crease costs about 3x the march and the full crease frame did not fit a 120 s call.
+
+WHAT IS WRONG WITH THE FRAME, so nobody mistakes it for the head. The image is NOT the committed face: it shows
+flat panels across the cheeks and temples whose edges are axis-aligned in the image, i.e. BOX FACES being shaded as
+surfaces, and the head reads far coarser than the mesh render. Two faults found, neither fixed:
+1. THE BOXES ARE SAMPLED, NOT ANALYTIC. A 44^3 grid is 7.9 mm, so any mass thinner than a cell gets a degenerate or
+   wrong box and drops out of the cull entirely. The boxes must come from the primitive parameters (centre, radii,
+   tube polyline), which means mass1.E has to expose them.
+2. FALSE HITS AT BOX ENTRY. Starting each ray 6 mm before its first box entry changed the hit count by 0.2%
+   (331,879 -> 331,075), so the panels are not the start position. Next test: colour the frame by the step index and
+   by |d| at the hit, which will show whether the hit is a box face or a fillet_union of a partial subset being
+   negative where the true union is positive (a partial union ADDS material in creases, so it can read inside).
+3. The 451-field Python loop costs about 1.1 s per step and dominates the march; an inverted index would cut it.
+
+Honest status: the cull's numbers are the finding and they are good; the tracer is not yet producing a frame that
+can be shown as the head. Do not present the current PNG as the committed face.
