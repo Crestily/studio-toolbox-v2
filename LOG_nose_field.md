@@ -383,3 +383,23 @@ blade was the CROSS-SECTION: a 4 mm half-round ridge at the root, whose sides fa
 dorsum. The chain now grows an extra 2.2 mm of radius through the middle (sin pi t), which widens the upper and middle
 dorsum by 2.4 and 1.5 mm without touching the front line or the tip. Widening was done in x and z only; every front y
 value is within 0.2 mm of where it was, so the straightness is intact.
+
+## Philtrum as a falloff, and what the mandible is made of (18:26)
+
+PHILTRUM: two chains of 2.2 mm spheres are under the mesh floor (1.6 mm cells, 2.5 mm clean roll), so they could only ever
+read as bumps sitting on the surface. They are now two ridges in the surface itself, 1.6 mm proud, 8 mm apart, dying to
+zero at the nose base, at the vermilion border and sideways (sin pi t taper x gaussian lateral). The lower lip's falloff
+is also tighter, 3.8 -> 3.3 mm, so the valley between the two crests is a crease rather than a smooth dip.
+
+WHAT THE MANDIBLE IS MADE OF, asked before building anything on it, as instructed:
+  mandible body   one ellipsoid, (36, 50, 41) mm at y -43 mm, rotated -16 deg, fillet 0.026
+  jaw angles      one ellipsoid a side, (11, 34, 22) mm at x +-31 mm, fillet 0.020
+  masseter fill   one ellipsoid a side, (11, 30, 30) mm, fillet 0.030
+  neck            mass1.column, a swept profile, fillet 0.030 into the head
+  chin            NOTHING OF ITS OWN. The chin is the front of the mandible body ellipsoid.
+So the answer to "will it fight me" is yes, and for a reason that is measurable: the blends between the mandible, the
+masseter fill and the neck are 20-30 mm radii, and the jaw angle is only about 25 mm of turn. A fillet wider than the
+form it is blending does not soften the form, it deletes it. There is no jawline because there is no edge left to be one.
+The chin has no form because it is the end of an ellipsoid, which has no menton, no protuberance and no labiomental
+sulcus. Both are the falloff problem again: the chin and the jaw angle have to be displacements of the mandible's own
+surface, and the fillet between mandible and neck has to come down under about 8 mm before a jaw angle can exist at all.

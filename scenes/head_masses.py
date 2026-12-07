@@ -137,13 +137,9 @@ def _head(h, ears=True):
     # the upper lip's own surface is at -105 by z -38, so the last sphere of each column sat 6 mm behind the lip and
     # read as a bead ON the lip rather than as a ridge running into it. The chain now sweeps forward with the lip all
     # the way through the border and grows as it goes, so the column becomes the lip's crest instead of ending on it.
-    for sg in (1, -1):
-        for _i in range(15):
-            _t = _i / 14.0
-            _z = -0.0495 + 0.0115 * _t
-            _y = -0.0900 + 0.0046 * _t
-            _r = 0.0012 + 0.0010 * np.sin(np.pi * _t)
-            add(E((mx * 0.5 + sg * 0.0040, _y, _z), (_r, _r, 0.75 * _r)), 0.0015)
+    # THE PHILTRUM IS A FALLOFF TOO. Two ridges of 2.2 mm radius were under the mesh floor, so they could only ever read as
+    # bumps on the surface - a mass ending where the surface does not. Built in _philtrum_swelling below: two ridges 8 mm
+    # apart, 1.6 mm proud, dying to zero at the nose base and again at the vermilion border, and to zero sideways.
     add(E((mx, -0.0893, -0.0516), (0.0040, 0.0046, 0.0032), (0, mr, 0)), 0.003)                # tubercle: the upper lip's centre stands proud, and the dip of the bow sits either side of it
     # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
     # (lid bulk ellipsoid removed: the sheet below is the lid, not a rim on a rim)
@@ -237,10 +233,11 @@ def _head(h, ears=True):
     V, F = mass1.fillet_fuse([f for f, _ in J], [r for _, r in J], h=h, carve=carve, post=post)
     V = _lower_lip_swelling(V, F, mx)
     V = _upper_lip_swelling(V, F, mx)
+    V = _philtrum_swelling(V, F, mx)
     import multiscale1; return multiscale1.weld_short(V, F, 0.15 * h)
 
 
-def _lower_lip_swelling(V, F, mx, A0=0.0055, xc=0.0314, zc=-0.0612, sz=0.0038):
+def _lower_lip_swelling(V, F, mx, A0=0.0055, xc=0.0314, zc=-0.0612, sz=0.0033):
     """The lower lip as a displacement of the muzzle's own surface. Peak 5.5 mm on the crest, zero at the border above,
     the sulcus below and the commissures, and the crest line falls 2.2 mm at the corners the way the tube's axis did.
     Displaced along the vertex normal, so the swelling follows the surface it belongs to."""
@@ -256,6 +253,21 @@ def _lower_lip_swelling(V, F, mx, A0=0.0055, xc=0.0314, zc=-0.0612, sz=0.0038):
     front = np.clip((-y - 0.070) / 0.012, 0.0, 1.0)                # the front of the head only
     d = A0 * ax * az * front
     return V + n * d[:, None]
+
+
+def _philtrum_swelling(V, F, mx, A0=0.0016, sep=0.0040, z0=-0.0495, z1=-0.0380, sx=0.0017):
+    """The philtrum as two ridges in the surface itself: 1.6 mm proud, 8 mm apart, dying to zero at the nose base, at the
+    vermilion border and sideways. No mass, so no end for the eye to find."""
+    n = np.zeros_like(V)
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    for i in range(3): np.add.at(n, F[:, i], fn)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    x, y, z = V[:, 0] - mx, V[:, 1], V[:, 2]
+    t = np.clip((z - z0) / (z1 - z0), 0.0, 1.0)
+    taper = np.sin(np.pi * t) ** 0.7
+    lateral = np.exp(-((np.abs(x) - sep) / sx) ** 2)
+    front = np.clip((-y - 0.070) / 0.012, 0.0, 1.0)
+    return V + n * (A0 * taper * lateral * front)[:, None]
 
 
 def _upper_lip_swelling(V, F, mx, A0=0.0048, xc=0.0311, zc=-0.0530, sz=0.0029):
