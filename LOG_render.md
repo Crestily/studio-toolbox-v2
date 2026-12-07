@@ -1143,3 +1143,23 @@ both to core/shade1.py only (no pixel path touched):
 Verified on the three paths: pass (audit line above), live reading over allowance (two readings, refusal naming the
 points as the limit and the largest budget and side that fit), fixed STUDIO_MEM_MB=300 (no re-read, refusal naming the
 frame as the limit). The refusal message keeps the way-out computation it already had.
+
+## STUDIO_SPLAT_JITTER now defaults to 4: the delivered frame is the measured frame
+
+Main's call, and the reason is consistency rather than speed. The geometry lane measures and delivers frames; a good
+instrument left behind an env var gets forgotten on one side of a comparison, and a frame rendered at N=1 measured
+against a frame at N=4 is a comparison of two instruments whose difference is exactly the speckle the jitter removes.
+N=1 stays available as the fast look, it just stops being the default.
+
+Verified at 400x400 ss1 pb 300k (cheap, because the question is which path ran, not how good the frame is):
+
+| run | wall | face px | dark px | dark patches | md5 |
+| N=1 | 2.0 s | 82621 | 505 | 40 | e8085211... (twice, identical) |
+| N=1 again | 2.1 s | 82621 | 505 | 40 | e8085211... |
+| default, no env | 8.6 s | 82702 | 381 | 28 | 8732617e... |
+
+So N=1 is still bit-identical run to run (the deterministic path is intact), the default now really runs four passes
+(4.3x the wall at this size), and the default frame carries 25 per cent fewer dark pixels and 12 fewer dark patches
+than the N=1 frame of the same scene. Main's two notes for later: the curve flattened between 4 and 8, so cleaner than
+4 means a better footprint rather than more passes; and the nose column barely moves under jitter, because that error
+is the model's and no splat improvement will fix it.
