@@ -554,3 +554,18 @@ an 11 mm depression is the depression.
 So the ear goes on the FIELD LIST with the brow, the zygomatic, the buccal fill and the antihelix - and it goes there as one item, not four: the
 pinna needs a swept surface of its own (an outline curve plus a rim roll plus a bowl), not another ellipsoid and not another carve. The position
 move stands and is committed (10c8246b); the shape waits for the field.
+
+## The chin: it had no mass of its own, and its border was the mandible's own edge (19:35)
+
+Two tests, one build each, both at 800x800 ss1 front and profile.
+
+TEST 1 - the mandible's superellipse exponent, 2.6 -> 2.2 (MSC_JAW_POWER). Hypothesis: the "flat-bottomed pad with a hard border" is the
+superellipse's own edge. Result: the border softens and the pad stays, and the jaw angle and the masseter region change with it. A change that
+moves the jaw to soften the chin is not the chin. Reverted.
+
+TEST 2 - a mental protuberance with a mass of its own: an ellipsoid 34 x 32 x 30 mm at y -80, z -72, fillet 14 mm (MSC_CHIN_FILET). This is the
+whole finding written down: until now the chin WAS the front of the mandible body, so its border could only ever be the superellipse's edge, and a
+displacement cannot change a base form's edge. With a mass standing on the mandible, the border of the chin is the border of the MASS, and at a
+14 mm fillet it lands where the mandible already turns under to the submandibular surface. Result: the pad's rim is gone from the front, the chin
+is a rounded form that turns into the jaw at the sides, and in profile the under-chin turn is smooth instead of a corner. Depth was not touched:
+the boss adds 3 mm at the pogonion and the rest is blend.

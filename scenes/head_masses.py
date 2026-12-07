@@ -22,6 +22,9 @@ ASYM = 0.0      # millimetres: independent small offsets of eye line, nose bridg
                 # parameter. At 1.5 mm the ears differed by 0.75 mm in z and a fault test spent a crop proving it was configured.
                 # A presentation face that wants a human asymmetry is a separate, named body built for looking, not this one.
 EARF = float(os.environ.get('MSC_EAR_FILLET', '4')) / 1000
+CHIN = os.environ.get('MSC_CHIN', '1') == '1'
+CHIN_F = float(os.environ.get('MSC_CHIN_FILLET', '14')) / 1000
+JAW_P = float(os.environ.get('MSC_JAW_POWER', '2.6'))   # superellipse exponent of the mandible body: 2.6 is a rounded box, and its edge is the chin's hard border
 EAR_Y = float(os.environ.get('MSC_EAR_Y', '30')) / 1000   # mm: ear group translation BACK (see the ear block)
 EAR_X = float(os.environ.get('MSC_EAR_X', '6')) / 1000    # mm: ear group translation OUT
 JAW_F = float(os.environ.get('MSC_JAW_FILLET', '6')) / 1000    # mm: the mandible's own blends (body and jaw angle). 8 pillow, 6 corner, 4 crease
@@ -58,7 +61,7 @@ def head(h=0.0016, ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(CHIN) + str(CHIN_F)).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -71,8 +74,13 @@ def _head(h, ears=True):
     # one head mass: the cranium narrows toward the face by its own falloff (taper), so there is no shelf where a wide sphere meets a narrow face
     add(E((0, 0.010, 0.045), (0.0690 if VAULT else 0.0715, 0.092, 0.0740 if VAULT else 0.078), power=2.15, taper=(1, 0, 0.42 if VAULT else 0.34)), 0)
     add(E((0, -0.038, -0.028), (0.044, 0.046, 0.044), (0, -10, 0)), 0.030)                 # maxilla / midface
-    add(E((0, -0.043, -0.066), (0.036 if TAPER else 0.043, 0.050, 0.041), (0, -16, 0), power=2.6), JAW_F)      # mandible body, chin is its front
+    add(E((0, -0.043, -0.066), (0.036 if TAPER else 0.043, 0.050, 0.041), (0, -16, 0), power=JAW_P), JAW_F)      # mandible body, chin is its front
     for f in sym(lambda s: E((s * (0.031 if TAPER else 0.040), -0.004, -0.056), (0.011 if TAPER else 0.014, 0.034, 0.022), (s * 10, -8, s * 10))): add(f, JAW_F)   # jaw angles
+    # THE CHIN HAS A MASS OF ITS OWN. Until now the chin WAS the front of the mandible body: a 2.6-power superellipsoid, so the chin's border was
+    # the superellipse's own edge - a rounded box, which is what "a flat-bottomed pad with a hard border" is. No displacement can fix a base form's
+    # edge; the chin needs a form standing on the mandible, with its border landing where the mandible already turns under to the submandibular surface.
+    if CHIN:
+        add(E((0, -0.0800, -0.0720), (0.0170, 0.0160, 0.0150)), CHIN_F)                                                # mental protuberance
     if 'brow' not in HEAD_OFF: add(E((0, -0.070, 0.030), (0.046, 0.014, 0.013)), BROW_F)                               # brow ridge: protrudes, so the nasion can be a dip. ry 22 -> 14 mm: at 22 its front reached y -92 against the lid mass front at -80, which is the shelf it stepped down onto the lid from
     if 'zygomatic' not in HEAD_OFF:
         for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, ZYG_F)       # zygomatics (broad, blended)
