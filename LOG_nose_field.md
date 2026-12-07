@@ -1982,3 +1982,29 @@ The dashes on the SKIN (above the upper lid, along the lower lid) are unchanged 
 jitter 8 and jitter 12, so they are a different cause: either grazing speckle or the lid margin roll interpenetrating
 the ball. The roll's centreline sits at EYE_R + LID_CLR = 12.7 mm with a 1.2 mm radius, so its inner face is 1.0 mm
 inside the ball - the overlap is real. Separating the two needs a build with the roll pushed out 0.1 mm.
+
+## 09:39 - the LoG is the wrong instrument for the lid fold, and the upper-band stipple is in the baseline
+
+Controlled pair: baseline build and the lid build, both at eyeball level 7, same camera, same crop, 6M jitter 8. The
+only difference between the two frames is the lid parameters.
+
+    scale    upper lid band max / p99 / mean        lower lid band max / p99 / mean
+    sigma 2  0.0503 / 0.0304 / 0.0040               0.0396 / 0.0245 / 0.0026
+             0.0505 / 0.0305 / 0.0039               0.0407 / 0.0248 / 0.0026
+    sigma 4  0.0099 / 0.0080 / 0.0013               0.0098 / 0.0066 / 0.0011
+             0.0101 / 0.0080 / 0.0013               0.0090 / 0.0061 / 0.0011
+    sigma 6  0.0049 / 0.0042 / 0.0006               0.0031 / 0.0022 / 0.0006
+             0.0050 / 0.0042 / 0.0006               0.0026 / 0.0023 / 0.0006
+
+The LoG does not move at any scale, and the lower band goes slightly down at 4 px. The frames are NOT identical: mean
+absolute difference 0.84 grey levels over the eye crop, p99 11, max 119, 453 px over 8. So the lid change is real in
+the pixels and invisible to the LoG. It measures how strong a line is; the change is an overhanging surface shading
+the ball, which is a gradient and an occlusion, not a new edge. Do not use the LoG to judge the fold.
+
+Related caution: the LoG's maximum in the upper band sits in the stipple band, which is noise, so the survey's 0.096
+"strongest line on the face" figure was probably measuring that noise rather than the lid.
+
+The upper-band stipple itself, measured four ways: baseline 429 px over threshold (rms 5.53), lid build 527 (5.43),
+12M points 424 (5.22), ball pushed back 1 mm 494 (6.46). It is in the baseline, so it is not the lid, not the lid
+roll overlapping the ball, not the point budget and not the jitter. Known fault, unresolved; the lever is mesh
+resolution in that band (pitch coarser than the feature), same argument as the pores.
