@@ -67,6 +67,9 @@ LID_CLR = float(os.environ.get('MSC_LID_CLR', '0.2')) / 1000   # mm: clearance b
 LID_FA = float(os.environ.get('MSC_LID_FA', '12.78'))          # mm: fissure half-width
 LID_FB = float(os.environ.get('MSC_LID_FB', '5.08'))           # mm: fissure half-height
 LID_ROLL_F = float(os.environ.get('MSC_LID_ROLL_F', '1.2')) / 1000
+SLOT_Z = float(os.environ.get('MSC_SLOT_Z', '5.0')) / 1000     # mm: the eye slot's z half-axis. 5.08 is the fissure's half-height,
+#                                                               so at 5.0 the slot is narrower than the lid roll at the top and
+#                                                               bottom of the aperture and cuts it in patches (LOG 03:33)
 LIP_CREST = []      # 0 = SHARP: the join is a crease, which is the vermilion border
 JAW_P = float(os.environ.get('MSC_JAW_POWER', '2.6'))
 JAW_CY = -float(os.environ.get('MSC_JAW_CY', '43')) / 1000
@@ -182,7 +185,7 @@ def head(h=float(os.environ.get('MSC_H', '0.0016')), ears=True):
     # THE CODE STAMP, NOT mass1.py ALONE. The head is built by mass1 through the same core/ the rest of the tree shares, so a key
     # that names one module reloads a body after an edit to any other (the law in core/scenecache.py). h, ears, ASYM and EARF stay
     # in the key: they are this function's INPUT, not its code.
-    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
+    import hashlib, scenecache as _SC; key = hashlib.md5(open(__file__, 'rb').read() + repr(sorted((a, b) for a, b in _SC.code_stamp().items() if a != 'nfiles')).encode() + (str(h) + str(ears) + str(ASYM) + str(EARF) + CRANIUM + str(sorted(HEAD_OFF)) + str(sorted(NOSE_OFF)) + str(NOLID) + str(NOEYECARVE) + str(JAW_F) + str(BROW_F) + str(ZYG_F) + str(BUC_F) + str(NECK_F) + str(ANTI_F) + str(EAR_Y) + str(EAR_X) + str(JAW_P) + str(JAW_CY) + str(JAW_CZ) + str(JAW_RX) + str(JAW_RY) + str(JAW_RZ) + str(JAW_PITCH) + str(int(os.environ.get('MSC_SLABS','1'))) + str(CREASE) + str(CREASE_D) + str(CREASE_W) + str(CREASE_GAP) + str(CREASE_T) + str(LIPTUBE) + str(LIPOFF) + str(LIPF) + str(LIP_RU) + str(LIP_RL) + str(LIP_HW) + str(CHIN) + str(CHIN_F) + str(CHIN_Y) + str(CHIN_Z) + str(CHIN_RX) + str(CHIN_RY) + str(CHIN_RZ) + str(NECK_HW) + str(NECK_HD) + str(LIDCREASE) + str(LID_D) + str(LID_W) + str(LID_OFF) + str(LID_RIDGE) + str(LID_RW) + str(LID_N) + str(LIDROLL) + str(LID_RR) + str(LID_CLR) + str(LID_FA) + str(LID_FB) + str(LID_ROLL_F) + str(SLOT_Z) + hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crease_field.py'), 'rb').read()).hexdigest()[:8]).encode()).hexdigest()[:8]; cf = '/tmp/head_cache_%s.npz' % key  # HEAD_CACHE
     if os.path.exists(cf): d = np.load(cf); return d['V'], d['F']
     V, Fc = _head(h, ears); np.savez(cf, V=V, F=Fc); return V, Fc
 
@@ -390,7 +393,7 @@ def _head(h, ears=True):
     # It used to be about Z, which swung the 32 mm-deep tube sideways and displaced the visible opening laterally by
     # about 3 mm at the far end - that is what put both irises out toward the outer corners and made him look away.
     if not NOEYECARVE:
-        carve += sym(lambda s: (E((eye_center(s)[0], -0.088, 0.0205 + o['eye_z'][s]), (0.0130, 0.032, 0.0050), (0, s * 6, 0)), 0.0))   # SHARP: the lid margin is a CREASE, not a rim   # eye slot: a tube through the lid along y, 25.6 x 8.0 mm at the surface, opening past the cornea apex so the ball fills the aperture.
+        carve += sym(lambda s: (E((eye_center(s)[0], -0.088, 0.0205 + o['eye_z'][s]), (0.0130, 0.032, SLOT_Z), (0, s * 6, 0)), 0.0))   # SHARP: the lid margin is a CREASE, not a rim   # eye slot: a tube through the lid along y, 25.6 x 8.0 mm at the surface, opening past the cornea apex so the ball fills the aperture.
     # y half-axis 20 -> 32 mm: at 20 the socket floor sat at y -66.0 mm and the 12.5 mm globe's rear pole is at y -60.5, so the ball's rear 5.5 mm
     # was buried in the head's solid (scripts/eye_interpenetration.py, h 0.4: 6,130 verts of 24,933 inside the ball). At 32 the floor is at y -55.6,
     # an orbit 39 mm deep against a real 40, and clears the rear pole by 4.9 mm, about 3 cells at h 1.6. The globe does not shrink: R 12.5 is anatomical and the lids,

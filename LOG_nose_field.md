@@ -825,3 +825,27 @@ and bottom (5.08), so the slot does not cut the roll's inner half cleanly there 
 fixes to try next, in this order: widen the slot's z half-axis to 5.3 mm so it cuts the roll everywhere, and raise the
 roll radius to 2.5 mm (1.5 cells) so the mesh can hold it. If neither reads at h 1.7, the lid mass is the SECOND
 piece of evidence that h is the wall, not the operator.
+
+## THE WALL IS THE GRID, AND HERE IS ITS PRICE ON THIS BOX (03:36)
+
+Crets's question is ultra quality at ultra speed. The three symptoms - a border under one cell cannot exist, a feature
+under one cell gets eaten in patches, every look costs a full mesh - are one cause: the field is SAMPLED into a grid
+and everything downstream is a property of the grid. Measured, on this box, 1 CPU, numpy, the committed union of 451
+masses:
+
+FIELD THROUGHPUT. 100,000 points through the whole union: 4.83 s = 20,711 evaluations/s. Cost is linear in the field
+count, measured at 100k points: 1 field 0.010 s (10.4M/s), 5 fields 0.047 s (2.1M/s), 20 fields 0.211 s (473k/s),
+100 fields 1.050 s (95k/s), 451 fields 4.454 s (22.5k/s).
+
+DIRECT RAY EVALUATION AT 800 x 800 = 640,000 rays, no mesh, no point cache, the whole union every step:
+   32 steps/ray  20.5 M evaluations  912 s  (15.2 min)
+   64 steps/ray  41.0 M evaluations 1824 s  (30.4 min)
+  128 steps/ray  81.9 M evaluations 3648 s  (60.8 min)
+So a naive ray march of the full union is 15 to 61 minutes a view against 4 s a view today. It is not the answer by
+itself. The same table per field count says what IS: a per-ray cull to 10-20 fields brings a view to 20-43 s at 32
+steps and 40-86 s at 64 - and then the border has no h at all, because it is evaluated where the ray is.
+
+AN ANALYTIC CREASE IS FREE. A 40-capsule distance-to-curve term (the crease as a term in the field, not a displacement
+in a mesh) costs 0.266 s per 100,000 points, 5.8% of one union evaluation; throughput 20,644 vs 21,845 evaluations/s.
+So a border carried in the field is exact at any resolution and costs nothing. The mesh path cannot use that: it
+samples the field, so the crease is quantised by h whatever it costs. That is the whole difference.
