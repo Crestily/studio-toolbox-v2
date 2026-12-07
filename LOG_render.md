@@ -745,3 +745,18 @@ absolute quality score, and always report the shadow-off floor beside it.
 
 This is the eighth instrument on this job to return a plausible number for an adjacent quantity. The shape is the same
 each time: the number is real, it is just answering a slightly different question than the one being asked.
+
+## 17:43 - renderer closed; what the next run owes
+
+Renderer work is closed for this pass. Mask pinholes, acne, sclera, three-point rig, tonemap, curvature roughness and the
+point-light falloff are all landed; the census is parked with its floor rule above. The picture is limited by the form
+and by the 1.6 mm mesh floor, which is a geometry decision.
+
+Owed when the lips land: the current head rendered at the SAME framing as Crets's own sculpt, side by side, so the two
+pictures can be judged by eye. The old sculpt frame is gone from /downloads - do not go looking for it by name. The
+parent will supply a fresh frame or a re-send; if neither arrives, match the camera to the existing 800x800 front frame
+and put the two pictures together at that framing rather than waiting.
+
+The driver that produced today's frames: /tmp/meas.py (rig + tonemap + pinhole/dark census, MSC_VIEW and SS from the
+environment, SHADOW=0 for the shadow-off floor), /tmp/rig.py (the three-point rig alone), /tmp/pair2.py (plain scene
+frame through the scene's own LIGHTS).
