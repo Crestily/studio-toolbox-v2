@@ -1466,3 +1466,28 @@ From the front, which is the frame Crets will judge: the mouth is wider, both li
 top of the upper lip with a shallow bow, and the philtrum is a groove descending from the nose base rather than a notch in the
 lip. Still wrong from the front: the mouth sits slightly high and small for the lower face, the lower lip is thinner than the
 upper where a real lower lip is fuller, and the corners are still soft.
+
+## 05:55 IT IS THE PRIMITIVE. MSC_PRIM IS WHAT OPENED THE EYE AND WHAT MADE THE NOSE A SLAB.
+
+f030f8ca's commit message is "eyes: the lid is a sheet over the globe with an almond margin, not a ring round a hole", and
+that sheet is STILL in HEAD at scenes/head_masses.py:508 - rings of small ellipsoids draped over the globe with the lid's
+inner surface 0.4 mm clear of the ball, plus caruncle, plica and canthus masses. It was never removed. The lid-margin work
+after f030f8ca (b17e0a22, 7d51424f, f7ca0192) added a crease and a roll on top of it; it did not delete the sheet.
+
+So why do the frames show a bare ring? Because MSC_PRIM applies its wedge and bend to EVERY mass built through the E wrapper,
+and the lid sheet is a compound of 1-3 mm masses with a 0.4 mm clearance to the ball. A shape term of 18% of a 2 mm mass's
+own axis is 0.36 mm - the same order as the clearance - so the primitive pulls the lid off the eyeball. Same class as the
+ear breaking at 35% in v1.
+
+MEASURED, everything identical except MSC_PRIM: cache ff57ee3e (PRIM 0, zyg 24, buc 20, brow 14, one-mass mouth, all mouth
+proportions). Front frame /downloads/msc/np_front_new.png against /downloads/msc/m4_front_new.png (PRIM 1, same everything
+else). With PRIM off the upper lid comes down over the top of each iris, the sclera shrinks to a slit, and the eye is almond
+shaped; the nose tip is round instead of a slab; the cheek has a plane change instead of a plate rim. With PRIM on, bare
+white rings and a slab nose.
+
+That also re-reads the eye probe: 77% of the eye's turning at a join was not a property of the lid's construction, it was the
+skin/ball boundary of a lid that had been pulled off the ball.
+
+NEXT: threshold the primitive to form masses (say smallest radius above 4-5 mm) and leave detail masses - lid sheet rings,
+caruncle, plica, canthi, nostril and ear details, lip tubes - out of it. One build, then re-measure the cheek (which is what
+the primitive was for) and the eye (which it broke).
