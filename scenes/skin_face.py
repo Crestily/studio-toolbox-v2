@@ -105,8 +105,12 @@ if os.path.exists(_cf):
     class R: V, F, stats = _d['V'], _d['F'], _d['stats'].item()
 else:
     R = make(keep); np.savez(_cf, V=R.V, F=R.F, stats=np.array(R.stats, dtype=object))
-_PV, _PN = M.sample_points(R.V, R.F, 0.0005)
-_P = dict(verts=_PV, normals=_PN, colors=(0.72, 0.60, 0.52), spacing=0.0010, rough=0.55)
+# PIXEL RULE, not a fixed spacing. A 0.5 mm cloud is denser than the frame needs at full face and far too sparse at 2x;
+# the renderer resamples a part that carries faces at the projected pixel footprint (0.9 ss px), so splat spacing
+# follows the camera by construction and the zoomed view gets the density it needs. Measured at 800x800 ss2, shadow on:
+# 2x dark pixels 24196 -> 298 (shadow-off floor 1032), full face 631 -> 703, wall clock unchanged. Normals are derived
+# from the faces by shade1._vertex_normals, so verts+faces is the whole contract here.
+_P = dict(verts=R.V, faces=R.F, colors=(0.72, 0.60, 0.52), rough=0.55)
 PARTS = [_P]
 import eyes as _EY
 from scipy.spatial import cKDTree as _KD
