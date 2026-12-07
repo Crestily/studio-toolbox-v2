@@ -1442,3 +1442,16 @@ in the close-up are the upper and lower parts of ONE body divided by a valley, n
 What is still wrong with it, from the frames: the vermilion border has no ridge. With MOUTH1 there is no LIP_CREST entry, so
 CREASE does nothing and the mouth reads as a soft two-lens pillow rather than lips. The border is the swell's own falloff,
 which is smooth by construction. That is the next piece: a crease along the vermilion outline on the one body.
+
+## 05:38 THE BORDER ON THE ONE BODY: THE LIP p50 GOES BACK UP TO 11.8, AND THAT IS THE METRIC WORKING AS DESIGNED
+
+A crease along the upper and lower vermilion border, on the surface the one swell just made (MSC_MOUTH_BORDER, 1.2 mm deep,
+3.0 mm wide, curve rising 4.5 mm at the corners and dipping 1.6 mm at the philtrum).
+
+  upper lip p50   13.9 (two pads)  ->  7.9 (one body, no border)  ->  11.8 (one body + border)
+  FACE p50         3.2             ->  3.1                        ->  3.1
+
+The number rises because a vermilion border IS a place where the surface turns: that is what a border is. So the lip p50
+cannot be driven to zero without deleting the border, and the target is not the minimum - it is one continuous body with a
+border that reads. This is the first version of this mouth that has a border ridge and a mouth line as a valley in the same
+continuous surface. Judging it by p50 alone would prefer the featureless pillow.
