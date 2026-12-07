@@ -53,3 +53,33 @@ Quote that, not 6M. Three decisions were taken today against the 6M figure.
 - Constraint for any one-surface ear: a 2 to 3 mm helix roll in a 1.6 mm cell is 1.2 to 1.9 cells, the
   wall-against-cell failure that killed the lid sheet. A swept ear needs the refine to reach it, or a
   larger minimum feature than the eye's.
+
+## The lid ring is 3 mm asymmetric between the two eyes (found 13:50, one-line fix)
+
+The mirror instrument's median went to exactly 0.0000 at 4ae84d98 but its tail grew (p99 1.12 -> 2.92, max 3.93 -> 5.58).
+Located: 9,928 of 188,263 vertices (5.3%) are over 1 mm from their own mirror, all in one band, x +-20..45 mm,
+y -75..-80, z +15..26: the eye and lid band. Not an extraction artifact - the field itself is one-sided there.
+D(+30,-75,+20) = +3.273 mm against D(-30,-75,+20) = +6.647; at +-35,+20, +2.960 against +5.690.
+
+Owner: the lid ring chain. Corresponding ring spheres sit at (+45.4,-76.2,+27.1) r 3.3 and (-46.6,-77.8,+25.7) r 2.8,
+1.2 mm apart in x, 1.6 in y, 1.4 in z. The neighbouring owners are exactly symmetric (brow own +1.13 both sides,
+infraorbital rise +1.10 both sides), so the vault is not the cause.
+
+Cause: in all three lid branches (ladder, sheet, tube) the ring is placed with
+    _dx = _A * np.cos(_t) - 0.0015
+and that 1.5 mm is in WORLD x, not the eye's own frame. eye_center(s) = s * 0.031 is symmetric, so the constant
+moves the right lid 1.5 mm toward the midline and the left lid 1.5 mm away: 3 mm between the lids. Fix: - s * 0.0015,
+or drop it. Not changed on this branch.
+
+Visible: yes. Symmetric-light flip test (two mirrored key lights, frame folded and differenced): eye band mean 6.56 luma
+(2.6%), p90 11.0 (4.3%); brow 4.72; cheek 3.65; forehead 1.30 (noise floor). The brightest features in the difference
+image are two rings around the eyes. The eye band is five times the forehead and above the 2-4% at which form reads.
+This belongs above the corduroy and above the ear on the fault list: it is one line and it is at the eyes.
+
+## Refine cost, for any future ear build
+
+Level 2 is a 0.43 mm cell, so a 2-3 mm helix roll is 4.7 to 7 cells there: the ear needs no finer level than the eye.
+It needs a refine BOX over the ears, 2 x about 60 x 40 mm against the eye's 2 x about 30 x 30 mm, 2.7x the area.
+Measured with the field cached: refine 0 builds in 4.0 s (163,057 verts), refine 2 in about 15.5 s (188,263 verts).
+So the eye's refine costs about 11.5 s and 25,206 verts; at 2.7x the area expect about 30 s and 65-70k verts, an ear
+build of about 45 s instead of 15.5 s.
