@@ -644,3 +644,16 @@ before-and-after on the face part.
 Next: curvature-driven roughness (per-point curvature carried through `_pixel_resample`), then the key's inverse-square
 falloff. If the face still reads as clay after both, the lever is the light - three-point with a warm bounce off the
 chest - not another material term.
+
+## 16:34 - the sclera darkening is an angle from the gaze axis, not the lid margin
+
+`_eye_material` multiplies sclera albedo by `1 - 0.42*horiz^2 - 0.22*vert^1.5` with a warm tint proportional to `horiz`,
+where horiz/vert are components of the unit radius about the gaze axis. There is no lid, depth or occlusion term in it.
+At 2 mm of visible sclera outside a 5.95 mm iris radius (7.95 mm from the axis on a 12.2 mm globe) that is 0.82 brightness
+times about (1.00, 0.90, 0.80) tint, falling further toward the canthi. So at a narrow aperture the entire visible white is
+the shaded end of the ramp: the ring is trimmed by the shader, not by the lid. The geometry lane must not read a narrow
+opening from these frames, and a wider margin will read as a wider ring at 74% brightness rather than a brighter one.
+
+Planned fix (after the specular work): drive the sclera term by distance to the lid's occluding margin - a KD-tree over the
+lid part's vertices gives "how close to the margin" directly - and keep only a small axis term for the globe's own limb.
+Corner darkening then falls out for free, because the canthi are where lid meets lid.
