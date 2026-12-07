@@ -1009,3 +1009,26 @@ masses to turning at their joins - before the p50 is quoted as progress again.
 
 Commits: 84fae864 (slab workdir wired through), plus this one (the cache key no longer depends on how the mesh was
 built, and scenes/head_from_cache.py renders a stated cache so a frame can be reproduced without a build).
+
+## 04:25 A COMPANION NUMBER, BECAUSE THE MEDIAN CAN BE GAMED: THE CORRELATION LENGTH OF THE TURN RATE
+
+`scripts/turnrate_spectrum.py` computes the spatial autocorrelation of the per-vertex turn rate against the distance
+between vertices. A surface whose turning repeats at a small fixed scale loses correlation almost immediately; a
+surface whose turning belongs to large forms keeps it. Measured on the two heads:
+
+  distance mm     committed (p50 1.2)     global term (p50 6.4)
+  0 - 1               +0.898                  +0.940
+  1 - 2               +0.813                  +0.626
+  2 - 3               +0.725                  +0.377
+  3 - 4               +0.700                  +0.408
+  4 - 5               +0.671                  +0.307
+  5 - 6               +0.660                  +0.375
+  8 - 9               +0.638                  +0.319
+  10 - 11             +0.649                  +0.325
+
+The committed head keeps 0.64 at 11 mm: its turning is a large-scale property (a few flat regions and their joins).
+The corduroy head is down to 0.31 by 4 mm: its turning is a 2 mm property. So the pair of numbers - level AND
+correlation length - separates the two surfaces that the median alone calls a 5x improvement. A face should read a high
+level with a correlation length of order 5 to 15 mm: form at anatomical scale, not a ripple at 2 mm and not a plateau
+that never decays. The scan's correlation length is the missing reference and it needs the scan arrays, which are not
+on this box.
