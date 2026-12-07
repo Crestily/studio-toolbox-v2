@@ -1534,3 +1534,32 @@ has never completed on this box and every push tonight was ungated.
   ALL OK  (0.2 s)
 
 The stale pin is gone, the run-time pair is in, and nothing was added to expected_red.txt.
+
+## 06:23 - the eye: there is no lid, and the globe stands proud of a bowl
+
+New instruments, both in `scripts/`. `eye_sclera.py` builds a 0.2 mm depth map of the skin in (x, z) round the eye and
+compares it with the analytic globe: how much of the ball the front camera can see, in mm2, and how much of that is
+white round the iris. `eye_pixels.py` renders the scene with the eyeball parts emissive and flat-coloured (sclera
+magenta, iris green, pupil blue) so the count cannot include skin.
+
+| build | globe visible | of the hemisphere | white round iris | visible z span |
+|---|---|---|---|---|
+| committed df6842dc | 484.7 mm2 | 99 % | 76 % | 24.6 mm |
+| mouth config 42146299 | 484.7 | 99 % | 76 % | 24.6 |
+| PRIM=0 ff57ee3e | 484.7 | 99 % | 76 % | 24.6 |
+| eyes back 3 mm (new, /tmp/head_cache_eye3.npz) | 486.2 | 99 % | 76 % | 24.6 |
+
+The visible z span is 24.6 mm against a 25 mm ball: the skin does not occlude the globe anywhere. It cannot, because
+the skin around the socket sits at y -0.083 to -0.084 at 13-18 mm from the eye centre while the globe's front is at
+y -0.0855. The ball is in front of the face by about 2 mm at the rim and 3 mm at the centre, and the socket is a bowl
+wider than the ball, so the whole front hemisphere shows. Moving both eyes back 3 mm (new gate MSC_EYE_Y, keyed) changes
+the visible area by 1.5 mm2 and the frame not at all. Not kept.
+
+The mouth fix does not transfer as a setting. What the eye is missing is LID GEOMETRY: an upper and a lower lid that
+come forward over the globe, meet at a margin that sits ON the ball, and leave an aperture the size of the fissure
+(LID_FA 12.78 / LID_FB 5.08 mm) rather than a bowl. The crop docs/EYE_before_after.png is the evidence: a ball with an
+iris facing the camera and no lid above or below it.
+
+`eye_pixels.py` is not trustworthy yet: it renders the globe with zero pixels on every cache, which the depth map and
+the frame both contradict, so its part recolouring or its emissive handling is wrong. Do not quote its numbers until
+that is fixed. The depth-map number needs no such caveat.
