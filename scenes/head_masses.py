@@ -481,11 +481,19 @@ def _head(h, ears=True):
             # PAST THE TIP AND OUT INTO EACH ALA, on the same chain. The tip stays the widest point of the roll in
             # profile (9 mm at t 1, 8 mm below it), then the roll turns under and out: base, right ala, back through the
             # base, left ala. One polyline, one mass, one surface - the doubling at the base is overlap, not a seam.
+            # THE ALA IS THE MIDDLE OF THE CHAIN, NOT ITS END. The first version ended the chain at each ala, so each
+            # wing finished in a hemispherical cap - the ball again, moved to the tip of the wing, and it read as a notch
+            # at the columella (measured in the 13:01 frame). The chain now passes through each ala and out to a thin
+            # root on the cheek, 3.5 mm, so the wing ends where the surface meets the cheek and that root is the alar
+            # crease: a fold at the end of a roll instead of a cap in the middle of the base.
             for _x, _y, _z, _r in ((0.0, -0.1060, -0.0205, 0.0080),
                                    (0.0, -0.0977, -0.0300, 0.0075),
                                    (0.0118, -0.0977, -0.0310, 0.0068),
+                                   (0.0205, -0.0890, -0.0300, 0.0035),
+                                   (0.0118, -0.0977, -0.0310, 0.0068),
                                    (0.0, -0.0977, -0.0300, 0.0075),
-                                   (-0.0118, -0.0977, -0.0310, 0.0068)):
+                                   (-0.0118, -0.0977, -0.0310, 0.0068),
+                                   (-0.0205, -0.0890, -0.0300, 0.0035)):
                 _pts.append((nx + _x, _y, _z)); _rad.append(_r)
         add(mass1.tube(np.array(_pts), np.array(_rad)), 0.006)
     elif not ({'bridges', 'masses'} & NOSE_OFF):
