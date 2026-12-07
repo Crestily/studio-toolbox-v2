@@ -672,17 +672,35 @@ def _head(h, ears=True):
             # survives densification, because the scallops are geometry: a sphere every 1.9 mm with a 1.8 mm radius is a
             # beaded edge by construction. This is one closed capsule chain along the same margin curve, radius per point
             # (thicker at the corners where the lids meet, thinner over the iris), so the edge is a continuous roll.
+            # SAMPLED BY ARC LENGTH, NOT BY PARAMETER. A fixed count of samples on the ellipse's parameter is spaced
+            # evenly in ANGLE, so it thins exactly where the curve turns hardest - the canthi - and there the roll stops
+            # overlapping itself and the surface drops onto whatever is behind it. The other lane's field read at 14:39:
+            # at x +50 the ring's owners sit 4 mm apart and the surface is continuous with a mass 0.1-0.6 mm behind it;
+            # at x +54 the same chain spreads to 4-7 mm because the margin is turning, and the surface drops 2.5 mm in
+            # one 2 mm step. That step is the eye's outer edge and the orbital rim fault in one. Sampling the curve
+            # densely and then taking equal lengths of it means the spacing cannot widen where the curve turns.
             _pts, _rad = [], []
-            _NT = 96
-            for _i in range(_NT):
-                _t = 2 * np.pi * _i / float(_NT)
+            _NT, _ND = 96, 2048
+            _C = []
+            for _i in range(_ND + 1):
+                _t = 2 * np.pi * (_i % _ND) / float(_ND)
                 _B = LID_BU if np.sin(_t) >= 0 else LID_BD
-                _dx = 0.0130 * np.cos(_t) - _s * 0.0015; _dz = _B * np.sin(_t)   # IN THE EYE'S OWN FRAME, not world x: see the band and ladder notes
+                _dx = 0.0130 * np.cos(_t) - _s * 0.0015; _dz = _B * np.sin(_t)   # in the eye's own frame, not world x
                 _rr = float(np.hypot(_dx, _dz)); _ang = float(np.arcsin(min(_rr / EYE_R, 1.0)))
                 _sc = 1.0 + 0.12 * np.sqrt(max(1.0 - _ang / 0.51, 0.0))
                 _yy = -np.sqrt(max(EYE_R ** 2 - _rr ** 2, 0.0)) * _sc - LID_CLR
-                _pts.append(_ec + np.array([_dx, _yy, _dz]))
-                _rad.append(LID_TRC if abs(np.cos(_t)) > 0.80 else LID_TR)
+                _C.append((_dx, _yy, _dz, LID_TRC if abs(np.cos(_t)) > 0.80 else LID_TR))
+            _C = np.array(_C, float)
+            _seg = np.linalg.norm(np.diff(_C[:, :3], axis=0), axis=1)
+            _cum = np.concatenate([[0.0], np.cumsum(_seg)]); _Ltot = _cum[-1]
+            for _i in range(_NT):
+                _target = _Ltot * _i / float(_NT)
+                _j = int(min(max(np.searchsorted(_cum, _target, side='right') - 1, 0), _ND - 1))
+                _f = 0.0 if _seg[_j] <= 0 else float(np.clip((_target - _cum[_j]) / _seg[_j], 0.0, 1.0))
+                _pts.append(_ec + (_C[_j, :3] * (1 - _f) + _C[_j + 1, :3] * _f))
+                _rad.append(_C[_j, 3] * (1 - _f) + _C[_j + 1, 3] * _f)
+            _sp = float(_Ltot / _NT) * 1e3
+            print('lid tube: margin %.1f mm of arc, %d samples, %.2f mm apart, radius %.2f-%.2f mm' % (_Ltot * 1e3, _NT, _sp, min(_rad), max(_rad)))
             add(mass1.tube(np.array(_pts), np.array(_rad), closed=True), 0.002)
         if LID_SHEET and not NOLID:
             # ONE SHEET. The rings' flat part (every ring whose radius is past the globe's limb, which is the whole canthus
