@@ -441,3 +441,19 @@ antihelix is 3.2 mm under a 3 mm blend. This is one fault, not five.
 Read: 6 mm. The angle is present and nothing above it is stepped. What is still wrong at 6: the masseter/buccal fill is
 still at 30 mm on an 11 mm form, so the jaw's upper border is still a pillow even with the angle correct - that is the next
 one off the audit list, not a reason to move the jaw fillet further.
+
+## RULE: the calibration test for a blend (18:43)
+
+Find the number where the form appears, then go back one step, and prove the rejected step by showing the crease.
+Run three times now, once per blend, and it has not missed:
+
+  jaw     8 pillow / 6 corner / 4 crease on the mandible's upper border      -> 6
+  brow    12 clean / 10 hard line at the lateral end / 8 crease with a step   -> 12
+  dorsum  13-sphere chain: 5.3 -> 2.63 mm deviation, no crease at either end
+
+The step back is not caution, it is the measurement: a blend that shows the form at N already has its crease at N-2, and the
+crease is the next fault up wearing the current fault's clothes. A number chosen at the first appearance is always one step
+into the fault.
+
+Recorded as what came out right on this head: at jaw 6, brow 12 the lower third reads as a head - the jaw angle is present,
+the lower border is an edge, and the turn into the ramus is a corner rather than a roll.
