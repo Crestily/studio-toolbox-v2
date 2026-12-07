@@ -554,6 +554,13 @@ def _shadow_vis(P, ndl, frame, zb_map, soft, spacing, slope_bias=True):
     lx = (d @ rt - o[0]) / texel; ly = (d @ up - o[1]) / texel; lz = d @ L - znear
     _bs = float(os.environ.get('STUDIO_SHADOW_BIAS', '1'))
     bias = (1.5 * spacing + 4.0 * spacing * (1.0 - np.clip(ndl, 0, 1))) * _bs
+    # NORMAL OFFSET. Move the lookup off the surface along its own normal before comparing depths: in light-depth terms
+    # that is an extra bias of offset * (N.L), with the offset a couple of map texels wide. It removes the acne that a
+    # pure depth bias cannot, because at grazing incidence the surface and its own shadow-map sample are different
+    # points on the surface, not the same point at two depths. Set STUDIO_SHADOW_NOFF=0 to turn it off.
+    _no = float(os.environ.get('STUDIO_SHADOW_NOFF', '1.0'))
+    if _no:
+        bias = bias + _no * 2.0 * texel * np.clip(ndl, 0, 1)
     if slope_bias:
         # The map keeps the NEAREST depth among splats within rv texels and the PCF taps wander `soft` texels, so a lit pixel is
         # compared with surface up to `reach` texels away sideways. On a surface tilted by theta from the light that surface is
@@ -689,9 +696,28 @@ def _eye_material(verts, normals, colors, rough, wet_max=0.30):
         iris_z = ang < 0.51
         mod[iris_z] = np.repeat(base[iris_z, None], 3, axis=1)
         sc = ~iris_z
-        horiz = np.abs(d @ e1)[sc]; vert = np.clip((d @ e2)[sc], 0, 1)
-        f = 1.0 - 0.42 * horiz ** 2 - 0.22 * vert ** 1.5
-        tint = np.stack([np.ones_like(horiz), 1.0 - 0.16 * horiz, 1.0 - 0.30 * horiz], 1)
+        # SCLERA DARKENS INTO THE LID MARGIN, NOT INTO AN ANGLE. An angle from the gaze axis darkens sclera that is out
+        # in the open and leaves dark the sclera a narrow aperture exposes, so the white ring is trimmed by the shader
+        # and the eye reads as a doll's. What actually shades sclera is the lid a few millimetres in front of it, so the
+        # term is the distance from each sclera point to the nearest skin vertex of the lid: close to the margin is
+        # dark, out in the open is bright. The canthi fall out of it for free, because they are where lid meets lid.
+        _skin = ~wet
+        _c = c
+        _near = np.nonzero(_skin & (np.linalg.norm(verts - _c, axis=1) < 0.035))[0]
+        if len(_near) > 400:
+            from scipy.spatial import cKDTree as _KDT
+            _q = Q[sc]
+            _dist = _KDT(verts[_near]).query(_q, k=1)[0]
+            _t = np.clip(_dist / 0.006, 0.0, 1.0)
+            _t = _t * _t * (3.0 - 2.0 * _t)                       # smoothstep, so the ramp has no visible band
+            f = 0.55 + 0.45 * _t
+            _warm = 1.0 - _t
+            tint = np.stack([np.ones_like(_t), 1.0 - 0.10 * _warm, 1.0 - 0.20 * _warm], 1)
+        else:
+            # no lid geometry to measure against (an eye rendered on its own): fall back to the old axis ramp
+            horiz = np.abs(d @ e1)[sc]; vert = np.clip((d @ e2)[sc], 0, 1)
+            f = 1.0 - 0.42 * horiz ** 2 - 0.22 * vert ** 1.5
+            tint = np.stack([np.ones_like(horiz), 1.0 - 0.16 * horiz, 1.0 - 0.30 * horiz], 1)
         mod[sc] = tint * f[:, None] * np.asarray((0.93, 0.93, 0.93))
         out[gi] = np.clip(Cq * mod, 0.0, 1.0)
     return out
