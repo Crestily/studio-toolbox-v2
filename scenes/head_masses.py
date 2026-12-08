@@ -513,9 +513,9 @@ def _head(h, ears=True, key=None):
         # panel 8 mm deeper and left it exactly as flat, which is the rule this mass is built to: a fillet moves where a
         # plane sits, not whether it is a plane. So the panel gets an owner.
         for f in sym(lambda s: E((s * CHEEK_C[0], CHEEK_C[1], CHEEK_C[2]), CHEEK_R)): add(f, CHEEK_F)
-    if 'zygomatic' not in HEAD_OFF and not (CHEEK or CHEEK_SWEEP):
+    if 'zygomatic' not in HEAD_OFF and not CHEEK:
         for f in sym(lambda s: E((s * 0.0455, -0.048, -0.008), (0.022, 0.028, 0.018), (-s * 30, 0, 0))): add(f, ZYG_F)       # zygomatics (broad, blended)
-    if 'buccal' not in HEAD_OFF and not (CHEEK or CHEEK_SWEEP):
+    if 'buccal' not in HEAD_OFF and not CHEEK:
         for f in sym(lambda s: (_curv(E((s * (0.027 if TAPER else 0.034), -0.040, -0.034), (0.020 if TAPER else 0.024, 0.032, 0.030), (0, 0, s * 15)), -0.034, CURV_L, CURV_A) if CURV else E((s * (0.027 if TAPER else 0.034), -0.040, -0.034), (0.020 if TAPER else 0.024, 0.032, 0.030), (0, 0, s * 15)))): add(f, BUC_F)     # buccal fat + masseter: convex mass under the cheekbone
     for f in sym(lambda s: E((eye_center(s)[0], -0.073, 0.0055 + o["eye_z"][s]), (0.0200, 0.0135, 0.0085))): add(f, 0.010)   # infraorbital rise: the cheek meets the lower lid margin (surround, not a rim on a recess)
     for f in sym(lambda s: E((s * (0.034 if TAPER else 0.044), 0.000, -0.026), (0.011 if TAPER else 0.014, 0.030, 0.030))): add(f, BUC_F)

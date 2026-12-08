@@ -37,16 +37,17 @@ FRONT = [-79.92, -76.73, -72.11, -70.73, -71.43, -70.12, -71.33, -71.47, -71.31,
 W_MM    = float(os.environ.get('MSC_CHEEK_SWEEP_W', '12'))                   # mm: half-width across the panel
 D_MM    = float(os.environ.get('MSC_CHEEK_SWEEP_D', '12'))                   # mm: half-depth in y
 TAPER   = float(os.environ.get('MSC_CHEEK_SWEEP_TAPER', '0.55'))             # section scale at each buried end
-IN_MM   = float(os.environ.get('MSC_CHEEK_SWEEP_IN', '16'))                  # mm: the inboard burier's half-width
-IN_SHIFT= float(os.environ.get('MSC_CHEEK_SWEEP_INSHIFT', '16'))             # mm: how far inboard its centre sits
 
 
-def sections(n=None, w=W_MM, d=D_MM, taper=TAPER, ins=IN_MM, inshift=IN_SHIFT):
+def sections(n=None, w=W_MM, d=D_MM, taper=TAPER):
     """[(centre xyz in m, radii xyz in m)] along the path, tapered toward both buried ends.
 
-    Two ellipsoids per station: the panel section, whose front lands exactly on the shipped surface, and an inboard
-    burier set back 1 mm and shifted inboard so the panel's inner edge is under the nose and ala instead of ending
-    inside the visible cheek. c3 had no burier and its inner edge was the crease at x 30 to 38.
+    ONE BODY PER STATION, whose profile turns back on itself inboard. c4 had a second body parked 1 mm behind the
+    panel to bury the inner edge, and a 1 mm offset over 16 mm of width is a ledge: its front emerged 1 mm inside the
+    panel and that ledge was the crease beside the nose. Here the section itself marches inboard and BACK, 8 mm then
+    16 mm, going 2 mm then 5.5 mm deeper each step, so the join between the steps lies behind the panel's own front
+    surface by more than the fillet radius and there is no edge to see. It ends under the nose and the ala because
+    the profile takes it there, not because a second body is parked there.
     """
     P = np.array(PATH, float)
     if n and n != len(P):
@@ -64,8 +65,9 @@ def sections(n=None, w=W_MM, d=D_MM, taper=TAPER, ins=IN_MM, inshift=IN_SHIFT):
         elif u > 0.90: k = taper + (1 - taper) * ((1 - u) / 0.10)
         ww, dd = w * k / 1000.0, d * k / 1000.0
         out.append(((x / 1000.0, F[i] / 1000.0 + dd, z / 1000.0), (ww, dd, ww)))
-        ii = ins * k / 1000.0
-        out.append((((x - inshift) / 1000.0, F[i] / 1000.0 + 0.001 + dd, z / 1000.0), (ii, dd, ii)))
+        for dx, dy, wr in ((8.0, 2.0, 9.0), (16.0, 5.5, 8.0)):
+            out.append((((x - dx) / 1000.0, (F[i] + dy) / 1000.0 + dd, z / 1000.0),
+                        (wr * k / 1000.0, dd, wr * k / 1000.0)))
     return out
 
 
