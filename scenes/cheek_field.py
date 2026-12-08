@@ -26,32 +26,46 @@ sys.path[:0] = [ROOT + '/core', ROOT + '/scenes']
 from mass1 import ellipsoid as E
 
 # the measured diagonal, mm, extended past both ends of the visible panel
-PATH = [(32.0, -62.0), (36.5, -54.0), (41.5, -40.0), (45.0, -32.0), (48.5, -28.0),
-        (52.0, -20.0), (54.0, -16.0), (55.5, -10.0), (55.5, -2.0), (54.5, 4.0), (56.0, 14.0)]
+PATH = [(30.0, -66.0), (32.0, -62.0), (36.5, -54.0), (41.5, -40.0), (45.0, -32.0), (48.5, -28.0),
+        (52.0, -20.0), (54.0, -16.0), (55.5, -10.0), (55.5, -2.0), (54.5, 4.0), (56.0, 14.0), (58.0, 22.0)]
 
-FRONT_Y = float(os.environ.get('MSC_CHEEK_SWEEP_FRONT', '-76.5')) / 1000.0   # m: the panel's own front surface
-W_MM    = float(os.environ.get('MSC_CHEEK_SWEEP_W', '13'))                   # mm: half-width across the panel
+# THE FRONT OF EACH SECTION IS THE SHIPPED SURFACE'S OWN y AT THAT STATION, measured on m31 with a 2nd-percentile
+# frontmost read in a 1.6 mm box. A constant here is what made c3 stand 5 mm proud of the face and then bulge another
+# 3 to 4 mm forward through the fillet: the real surface along this line is -70 to -72 mm, not -76.5.
+FRONT = [-79.92, -76.73, -72.11, -70.73, -71.43, -70.12, -71.33, -71.47, -71.31, -71.17, -72.13, -68.20, -66.35]
+
+W_MM    = float(os.environ.get('MSC_CHEEK_SWEEP_W', '12'))                   # mm: half-width across the panel
 D_MM    = float(os.environ.get('MSC_CHEEK_SWEEP_D', '12'))                   # mm: half-depth in y
 TAPER   = float(os.environ.get('MSC_CHEEK_SWEEP_TAPER', '0.55'))             # section scale at each buried end
+IN_MM   = float(os.environ.get('MSC_CHEEK_SWEEP_IN', '16'))                  # mm: the inboard burier's half-width
+IN_SHIFT= float(os.environ.get('MSC_CHEEK_SWEEP_INSHIFT', '16'))             # mm: how far inboard its centre sits
 
 
-def sections(n=None, w=W_MM, d=D_MM, taper=TAPER, front=FRONT_Y):
-    """[(centre xyz in m, radii xyz in m)] along the path, tapered toward both buried ends."""
+def sections(n=None, w=W_MM, d=D_MM, taper=TAPER, ins=IN_MM, inshift=IN_SHIFT):
+    """[(centre xyz in m, radii xyz in m)] along the path, tapered toward both buried ends.
+
+    Two ellipsoids per station: the panel section, whose front lands exactly on the shipped surface, and an inboard
+    burier set back 1 mm and shifted inboard so the panel's inner edge is under the nose and ala instead of ending
+    inside the visible cheek. c3 had no burier and its inner edge was the crease at x 30 to 38.
+    """
     P = np.array(PATH, float)
     if n and n != len(P):
-        s = np.linspace(0, 1, len(P))
+        s0 = np.linspace(0, 1, len(P))
         t = np.linspace(0, 1, n)
-        P = np.stack([np.interp(t, s, P[:, 0]), np.interp(t, s, P[:, 1])], 1)
+        P = np.stack([np.interp(t, s0, P[:, 0]), np.interp(t, s0, P[:, 1])], 1)
+        F = np.interp(t, s0, np.array(FRONT, float))
+    else:
+        F = np.array(FRONT, float)
     out = []
     for i, (x, z) in enumerate(P):
         u = i / max(len(P) - 1, 1)
-        # taper only the last section at each end, so the visible panel keeps its full section
         k = 1.0
         if u < 0.10: k = taper + (1 - taper) * (u / 0.10)
         elif u > 0.90: k = taper + (1 - taper) * ((1 - u) / 0.10)
         ww, dd = w * k / 1000.0, d * k / 1000.0
-        cy = front + dd
-        out.append(((x / 1000.0, cy, z / 1000.0), (ww, dd, ww)))
+        out.append(((x / 1000.0, F[i] / 1000.0 + dd, z / 1000.0), (ww, dd, ww)))
+        ii = ins * k / 1000.0
+        out.append((((x - inshift) / 1000.0, F[i] / 1000.0 + 0.001 + dd, z / 1000.0), (ii, dd, ii)))
     return out
 
 
